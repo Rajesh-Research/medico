@@ -1,0 +1,262 @@
+import { expect, test } from "@playwright/test";
+
+test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
+  test("1. Auth forms, brand taglines, 18% GST pricing schedule, and compliance boundaries", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    await page.goto("/");
+    await expect(
+      page.getByText("WHY SHOULD TECHIES HAVE ALL THE FUN?")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Unlock Your Digital White Coat." })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Non-Clinical Educational Scope Notice/i)
+    ).toBeVisible();
+
+    await page.goto("/pricing");
+    await expect(
+      page.getByRole("heading", { name: "Simple, One-Time Level Unlocks" })
+    ).toBeVisible();
+    await expect(page.getByText("₹10.62").first()).toBeVisible();
+    await expect(page.getByText("₹942.82").first()).toBeVisible();
+    await expect(page.getByText("₹1,480.90")).toBeVisible();
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Sign In/i }).click();
+    await expect(
+      page.getByText(/Enter a valid email address and password/i)
+    ).toBeVisible();
+
+    await page.goto("/register");
+    await page.getByRole("button", { name: /Create Student Account/i }).click();
+    await expect(
+      page.getByText(/Please review the highlighted registration fields/i)
+    ).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test("2 & 3. Strict unlock gating, Razorpay sandbox tamper rejection, L1 checkout, GST receipt, and 2D/3D Hospital L1-S01 grading", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    // Step A: L1 starts locked on /hospital -> clicking L1 portal triggers gate modal
+    await page.goto("/hospital");
+    await page.getByRole("button", { name: /AI Discovery Lab/i }).click();
+    await expect(page.getByText("L1 Locked")).toBeVisible();
+    await expect(page.getByText("One-Time Unlock · No Subscription")).toBeVisible();
+
+    await page
+      .getByRole("link", { name: /Unlock L1 via Razorpay \(₹10\.62\)/i })
+      .click();
+    await expect(page).toHaveURL(/\/checkout\?level=L1/);
+
+    // Step B: Verify tampered signature rejection leaves L1 locked
+    await page.getByRole("button", { name: /Pay ₹10\.62 via Razorpay/i }).click();
+    await page
+      .getByRole("button", { name: /Test Tampered Signature/i })
+      .click();
+    await expect(
+      page.getByTestId("checkout-error-banner")
+    ).toContainText("Payment signature verification failed. Level remains locked.");
+
+    // Step C: Complete valid HMAC-SHA256 payment
+    await page.getByRole("button", { name: /Pay ₹10\.62 via Razorpay/i }).click();
+    await page
+      .getByRole("button", {
+        name: /Complete Verified Test Payment \(Valid HMAC-SHA256\)/i,
+      })
+      .click();
+    await expect(page.getByTestId("checkout-verified-banner")).toContainText(
+      "Payment Verified & L1 Unlocked!"
+    );
+
+    // Step D: Check GST Tax Receipt & /payments ledger
+    await page.getByRole("link", { name: /View GST Receipt/i }).click();
+    await expect(page).toHaveURL(/\/payments\/receipt\//);
+    await expect(
+      page.getByText("AVEERANEX (OPC) PRIVATE LIMITED").first()
+    ).toBeVisible();
+    await expect(page.getByText("HMAC-SHA256 Verified")).toBeVisible();
+    await expect(page.getByText("₹10.62").first()).toBeVisible();
+
+    await page.goto("/payments");
+    await expect(page.getByTestId("payments-unlocked-count")).toHaveText("1 / 5");
+    await expect(page.getByTestId("payments-total-paid")).toHaveText("₹10.62");
+
+    // Step E: Return to /hospital, toggle 2D/3D modes, enter unlocked L1, and pass L1-S01
+    await page.goto("/hospital");
+    await expect(page.locator("canvas")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "2D Accessible" }).click();
+    await expect(page.locator("canvas")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Enter AI Discovery Lab/i }).click();
+    await expect(
+      page.getByText("AI Discovery Lab — Connected Conduit Map")
+    ).toBeVisible();
+
+    await page
+      .getByRole("button", { name: /L1-S01.*Probabilistic Token Pedestal/i })
+      .click();
+    await page.getByRole("button", { name: /Fabricated Pore Statistic/i }).click();
+    await page.getByRole("button", { name: /Invented Anatomical Valve/i }).click();
+    await page.getByRole("button", { name: /Verify Terminal Flags/i }).click();
+
+    await expect(page.getByText("Station Passed")).toBeVisible();
+    await expect(page.getByText("10 / 10 pts")).toBeVisible();
+    await expect(page.getByText(/L1 Score: 10\/100/i)).toBeVisible();
+
+    // Verify 3D canvas remounts cleanly when switching back to High 3D
+    await page.getByRole("button", { name: "High 3D" }).click();
+    await expect(page.locator("canvas")).toHaveCount(1);
+
+    expect(errors).toEqual([]);
+  });
+
+  test("4. Dashboard crests, SVG/PDF exports, private-by-default Passport, and public /verify", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(
+      page.getByText(/Private progression with zero rankings or leaderboards/i)
+    ).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(1);
+
+    // Export routes: standalone SVG + A4 PDF
+    const svgRes = await page.request.get(
+      "/api/credentials/AVNX-DWC-COAT-2026-DEMO00/badge.svg"
+    );
+    expect(svgRes.status()).toBe(200);
+    expect(svgRes.headers()["content-type"]).toContain("image/svg+xml");
+    const svgBody = await svgRes.text();
+    expect(svgBody).toContain("<svg");
+    expect(svgBody).toContain("AVNX-DWC-COAT-2026-DEMO00");
+
+    const pdfRes = await page.request.get(
+      "/api/credentials/AVNX-DWC-COAT-2026-DEMO00/certificate"
+    );
+    expect(pdfRes.status()).toBe(200);
+    expect(pdfRes.headers()["content-type"]).toContain("application/pdf");
+    const pdfBuf = await pdfRes.body();
+    expect(pdfBuf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+
+    // Passport privacy enforcement: Private by default -> Toggle Public -> Verify
+    await page.goto("/passport/dwc-aarav-demo");
+    await expect(page.getByTestId("passport-private-notice")).toContainText(
+      "This Digital Skills Passport is Private"
+    );
+
+    await page.goto("/passport");
+    await page.getByLabel(/Public Skills Passport/i).check();
+    await page.getByRole("button", { name: /Save Passport Privacy/i }).click();
+    await expect(page.getByTestId("passport-save-alert")).toContainText("public");
+
+    await page.goto("/passport/dwc-aarav-demo");
+    await expect(
+      page.getByText("Aarav Sharma (Sandbox Student)").first()
+    ).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("@aveeranex.com");
+
+    // Public QR verification endpoints
+    await page.goto("/verify/AVNX-DWC-COAT-2026-DEMO00");
+    await expect(page.getByTestId("verify-valid-banner")).toContainText(
+      "Verified Active Credential"
+    );
+
+    await page.goto("/verify/AVNX-DWC-L1-2026-REVOKED");
+    await expect(page.getByTestId("verify-revoked-banner")).toContainText(
+      "Credential Revoked"
+    );
+
+    await page.goto("/verify/AVNX-UNKNOWN-999");
+    await expect(page.getByTestId("verify-not-found-banner")).toContainText(
+      "Credential Not Found"
+    );
+  });
+
+  test("5. Role-based /admin console workflow, pricing, badge revocation, audit logs, and RBAC denial", async ({
+    page,
+  }) => {
+    await page.goto("/admin");
+    await expect(page.getByTestId("admin-active-role-badge")).toContainText(
+      "Super Admin"
+    );
+    await expect(
+      page.getByText(/leaderboards and public student rankings are permanently disabled/i)
+    ).toBeVisible();
+
+    // Content workflow: Draft -> Review -> Approved -> Published
+    await page.getByRole("tab", { name: /Content Workflow/i }).click();
+    await page.getByRole("button", { name: /L1-S02/i }).click();
+    await page.getByLabel("Station Title").fill("L1-S02 E2E Updated Title");
+    await page.getByTestId("admin-draft-save-btn").click();
+    await expect(page.getByTestId("admin-workflow-status-badge")).toContainText(
+      /DRAFT/i
+    );
+
+    await page.getByTestId("admin-review-notes").fill("E2E workflow audit");
+    await page.getByRole("button", { name: /Submit for Review/i }).click();
+    await expect(page.getByTestId("admin-workflow-status-badge")).toContainText(
+      /REVIEW/i
+    );
+
+    await page.getByRole("button", { name: /Approve Content/i }).click();
+    await expect(page.getByTestId("admin-workflow-status-badge")).toContainText(
+      /APPROVED/i
+    );
+
+    await page.getByRole("button", { name: /Publish Live/i }).click();
+    await expect(page.getByTestId("admin-workflow-status-badge")).toContainText(
+      /PUBLISHED/i
+    );
+
+    // Pricing control update
+    await page.getByRole("tab", { name: /Pricing/i }).click();
+    const bundleRow = page.getByTestId("pricing-row-BUNDLE_ALL_5");
+    await bundleRow.getByRole("checkbox").check();
+    await bundleRow.getByRole("button", { name: /Save BUNDLE_ALL_5/i }).click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "BUNDLE_ALL_5"
+    );
+
+    // Badge revocation reflects publicly on /verify/[credentialId]
+    await page.getByRole("tab", { name: /Badge Revocation/i }).click();
+    await page
+      .getByTestId("badge-row-AVNX-DWC-L2-2026-DEMO02")
+      .getByRole("button", { name: "Manage" })
+      .click();
+    await page.getByLabel(/Mandatory Audit Reason/i).fill("E2E revocation test");
+    await page.getByRole("button", { name: /Revoke Credential/i }).click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "Revoked credential AVNX-DWC-L2-2026-DEMO02"
+    );
+
+    // Audit log check
+    await page.getByRole("tab", { name: /Audit Logs/i }).click();
+    await expect(page.getByText("challenge.workflow.published").first()).toBeVisible();
+    await expect(page.getByText("badge.revoke").first()).toBeVisible();
+
+    // Public verification reflects newly revoked credential
+    await page.goto("/verify/AVNX-DWC-L2-2026-DEMO02");
+    await expect(page.getByTestId("verify-revoked-banner")).toContainText(
+      "Credential Revoked"
+    );
+
+    // Switch role to Student -> 403 restricted UI, then restore Super Admin
+    await page.goto("/admin");
+    await page.getByLabel("Sandbox Role Preview").selectOption("student");
+    await expect(page.getByTestId("admin-forbidden-card")).toBeVisible();
+    await page.getByLabel("Sandbox Role Preview").selectOption("super_admin");
+    await expect(page.getByTestId("admin-active-role-badge")).toContainText(
+      "Super Admin"
+    );
+  });
+});

@@ -1,0 +1,101 @@
+import { z } from "zod";
+import { levelCodeSchema } from "@/lib/validators/payments";
+
+const BANNED_CLINICAL_PHRASES: readonly string[] = [
+  ["Certified", "Digital", "Doctor"].join(" "),
+  ["Licensed", "AI", "Doctor"].join(" "),
+  ["AI-Certified", "Physician"].join(" "),
+  ["Clinically", "Certified", "AI", "Practitioner"].join(" "),
+  ["Medical", "Competency", "Certified"].join(" "),
+];
+
+export function containsBannedClinicalPhrase(text: string): string | null {
+  const normalized = text.toLowerCase();
+  for (const phrase of BANNED_CLINICAL_PHRASES) {
+    if (normalized.includes(phrase.toLowerCase())) {
+      return phrase;
+    }
+  }
+  return null;
+}
+
+export const adminStudentUnlockSchema = z.object({
+  targetUserId: z.string().trim().min(1, "Student user ID is required."),
+  levelCode: levelCodeSchema,
+  action: z.enum(["grant", "revoke"]),
+  reason: z
+    .string()
+    .trim()
+    .min(4, "Provide an administrative reason (minimum 4 characters).")
+    .max(240),
+});
+
+export const adminPricingUpdateSchema = z.object({
+  sku: z.string().trim().min(3).max(40),
+  baseRupees: z
+    .number()
+    .int("Base INR price must be a whole rupee integer.")
+    .min(1, "Minimum price is ₹1.")
+    .max(50000, "Maximum level price is ₹50,000."),
+  isActive: z.boolean(),
+});
+
+export const adminChallengeDraftSchema = z.object({
+  stationId: z
+    .string()
+    .trim()
+    .regex(/^L[1-5]-S(0[1-9]|10)$/, "Invalid station ID format."),
+  title: z.string().trim().min(4).max(120),
+  scenarioBrief: z.string().trim().min(15).max(1200),
+  learningObjective: z.string().trim().min(8).max(400),
+});
+
+export const adminChallengeWorkflowSchema = z.object({
+  stationId: z
+    .string()
+    .trim()
+    .regex(/^L[1-5]-S(0[1-9]|10)$/, "Invalid station ID format."),
+  targetStatus: z.enum([
+    "draft",
+    "review",
+    "approved",
+    "published",
+    "archived",
+  ]),
+  reviewNotes: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default(""),
+});
+
+export const adminRefundSchema = z.object({
+  orderId: z.string().trim().min(1, "Order ID is required."),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Refund reason must be at least 5 characters.")
+    .max(300),
+});
+
+export const adminBadgeRevocationSchema = z.object({
+  credentialId: z.string().trim().min(4, "Credential ID is required."),
+  action: z.enum(["revoke", "reinstate"]),
+  reason: z
+    .string()
+    .trim()
+    .min(4, "Audit reason must be at least 4 characters.")
+    .max(300),
+});
+
+export const sandboxAdminRoleSchema = z.object({
+  role: z.enum([
+    "student",
+    "super_admin",
+    "content_admin",
+    "medical_reviewer",
+    "finance_admin",
+    "support_admin",
+  ]),
+});
