@@ -81,12 +81,12 @@ describe("Public Pages & Auth Form Rendering", () => {
     expect(
       screen.getByRole("heading", { name: "Simple, One-Time Level Unlocks" })
     ).toBeInTheDocument();
-    expect(screen.getAllByText("₹10.62").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("₹942.82").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("₹12").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("₹990").length).toBeGreaterThan(0);
     expect(
       screen.getByText("AI-Ready Medico 2030 - 5 Levels")
     ).toBeInTheDocument();
-    expect(screen.getByText("₹1,480.90")).toBeInTheDocument();
+    expect(screen.getByText("₹1,555")).toBeInTheDocument();
     const pkgLink = screen.getByRole("link", {
       name: /Unlock Entire Package/i,
     });

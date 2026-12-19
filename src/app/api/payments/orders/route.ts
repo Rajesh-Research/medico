@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { calculatePriceBreakdown } from "@/data/catalog";
+import { buildPriceBreakdownFromPaise } from "@/data/catalog";
 import {
   GST_SUPPLIER_INFO,
   getRazorpayServerSecrets,
@@ -131,8 +131,10 @@ export async function POST(request: Request) {
           },
           mode: remoteOrder.mode,
         },
-        priceBreakdown: calculatePriceBreakdown(
-          levelPrice.baseAmountPaise / 100
+        priceBreakdown: buildPriceBreakdownFromPaise(
+          levelPrice.baseAmountPaise,
+          levelPrice.gstAmountPaise,
+          levelPrice.totalAmountPaise
         ),
       },
       { status: 201 }

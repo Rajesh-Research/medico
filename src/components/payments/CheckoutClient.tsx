@@ -36,6 +36,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  RAZORPAY_PAYMENT_BUTTON_ID,
+  RazorpayPaymentButton,
+} from "@/components/payments/RazorpayPaymentButton";
 
 interface CheckoutClientProps {
   initialLevelCode: CheckoutLevelCode;
@@ -736,18 +740,57 @@ export function CheckoutClient({
                     </Button>
                   </div>
                 ) : (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="w-full"
-                    disabled={isCreatingOrder}
-                    onClick={handleStartCheckout}
-                  >
-                    <CreditCard className="h-4 w-4" />
-                    {isCreatingOrder
-                      ? "Creating Authoritative Order..."
-                      : `Pay ${selectedLevel.price.formattedTotal} via Razorpay`}
-                  </Button>
+                  <div className="space-y-3">
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full"
+                      disabled={isCreatingOrder}
+                      onClick={handleStartCheckout}
+                    >
+                      <CreditCard className="h-4 w-4" />
+                      {isCreatingOrder
+                        ? "Creating Authoritative Order..."
+                        : `Pay ${selectedLevel.price.formattedTotal} via Razorpay`}
+                    </Button>
+
+                    <div
+                      data-testid="razorpay-quick-pay-section"
+                      className="space-y-2 rounded-xl border border-slate-200 bg-[var(--brand-grey)]/60 p-3.5 text-center"
+                    >
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <span className="text-[11px] font-bold tracking-wide text-[var(--brand-slate)] uppercase">
+                          Quick Pay via Razorpay Button
+                        </span>
+                        <Badge
+                          variant="outline"
+                          data-testid="razorpay-quick-pay-rate"
+                          className="border-slate-300 bg-white text-[11px] font-bold text-[var(--brand-maroon)]"
+                        >
+                          {selectedLevel.code === "ALL"
+                            ? "All 5 Levels Package"
+                            : selectedLevel.code}{" "}
+                          &middot; {selectedLevel.price.formattedTotal}
+                        </Badge>
+                      </div>
+                      <RazorpayPaymentButton
+                        amountRupees={selectedLevel.price.totalRupees}
+                        levelCode={selectedLevel.code}
+                        levelTitle={selectedLevel.title}
+                        prefillName={billingName.trim() || actor.fullName}
+                        prefillEmail={actor.email}
+                      />
+                      <p className="text-[11px] leading-snug text-slate-500">
+                        Standard Checkout above unlocks levels instantly with an
+                        itemized GST receipt; Quick Pay Button opens Razorpay
+                        button{" "}
+                        <code className="font-mono text-[10px]">
+                          {RAZORPAY_PAYMENT_BUTTON_ID}
+                        </code>{" "}
+                        pre-configured for the selected level rate.
+                      </p>
+                    </div>
+                  </div>
                 )}
 
                 <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">

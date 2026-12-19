@@ -156,13 +156,13 @@ INSERT INTO public.level_prices (
   is_active
 )
 VALUES
-  ((SELECT id FROM public.levels WHERE code = 'L1'), 'DWC_LEVEL_1', 'INR', 900, 1800, 162, 1062, false, true),
-  ((SELECT id FROM public.levels WHERE code = 'L2'), 'DWC_LEVEL_2', 'INR', 4900, 1800, 882, 5782, false, true),
-  ((SELECT id FROM public.levels WHERE code = 'L3'), 'DWC_LEVEL_3', 'INR', 9900, 1800, 1782, 11682, false, true),
-  ((SELECT id FROM public.levels WHERE code = 'L4'), 'DWC_LEVEL_4', 'INR', 29900, 1800, 5382, 35282, false, true),
-  ((SELECT id FROM public.levels WHERE code = 'L5'), 'DWC_LEVEL_5', 'INR', 79900, 1800, 14382, 94282, false, true),
+  ((SELECT id FROM public.levels WHERE code = 'L1'), 'DWC_LEVEL_1', 'INR', 1017, 1800, 183, 1200, false, true),
+  ((SELECT id FROM public.levels WHERE code = 'L2'), 'DWC_LEVEL_2', 'INR', 5169, 1800, 931, 6100, false, true),
+  ((SELECT id FROM public.levels WHERE code = 'L3'), 'DWC_LEVEL_3', 'INR', 10424, 1800, 1876, 12300, false, true),
+  ((SELECT id FROM public.levels WHERE code = 'L4'), 'DWC_LEVEL_4', 'INR', 31441, 1800, 5659, 37100, false, true),
+  ((SELECT id FROM public.levels WHERE code = 'L5'), 'DWC_LEVEL_5', 'INR', 83898, 1800, 15102, 99000, false, true),
   (NULL, 'BUNDLE_ALL_5', 'INR', 99900, 1800, 17982, 117882, true, false),
-  (NULL, 'DWC_PACKAGE_ALL_5', 'INR', 125500, 1800, 22590, 148090, true, true)
+  (NULL, 'DWC_PACKAGE_ALL_5', 'INR', 131780, 1800, 23720, 155500, true, true)
 ON CONFLICT (sku) DO UPDATE SET
   level_id = EXCLUDED.level_id,
   currency = EXCLUDED.currency,

@@ -57,8 +57,9 @@ export default function TermsPage() {
             </h2>
             <p>
               Level unlocks are priced in Indian Rupees (INR) on a one-time,
-              pay-per-level basis (L1 ₹9, L2 ₹49, L3 ₹99, L4 ₹299, L5 ₹799) plus
-              18% itemized GST. Access is granted after server-side Razorpay
+              pay-per-level basis (L1 ₹12, L2 ₹61, L3 ₹123, L4 ₹371, L5 ₹990, or
+              All-5 Package ₹1,555, inclusive of 18% itemized GST). Access is
+              granted after server-side Razorpay
               signature verification. Refunds are governed by our{" "}
               <Link
                 href="/refund-policy"

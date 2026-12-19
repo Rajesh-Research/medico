@@ -34,9 +34,12 @@ export const adminPricingUpdateSchema = z.object({
   sku: z.string().trim().min(3).max(40),
   baseRupees: z
     .number()
-    .int("Base INR price must be a whole rupee integer.")
     .min(1, "Minimum price is ₹1.")
-    .max(50000, "Maximum level price is ₹50,000."),
+    .max(50000, "Maximum level price is ₹50,000.")
+    .refine(
+      (n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6,
+      "Base INR price may have at most 2 decimal places."
+    ),
   isActive: z.boolean(),
 });
 

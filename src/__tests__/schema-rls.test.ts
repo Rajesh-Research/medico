@@ -90,9 +90,20 @@ describe("Supabase Schema, RLS & Seed Verification", () => {
       expect(seedSql).toContain(`'${code}'`);
     }
 
-    expect(seedSql).toContain("'DWC_LEVEL_1', 'INR', 900, 1800, 162, 1062, false, true");
-    expect(seedSql).toContain("'DWC_LEVEL_5', 'INR', 79900, 1800, 14382, 94282, false, true");
+    expect(seedSql).toContain("'DWC_LEVEL_1', 'INR', 1017, 1800, 183, 1200, false, true");
+    expect(seedSql).toContain("'DWC_LEVEL_5', 'INR', 83898, 1800, 15102, 99000, false, true");
     expect(seedSql).toContain("'BUNDLE_ALL_5', 'INR', 99900, 1800, 17982, 117882, true, false");
+
+    const revisedPricingSql = fs.readFileSync(
+      path.join(
+        root,
+        "supabase",
+        "migrations",
+        "20260101000005_revised_pricing_plus_5pct.sql"
+      ),
+      "utf8"
+    );
+    expect(revisedPricingSql).toContain("155500");
 
     for (const badgeCode of [
       "BADGE_L1",

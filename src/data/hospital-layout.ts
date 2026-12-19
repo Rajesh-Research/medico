@@ -110,7 +110,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "AI Discovery Lab",
     "AI Aware Crest",
     "#2563EB",
-    "₹9 + GST"
+    "₹12 (incl. GST)"
   ),
   makePortalSpec(
     1,
@@ -120,7 +120,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "AI Communication Studio",
     "AI Communicator Crest",
     "#0D9488",
-    "₹49 + GST"
+    "₹61 (incl. GST)"
   ),
   makePortalSpec(
     2,
@@ -130,7 +130,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "Evidence Investigation Centre",
     "AI Verifier Crest",
     "#7C3AED",
-    "₹99 + GST"
+    "₹123 (incl. GST)"
   ),
   makePortalSpec(
     3,
@@ -140,7 +140,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "Digital Trust Vault",
     "AI Guardian Crest",
     "#D97706",
-    "₹299 + GST"
+    "₹371 (incl. GST)"
   ),
   makePortalSpec(
     4,
@@ -150,7 +150,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "Future Digital Hospital 2030",
     "Responsible AI Integrator Crest",
     "#BE123C",
-    "₹799 + GST"
+    "₹990 (incl. GST)"
   ),
 ];
 

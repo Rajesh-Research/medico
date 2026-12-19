@@ -63,11 +63,11 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
       gst: number;
       total: number;
     }> = [
-      { levelCode: "L1", base: 900, gst: 162, total: 1062 },
-      { levelCode: "L2", base: 4900, gst: 882, total: 5782 },
-      { levelCode: "L3", base: 9900, gst: 1782, total: 11682 },
-      { levelCode: "L4", base: 29900, gst: 5382, total: 35282 },
-      { levelCode: "L5", base: 79900, gst: 14382, total: 94282 },
+      { levelCode: "L1", base: 1017, gst: 183, total: 1200 },
+      { levelCode: "L2", base: 5169, gst: 931, total: 6100 },
+      { levelCode: "L3", base: 10424, gst: 1876, total: 12300 },
+      { levelCode: "L4", base: 31441, gst: 5659, total: 37100 },
+      { levelCode: "L5", base: 83898, gst: 15102, total: 99000 },
     ];
 
     for (const row of expectedPaise) {
@@ -123,7 +123,7 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
       new Response(
         JSON.stringify({
           id: "order_live_mock_123",
-          amount: 5782,
+          amount: 6100,
           currency: "INR",
           receipt: "AVNX-DWC-TEST",
           status: "created",
@@ -133,7 +133,7 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
     );
 
     const remote = await createRazorpayRemoteOrder({
-      amountPaise: 5782,
+      amountPaise: 6100,
       receipt: "AVNX-DWC-TEST",
       notes: { level_code: "L2" },
       forceLive: true,
@@ -150,7 +150,7 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
     const headers = init?.headers as Record<string, string>;
     expect(headers.Authorization).toMatch(/^Basic /);
     expect(JSON.parse(init?.body as string)).toEqual({
-      amount: 5782,
+      amount: 6100,
       currency: "INR",
       receipt: "AVNX-DWC-TEST",
       notes: { level_code: "L2" },
@@ -499,7 +499,7 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
           entity: {
             id: "rfnd_l2_gate",
             payment_id: simPayload.razorpayPaymentId,
-            amount: 5782,
+            amount: 6100,
             status: "processed",
           },
         },
@@ -552,34 +552,49 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
       })
     );
 
-    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹9");
-    expect(screen.getByTestId("checkout-gst-inr")).toHaveTextContent("₹1.62");
+    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹10.17");
+    expect(screen.getByTestId("checkout-gst-inr")).toHaveTextContent("₹1.83");
     expect(screen.getByTestId("checkout-total-inr")).toHaveTextContent(
-      "₹10.62"
+      "₹12"
     );
     expect(
-      screen.getByRole("button", { name: /Pay ₹10\.62 via Razorpay/i })
+      screen.getByRole("button", { name: /Pay ₹12 via Razorpay/i })
     ).toBeInTheDocument();
+
+    const btnForm = screen.getByTestId("razorpay-payment-button-form");
+    let rzpScript = btnForm.querySelector("script");
+    expect(rzpScript).not.toBeNull();
+    expect(rzpScript?.getAttribute("src")).toBe(
+      "https://checkout.razorpay.com/v1/payment-button.js"
+    );
+    expect(rzpScript?.getAttribute("data-payment_button_id")).toBe(
+      "pl_UDxpYvP2y0tWLW"
+    );
+    expect(rzpScript?.getAttribute("data-prefill.amount.amount")).toBe("12");
 
     await user.click(
       screen.getByRole("button", { name: /L5 · Responsible AI Integrator/i })
     );
-    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹799");
+    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹838.98");
     expect(screen.getByTestId("checkout-gst-inr")).toHaveTextContent(
-      "₹143.82"
+      "₹151.02"
     );
     expect(screen.getByTestId("checkout-total-inr")).toHaveTextContent(
-      "₹942.82"
+      "₹990"
     );
+    rzpScript = btnForm.querySelector("script");
+    expect(rzpScript?.getAttribute("data-prefill.amount.amount")).toBe("990");
 
     await user.click(screen.getByTestId("checkout-select-all-package"));
-    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹1,255");
+    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹1,317.80");
     expect(screen.getByTestId("checkout-gst-inr")).toHaveTextContent(
-      "₹225.90"
+      "₹237.20"
     );
     expect(screen.getByTestId("checkout-total-inr")).toHaveTextContent(
-      "₹1,480.90"
+      "₹1,555"
     );
+    rzpScript = btnForm.querySelector("script");
+    expect(rzpScript?.getAttribute("data-prefill.amount.amount")).toBe("1555");
 
     const root = process.cwd();
     const clientCandidates = [
@@ -624,9 +639,9 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
     };
 
     expect(order.levelCode).toBe("ALL");
-    expect(order.baseAmountPaise).toBe(125500);
-    expect(order.gstAmountPaise).toBe(22590);
-    expect(order.totalAmountPaise).toBe(148090);
+    expect(order.baseAmountPaise).toBe(131780);
+    expect(order.gstAmountPaise).toBe(23720);
+    expect(order.totalAmountPaise).toBe(155500);
     expect(order.receiptNumber).toMatch(/^AVNX-DWC-\d{8}-ALL-/);
 
     const simRes = await sandboxCompletePost(
@@ -673,7 +688,7 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
           entity: {
             id: "rfnd_all_package",
             payment_id: simPayload.razorpayPaymentId,
-            amount: 148090,
+            amount: 155500,
             status: "processed",
           },
         },

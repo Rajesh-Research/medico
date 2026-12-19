@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   calculatePriceBreakdown,
+  FULL_PACKAGE_CATALOG,
   LEVELS_CATALOG,
   NON_CLINICAL_DISCLAIMER,
 } from "@/data/catalog";
@@ -31,11 +32,11 @@ function collectSourceFiles(dirPath: string): string[] {
 describe("INR Pricing & 18% GST Math", () => {
   it("computes exact base, 18% GST, and total paise for Levels 1 through 5", () => {
     const expected = [
-      { levelNumber: 1, base: 9, basePaise: 900, gstPaise: 162, totalPaise: 1062, totalStr: "₹10.62" },
-      { levelNumber: 2, base: 49, basePaise: 4900, gstPaise: 882, totalPaise: 5782, totalStr: "₹57.82" },
-      { levelNumber: 3, base: 99, basePaise: 9900, gstPaise: 1782, totalPaise: 11682, totalStr: "₹116.82" },
-      { levelNumber: 4, base: 299, basePaise: 29900, gstPaise: 5382, totalPaise: 35282, totalStr: "₹352.82" },
-      { levelNumber: 5, base: 799, basePaise: 79900, gstPaise: 14382, totalPaise: 94282, totalStr: "₹942.82" },
+      { levelNumber: 1, base: 10.17, basePaise: 1017, gstPaise: 183, totalPaise: 1200, totalStr: "₹12" },
+      { levelNumber: 2, base: 51.69, basePaise: 5169, gstPaise: 931, totalPaise: 6100, totalStr: "₹61" },
+      { levelNumber: 3, base: 104.24, basePaise: 10424, gstPaise: 1876, totalPaise: 12300, totalStr: "₹123" },
+      { levelNumber: 4, base: 314.41, basePaise: 31441, gstPaise: 5659, totalPaise: 37100, totalStr: "₹371" },
+      { levelNumber: 5, base: 838.98, basePaise: 83898, gstPaise: 15102, totalPaise: 99000, totalStr: "₹990" },
     ];
 
     expect(LEVELS_CATALOG).toHaveLength(5);
@@ -49,6 +50,11 @@ describe("INR Pricing & 18% GST Math", () => {
       expect(level?.price.totalPaise).toBe(row.totalPaise);
       expect(level?.price.formattedTotal).toBe(row.totalStr);
     }
+
+    expect(FULL_PACKAGE_CATALOG.price.basePaise).toBe(131780);
+    expect(FULL_PACKAGE_CATALOG.price.gstPaise).toBe(23720);
+    expect(FULL_PACKAGE_CATALOG.price.totalPaise).toBe(155500);
+    expect(FULL_PACKAGE_CATALOG.price.formattedTotal).toBe("₹1,555");
   });
 
   it("handles calculatePriceBreakdown cleanly for arbitrary base amounts", () => {

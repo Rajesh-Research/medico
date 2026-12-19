@@ -693,8 +693,17 @@ export function AdminConsoleClient({
                     isActive: row.isActive,
                   };
                   const numBase = Number(draft.baseRupees) || 0;
-                  const estGstPaise = Math.round(numBase * 100 * 0.18);
-                  const estTotalPaise = numBase * 100 + estGstPaise;
+                  const matchesSavedBase =
+                    Math.abs(numBase - row.baseRupees) < 1e-6;
+                  const estBasePaise = matchesSavedBase
+                    ? row.baseAmountPaise
+                    : Math.round(numBase * 100);
+                  const estGstPaise = matchesSavedBase
+                    ? row.gstAmountPaise
+                    : Math.round(estBasePaise * 0.18);
+                  const estTotalPaise = matchesSavedBase
+                    ? row.totalAmountPaise
+                    : estBasePaise + estGstPaise;
 
                   return (
                     <div
@@ -720,7 +729,7 @@ export function AdminConsoleClient({
                           {row.label}
                         </p>
                         <p className="text-xs text-slate-600">
-                          Calculated: {formatInrFromPaise(numBase * 100)} + 18%
+                          Calculated: {formatInrFromPaise(estBasePaise)} + 18%
                           GST ({formatInrFromPaise(estGstPaise)}) ={" "}
                           <strong>{formatInrFromPaise(estTotalPaise)}</strong>
                         </p>
@@ -738,6 +747,7 @@ export function AdminConsoleClient({
                             id={`price-${row.sku}`}
                             type="number"
                             min={1}
+                            step="0.01"
                             value={draft.baseRupees}
                             onChange={(e) =>
                               setPriceEdits((prev) => ({

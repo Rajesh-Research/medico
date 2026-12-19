@@ -46,13 +46,13 @@ export function formatInrFromPaise(paise: number): string {
   })}`;
 }
 
-export function calculatePriceBreakdown(baseRupees: number): PriceBreakdown {
-  const basePaise = Math.round(baseRupees * 100);
-  const gstPaise = Math.round(basePaise * 0.18);
-  const totalPaise = basePaise + gstPaise;
-
+export function buildPriceBreakdownFromPaise(
+  basePaise: number,
+  gstPaise: number,
+  totalPaise: number
+): PriceBreakdown {
   return {
-    baseRupees,
+    baseRupees: basePaise / 100,
     gstRatePercent: 18,
     gstRupees: gstPaise / 100,
     totalRupees: totalPaise / 100,
@@ -63,6 +63,22 @@ export function calculatePriceBreakdown(baseRupees: number): PriceBreakdown {
     formattedGst: formatInrFromPaise(gstPaise),
     formattedTotal: formatInrFromPaise(totalPaise),
   };
+}
+
+export function calculatePriceBreakdownFromTotal(
+  totalRupees: number
+): PriceBreakdown {
+  const totalPaise = Math.round(totalRupees * 100);
+  const basePaise = Math.round(totalPaise / 1.18);
+  const gstPaise = totalPaise - basePaise;
+  return buildPriceBreakdownFromPaise(basePaise, gstPaise, totalPaise);
+}
+
+export function calculatePriceBreakdown(baseRupees: number): PriceBreakdown {
+  const basePaise = Math.round(baseRupees * 100);
+  const gstPaise = Math.round(basePaise * 0.18);
+  const totalPaise = basePaise + gstPaise;
+  return buildPriceBreakdownFromPaise(basePaise, gstPaise, totalPaise);
 }
 
 export interface LevelCatalogItem {
@@ -120,7 +136,7 @@ export const LEVELS_CATALOG: LevelCatalogItem[] = [
       "Keep human judgment first in simulated study tasks",
     ],
     interactionTypes: ["NODE_INSPECT", "EVIDENCE_MATCH", "TRIAGE_ROUTER"],
-    price: calculatePriceBreakdown(9),
+    price: calculatePriceBreakdownFromTotal(12),
   },
   {
     levelNumber: 2,
@@ -153,7 +169,7 @@ export const LEVELS_CATALOG: LevelCatalogItem[] = [
       "Turn dense medical jargon into clear, safe summaries",
     ],
     interactionTypes: ["PROMPT_BUILDER", "NODE_INSPECT", "TRIAGE_ROUTER"],
-    price: calculatePriceBreakdown(49),
+    price: calculatePriceBreakdownFromTotal(61),
   },
   {
     levelNumber: 3,
@@ -186,7 +202,7 @@ export const LEVELS_CATALOG: LevelCatalogItem[] = [
       "Keep a clear check trail before accepting study notes",
     ],
     interactionTypes: ["EVIDENCE_MATCH", "NODE_INSPECT", "TRIAGE_ROUTER"],
-    price: calculatePriceBreakdown(99),
+    price: calculatePriceBreakdownFromTotal(123),
   },
   {
     levelNumber: 4,
@@ -219,7 +235,7 @@ export const LEVELS_CATALOG: LevelCatalogItem[] = [
       "Review data privacy rules, retention limits, and tool approvals",
     ],
     interactionTypes: ["PRIVACY_GATE", "NODE_INSPECT", "TRIAGE_ROUTER"],
-    price: calculatePriceBreakdown(299),
+    price: calculatePriceBreakdownFromTotal(371),
   },
   {
     levelNumber: 5,
@@ -258,7 +274,7 @@ export const LEVELS_CATALOG: LevelCatalogItem[] = [
       "PROMPT_BUILDER",
       "NODE_INSPECT",
     ],
-    price: calculatePriceBreakdown(799),
+    price: calculatePriceBreakdownFromTotal(990),
   },
 ];
 
@@ -268,7 +284,7 @@ export const FULL_PACKAGE_CATALOG = {
   title: "AI-Ready Medico 2030 - 5 Levels",
   roomName: "All 5 Hospital Rooms (50 Stations)",
   accentHex: "#86C232",
-  price: calculatePriceBreakdown(1255),
+  price: calculatePriceBreakdownFromTotal(1555),
 } as const;
 
 export const INTERACTION_DISPLAY_LABELS: Record<InteractionType, string> = {
@@ -381,12 +397,12 @@ export const FAQ_GROUPS: FaqCategory[] = [
       {
         question: "How does level pricing work?",
         answer:
-          "Unlock each level once in INR—or unlock the complete AI-Ready Medico 2030 5-level package in a single one-time payment—with no subscriptions: Level 1 is ₹9, Level 2 is ₹49, Level 3 is ₹99, Level 4 is ₹299, and Level 5 is ₹799, plus 18% GST shown before payment.",
+          "Unlock each level once in INR—or unlock the complete AI-Ready Medico 2030 5-level package in a single one-time payment—with no subscriptions: Level 1 is ₹12, Level 2 is ₹61, Level 3 is ₹123, Level 4 is ₹371, and Level 5 is ₹990 (inclusive of 18% itemized GST shown before payment).",
       },
       {
         question: "Can I unlock all 5 levels in a single payment?",
         answer:
-          "Yes. You can unlock levels individually or unlock the entire AI-Ready Medico 2030 - 5 Levels package in one single payment of ₹1,480.90 (incl. 18% GST) with no subscriptions.",
+          "Yes. You can unlock levels individually or unlock the entire AI-Ready Medico 2030 - 5 Levels package in one single payment of ₹1,555 (incl. 18% GST) with no subscriptions.",
       },
     ],
   },

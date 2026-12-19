@@ -41,12 +41,12 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     await expect(
       page.getByRole("heading", { name: "Simple, One-Time Level Unlocks" })
     ).toBeVisible();
-    await expect(page.getByText("₹10.62").first()).toBeVisible();
-    await expect(page.getByText("₹942.82").first()).toBeVisible();
+    await expect(page.getByText("₹12").first()).toBeVisible();
+    await expect(page.getByText("₹990").first()).toBeVisible();
     await expect(
       page.getByText("AI-Ready Medico 2030 - 5 Levels")
     ).toBeVisible();
-    await expect(page.getByText("₹1,480.90")).toBeVisible();
+    await expect(page.getByText("₹1,555")).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Unlock Entire Package/i })
     ).toHaveAttribute("href", "/checkout?level=ALL");
@@ -84,12 +84,15 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     await expect(page.getByText("One-Time Unlock · No Subscription")).toBeVisible();
 
     await page
-      .getByRole("link", { name: /Unlock L1 via Razorpay \(₹10\.62\)/i })
+      .getByRole("link", { name: /Unlock L1 via Razorpay \(₹12\)/i })
       .click();
     await expect(page).toHaveURL(/\/checkout\?level=L1/);
+    await expect(
+      page.getByTestId("razorpay-payment-button-form")
+    ).toBeVisible();
 
     // Step B: Verify tampered signature rejection leaves L1 locked
-    await page.getByRole("button", { name: /Pay ₹10\.62 via Razorpay/i }).click();
+    await page.getByRole("button", { name: /Pay ₹12 via Razorpay/i }).click();
     await page
       .getByRole("button", { name: /Test Tampered Signature/i })
       .click();
@@ -98,7 +101,7 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     ).toContainText("Payment signature verification failed. Level remains locked.");
 
     // Step C: Complete valid HMAC-SHA256 payment
-    await page.getByRole("button", { name: /Pay ₹10\.62 via Razorpay/i }).click();
+    await page.getByRole("button", { name: /Pay ₹12 via Razorpay/i }).click();
     await page
       .getByRole("button", {
         name: /Complete Verified Test Payment \(Valid HMAC-SHA256\)/i,
@@ -115,11 +118,11 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       page.getByText("AVEERANEX (OPC) PRIVATE LIMITED").first()
     ).toBeVisible();
     await expect(page.getByText("HMAC-SHA256 Verified")).toBeVisible();
-    await expect(page.getByText("₹10.62").first()).toBeVisible();
+    await expect(page.getByText("₹12").first()).toBeVisible();
 
     await page.goto("/payments");
     await expect(page.getByTestId("payments-unlocked-count")).toHaveText("1 / 5");
-    await expect(page.getByTestId("payments-total-paid")).toHaveText("₹10.62");
+    await expect(page.getByTestId("payments-total-paid")).toHaveText("₹12");
 
     // Step E: Return to /hospital, verify crisp 3D canvas & zero WebGL shader errors across modes & themes, enter unlocked L1, and pass L1-S01
     const consoleErrors: string[] = [];
