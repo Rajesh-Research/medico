@@ -572,6 +572,15 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
       "₹942.82"
     );
 
+    await user.click(screen.getByTestId("checkout-select-all-package"));
+    expect(screen.getByTestId("checkout-base-inr")).toHaveTextContent("₹1,255");
+    expect(screen.getByTestId("checkout-gst-inr")).toHaveTextContent(
+      "₹225.90"
+    );
+    expect(screen.getByTestId("checkout-total-inr")).toHaveTextContent(
+      "₹1,480.90"
+    );
+
     const root = process.cwd();
     const clientCandidates = [
       ...collectTsFiles(path.join(root, "src", "components")),
@@ -594,5 +603,99 @@ describe("Phase 5 Razorpay INR Checkout, Verification & Webhooks", () => {
         }
       }
     }
+  });
+
+  it("supports full 5-level package (ALL) checkout, 5-level unlock, duplicate rejection, and full refund revocation", async () => {
+    const orderRes = await createOrderPost(
+      jsonRequest("http://localhost:3000/api/payments/orders", {
+        levelCode: "ALL",
+      })
+    );
+    expect(orderRes.status).toBe(201);
+    const { order } = (await orderRes.json()) as {
+      order: {
+        id: string;
+        levelCode: string;
+        baseAmountPaise: number;
+        gstAmountPaise: number;
+        totalAmountPaise: number;
+        receiptNumber: string;
+      };
+    };
+
+    expect(order.levelCode).toBe("ALL");
+    expect(order.baseAmountPaise).toBe(125500);
+    expect(order.gstAmountPaise).toBe(22590);
+    expect(order.totalAmountPaise).toBe(148090);
+    expect(order.receiptNumber).toMatch(/^AVNX-DWC-\d{8}-ALL-/);
+
+    const simRes = await sandboxCompletePost(
+      jsonRequest("http://localhost:3000/api/payments/sandbox/complete", {
+        orderId: order.id,
+        outcome: "success",
+      })
+    );
+    const simPayload = (await simRes.json()) as {
+      orderId: string;
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    };
+
+    const verifyRes = await verifyPaymentPost(
+      jsonRequest("http://localhost:3000/api/payments/verify", simPayload)
+    );
+    expect(verifyRes.status).toBe(200);
+    const verifyJson = (await verifyRes.json()) as {
+      verified: boolean;
+      unlockedLevels: string[];
+    };
+    expect(verifyJson.verified).toBe(true);
+    expect(verifyJson.unlockedLevels).toEqual(["L1", "L2", "L3", "L4", "L5"]);
+
+    const histRes = await historyGet();
+    const histJson = (await histRes.json()) as {
+      unlockedLevels: string[];
+    };
+    expect(histJson.unlockedLevels).toEqual(["L1", "L2", "L3", "L4", "L5"]);
+
+    const dupAllRes = await createOrderPost(
+      jsonRequest("http://localhost:3000/api/payments/orders", {
+        levelCode: "ALL",
+      })
+    );
+    expect(dupAllRes.status).toBe(409);
+
+    const refundBody = JSON.stringify({
+      event: "refund.processed",
+      payload: {
+        refund: {
+          entity: {
+            id: "rfnd_all_package",
+            payment_id: simPayload.razorpayPaymentId,
+            amount: 148090,
+            status: "processed",
+          },
+        },
+      },
+    });
+    const refundSig = computeRazorpayWebhookSignature(
+      refundBody,
+      SANDBOX_RAZORPAY_DEFAULTS.webhookSecret
+    );
+    await webhookPost(
+      new Request("http://localhost:3000/api/payments/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-razorpay-signature": refundSig,
+          "x-razorpay-event-id": "evt_all_pkg_refund",
+        },
+        body: refundBody,
+      })
+    );
+
+    const histAfterRefund = await (await historyGet()).json();
+    expect(histAfterRefund.unlockedLevels).toEqual([]);
   });
 });

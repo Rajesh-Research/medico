@@ -8,7 +8,7 @@ import {
   registerStudentAction,
   type AuthActionState,
 } from "@/lib/actions/auth";
-import { STUDY_YEAR_OPTIONS } from "@/lib/validators/auth";
+import { STUDY_YEAR_GROUPS } from "@/lib/validators/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,10 +37,10 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
           <AlertTitle>Local Supabase Setup Needed for Live Auth</AlertTitle>
           <AlertDescription>
             Environment keys in <code>.env.local</code> are not set yet. You
-            can test client validation now; configure{" "}
+            can test validation now; add{" "}
             <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to persist registrations
-            in Supabase Auth.
+            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to save registrations in
+            Supabase Auth.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -65,7 +65,7 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
           id="reg-fullName"
           name="fullName"
           type="text"
-          placeholder="e.g., Ananya Sharma"
+          placeholder="e.g., Dr. Tapaswi S"
           required
           autoComplete="name"
         />
@@ -76,26 +76,47 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
         ) : null}
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="reg-email">Academic or Personal Email</Label>
-        <Input
-          id="reg-email"
-          name="email"
-          type="email"
-          placeholder="ananya.sharma@example.edu"
-          required
-          autoComplete="email"
-        />
-        {state.fieldErrors?.email?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
-            {state.fieldErrors.email[0]}
-          </p>
-        ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-email">Academic or Personal Email</Label>
+          <Input
+            id="reg-email"
+            name="email"
+            type="email"
+            placeholder="ananya.sharma@example.edu"
+            required
+            autoComplete="email"
+          />
+          {state.fieldErrors?.email?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.email[0]}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-phone">Contact Number</Label>
+          <Input
+            id="reg-phone"
+            name="phone"
+            type="tel"
+            placeholder="e.g., +91 98765 43210"
+            required
+            autoComplete="tel"
+          />
+          {state.fieldErrors?.phone?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.phone[0]}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="reg-institutionName">Medical College / Institution</Label>
+          <Label htmlFor="reg-institutionName">
+            Medical College / Institution
+          </Label>
           <Input
             id="reg-institutionName"
             name="institutionName"
@@ -117,17 +138,111 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
             name="studyYear"
             defaultValue="MBBS Year 1"
             required
-            className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[var(--brand-slate)] shadow-2xs focus:border-[var(--brand-maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-maroon)]/25"
+            className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3.5 py-2 text-sm text-[#FFFFFF] focus:border-[#86C232] focus:outline-none focus:ring-2 focus:ring-[#86C232]/25"
           >
-            {STUDY_YEAR_OPTIONS.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
+            {STUDY_YEAR_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           {state.fieldErrors?.studyYear?.[0] ? (
             <p className="text-xs font-medium text-rose-700">
               {state.fieldErrors.studyYear[0]}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="reg-address">Address</Label>
+        <Input
+          id="reg-address"
+          name="address"
+          type="text"
+          placeholder="Street address, hostel or apartment, locality"
+          required
+          autoComplete="street-address"
+        />
+        {state.fieldErrors?.address?.[0] ? (
+          <p className="text-xs font-medium text-rose-700">
+            {state.fieldErrors.address[0]}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-city">City</Label>
+          <Input
+            id="reg-city"
+            name="city"
+            type="text"
+            placeholder="e.g., Bengaluru"
+            required
+            autoComplete="address-level2"
+          />
+          {state.fieldErrors?.city?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.city[0]}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-state">State</Label>
+          <Input
+            id="reg-state"
+            name="state"
+            type="text"
+            placeholder="e.g., Karnataka"
+            required
+            autoComplete="address-level1"
+          />
+          {state.fieldErrors?.state?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.state[0]}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-country">Country</Label>
+          <Input
+            id="reg-country"
+            name="country"
+            type="text"
+            defaultValue="India"
+            placeholder="e.g., India"
+            required
+            autoComplete="country-name"
+          />
+          {state.fieldErrors?.country?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.country[0]}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-pinCode">Pin Code</Label>
+          <Input
+            id="reg-pinCode"
+            name="pinCode"
+            type="text"
+            placeholder="e.g., 560001"
+            required
+            autoComplete="postal-code"
+          />
+          {state.fieldErrors?.pinCode?.[0] ? (
+            <p className="text-xs font-medium text-rose-700">
+              {state.fieldErrors.pinCode[0]}
             </p>
           ) : null}
         </div>
@@ -169,28 +284,28 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-[var(--brand-grey)] p-3.5">
-        <label className="flex items-start gap-3 text-xs leading-relaxed text-slate-700 cursor-pointer">
+      <div className="rounded-xl border border-[#474B4F] bg-[#1B1E21] p-3.5">
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#E6E9EB]">
           <input
             type="checkbox"
             name="acceptPolicies"
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[var(--brand-maroon)]"
+            className="mt-0.5 h-4 w-4 rounded border-[#6B6E70] accent-[#86C232]"
           />
           <span>
-            I understand that AVEERANEX Digital White Coat is an{" "}
-            <strong>AI literacy &amp; digital workflow education program</strong>{" "}
+            I understand that AVEERANEX AI-Ready Medico 2030 is an{" "}
+            <strong className="text-[#FFFFFF]">AI literacy &amp; digital workflow education program</strong>{" "}
             (not clinical certification), uses synthetic scenarios only, keeps my
             Digital Skills Passport private by default, and is governed by the{" "}
             <Link
               href="/terms"
-              className="font-semibold text-[var(--brand-maroon)] underline"
+              className="font-semibold text-[#86C232] underline"
             >
               Terms of Service
             </Link>{" "}
             and{" "}
             <Link
               href="/privacy"
-              className="font-semibold text-[var(--brand-maroon)] underline"
+              className="font-semibold text-[#86C232] underline"
             >
               Privacy Policy
             </Link>
@@ -198,7 +313,7 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
           </span>
         </label>
         {state.fieldErrors?.acceptPolicies?.[0] ? (
-          <p className="mt-2 text-xs font-medium text-rose-700">
+          <p className="mt-2 text-xs font-medium text-rose-300">
             {state.fieldErrors.acceptPolicies[0]}
           </p>
         ) : null}
@@ -208,21 +323,21 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Creating Student Account...
+            Creating Account...
           </>
         ) : (
           <>
             <ShieldCheck className="h-4 w-4" />
-            Create Student Account
+            Create Account
           </>
         )}
       </Button>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-[#D4D7D9]">
         Already registered?{" "}
         <Link
           href="/login"
-          className="font-semibold text-[var(--brand-maroon)] hover:underline"
+          className="font-semibold text-[#86C232] hover:underline"
         >
           Sign in to your account
         </Link>

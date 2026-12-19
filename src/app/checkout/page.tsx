@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import type { LevelRoomId } from "@/data/hospital-layout";
 import {
   getGstSupplierInfo,
   isPaymentSandboxMode,
@@ -9,7 +8,8 @@ import {
   getPaymentRepository,
   resolveCurrentPaymentActor,
 } from "@/lib/payments/store";
-import { levelCodeSchema } from "@/lib/validators/payments";
+import type { CheckoutLevelCode } from "@/lib/payments/types";
+import { checkoutSelectionSchema } from "@/lib/validators/payments";
 import { CheckoutClient } from "@/components/payments/CheckoutClient";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "INR Level Checkout",
   description:
-    "Pay-per-level INR checkout via Razorpay with 18% itemized GST and HMAC-SHA256 verification.",
+    "Pay-per-level or full 5-level package INR checkout via Razorpay with 18% itemized GST and HMAC-SHA256 verification.",
 };
 
 export default async function CheckoutPage({
@@ -26,10 +26,10 @@ export default async function CheckoutPage({
   searchParams: Promise<{ level?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const parsedLevel = levelCodeSchema.safeParse(
+  const parsedLevel = checkoutSelectionSchema.safeParse(
     resolvedParams.level?.toUpperCase()
   );
-  const initialLevelCode: LevelRoomId = parsedLevel.success
+  const initialLevelCode: CheckoutLevelCode = parsedLevel.success
     ? parsedLevel.data
     : "L1";
 

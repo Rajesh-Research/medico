@@ -34,6 +34,7 @@ const privacyGateSubmissionSchema = z.object({
 
 export const submitChallengeInputSchema = z.object({
   stationId: z.string().regex(/^L[1-5]-S(0[1-9]|10)$/, "Invalid station code."),
+  adminPreview: z.boolean().optional(),
   submission: z.discriminatedUnion("interactionType", [
     nodeInspectSubmissionSchema,
     promptBuilderSubmissionSchema,
@@ -47,6 +48,7 @@ export const advanceTriageStepInputSchema = z.object({
   stationId: z.string().regex(/^L[1-5]-S(0[1-9]|10)$/, "Invalid station code."),
   currentNodeId: z.string().min(1).max(64),
   edgeId: z.string().min(1).max(64),
+  adminPreview: z.boolean().optional(),
 });
 
 export type SubmitChallengeInput = z.infer<typeof submitChallengeInputSchema>;

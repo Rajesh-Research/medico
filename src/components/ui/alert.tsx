@@ -7,15 +7,15 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-slate-200 bg-[var(--brand-grey)] text-[var(--brand-slate)]",
+        default: "border-[#474B4F] bg-[#262A2E] text-[#FFFFFF] [&>svg]:text-[#86C232]",
         maroon:
-          "border-[var(--brand-maroon)]/25 bg-[var(--brand-maroon-soft)] text-[var(--brand-slate)] [&>svg]:text-[var(--brand-maroon)]",
+          "border-[#61892F] bg-[#24301C] text-[#FFFFFF] [&>svg]:text-[#86C232]",
         success:
-          "border-teal-200 bg-teal-50 text-teal-950 [&>svg]:text-teal-700",
+          "border-[#61892F] bg-[#1E2B18] text-[#D9F99D] [&>svg]:text-[#86C232]",
         warning:
-          "border-amber-200 bg-amber-50 text-amber-950 [&>svg]:text-amber-700",
+          "border-[#6B5A2E] bg-[#2B261A] text-[#FDE68A] [&>svg]:text-[#FBBF24]",
         destructive:
-          "border-rose-200 bg-rose-50 text-rose-950 [&>svg]:text-rose-700",
+          "border-[#7F2D3A] bg-[#2E1B1F] text-[#FECDD3] [&>svg]:text-[#FB7185]",
       },
     },
     defaultVariants: {

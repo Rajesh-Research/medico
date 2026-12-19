@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
+  forgotPasswordSchema,
   loginSchema,
   profileUpdateSchema,
   registerSchema,
+  resetPasswordSchema,
 } from "@/lib/validators/auth";
 
 export interface AuthActionState {
@@ -39,8 +41,14 @@ export async function registerStudentAction(
   const rawInput = {
     fullName: String(formData.get("fullName") ?? ""),
     email: String(formData.get("email") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
     institutionName: String(formData.get("institutionName") ?? ""),
     studyYear: String(formData.get("studyYear") ?? ""),
+    address: String(formData.get("address") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    state: String(formData.get("state") ?? ""),
+    country: String(formData.get("country") ?? "India"),
+    pinCode: String(formData.get("pinCode") ?? ""),
     password: String(formData.get("password") ?? ""),
     confirmPassword: String(formData.get("confirmPassword") ?? ""),
     acceptPolicies: formData.get("acceptPolicies") === "on",
@@ -79,8 +87,14 @@ export async function registerStudentAction(
       emailRedirectTo: `${env.appUrl}/auth/callback?next=/account`,
       data: {
         full_name: parsed.data.fullName,
+        phone: parsed.data.phone,
         institution_name: parsed.data.institutionName,
         study_year: parsed.data.studyYear,
+        address: parsed.data.address,
+        city: parsed.data.city,
+        state: parsed.data.state,
+        country: parsed.data.country,
+        pin_code: parsed.data.pinCode,
       },
     },
   });
@@ -104,8 +118,14 @@ export async function registerStudentAction(
         .from("profiles")
         .update({
           full_name: parsed.data.fullName,
+          phone: parsed.data.phone,
           institution_name: parsed.data.institutionName,
           study_year: parsed.data.studyYear,
+          address: parsed.data.address,
+          city: parsed.data.city,
+          state: parsed.data.state,
+          country: parsed.data.country,
+          pin_code: parsed.data.pinCode,
           onboarding_completed: true,
         })
         .eq("id", data.user.id);
@@ -122,8 +142,14 @@ export async function registerStudentAction(
           role_id: studentRole.id,
           email: parsed.data.email,
           full_name: parsed.data.fullName,
+          phone: parsed.data.phone,
           institution_name: parsed.data.institutionName,
           study_year: parsed.data.studyYear,
+          address: parsed.data.address,
+          city: parsed.data.city,
+          state: parsed.data.state,
+          country: parsed.data.country,
+          pin_code: parsed.data.pinCode,
           passport_visibility: "private",
           passport_slug: `dwc-${data.user.id.replace(/-/g, "").slice(0, 8)}`,
           onboarding_completed: true,
@@ -139,7 +165,7 @@ export async function registerStudentAction(
     ok: true,
     requiresEmailConfirmation: true,
     message:
-      "Registration submitted! Check your email inbox for the Supabase confirmation link to activate your Digital White Coat account.",
+      "Registration submitted! Check your email inbox for the Supabase confirmation link to activate your AI-Ready Medico 2030 account.",
   };
 }
 
@@ -201,10 +227,14 @@ export async function updateProfileAction(
 ): Promise<ProfileActionState> {
   const rawInput = {
     fullName: String(formData.get("fullName") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
     institutionName: String(formData.get("institutionName") ?? ""),
     studyYear: String(formData.get("studyYear") ?? ""),
+    address: String(formData.get("address") ?? ""),
     city: String(formData.get("city") ?? ""),
     state: String(formData.get("state") ?? ""),
+    country: String(formData.get("country") ?? "India").trim() || "India",
+    pinCode: String(formData.get("pinCode") ?? ""),
     graphicsPreference: String(
       formData.get("graphicsPreference") ?? "high_3d"
     ),
@@ -252,10 +282,14 @@ export async function updateProfileAction(
     .from("profiles")
     .update({
       full_name: parsed.data.fullName,
+      phone: parsed.data.phone,
       institution_name: parsed.data.institutionName,
       study_year: parsed.data.studyYear,
+      address: parsed.data.address,
       city: parsed.data.city,
       state: parsed.data.state,
+      country: parsed.data.country,
+      pin_code: parsed.data.pinCode,
       graphics_preference: parsed.data.graphicsPreference,
       passport_visibility: parsed.data.passportVisibility,
       onboarding_completed: true,
@@ -272,8 +306,122 @@ export async function updateProfileAction(
   revalidatePath("/account");
   return {
     ok: true,
-    message: "Student profile and Digital Skills Passport settings updated.",
+    message: "Profile and Digital Skills Passport settings updated.",
   };
+}
+
+export async function requestPasswordResetAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const rawEmail = String(formData.get("email") ?? "");
+  const parsed = forgotPasswordSchema.safeParse({ email: rawEmail });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.flatten().fieldErrors.email?.[0] ??
+        "Enter the email address for your account.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      message:
+        "Password reset emails activate once NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are configured in .env.local.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const env = getSupabaseEnv();
+  if (!supabase || !env) {
+    return {
+      ok: false,
+      message: "Unable to initialize Supabase authentication client.",
+    };
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    {
+      redirectTo: `${env.appUrl}/auth/callback?next=/reset-password`,
+    }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      message: error.message,
+    };
+  }
+
+  return {
+    ok: true,
+    message:
+      "If an account exists for that email address, a password reset link has been sent. Check your inbox to choose a new password.",
+  };
+}
+
+export async function updatePasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const rawInput = {
+    password: String(formData.get("password") ?? ""),
+    confirmPassword: String(formData.get("confirmPassword") ?? ""),
+  };
+
+  const parsed = resetPasswordSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Please review the highlighted password fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      message:
+        "Supabase authentication is not configured yet in this local environment.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      message: "Unable to initialize Supabase server client.",
+    };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      ok: false,
+      message:
+        "Your password reset link has expired or is invalid. Request a new reset link on the Sign In page.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: error.message,
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/login?notice=password_updated");
 }
 
 export async function logoutAction() {

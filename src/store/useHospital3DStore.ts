@@ -19,6 +19,8 @@ export type CameraTransitionMode =
   | "station_focus"
   | "waypoint";
 
+export type HospitalSceneTheme = "carbon_dark" | "mixed" | "clinical_white";
+
 export interface StationGradeRecord {
   scoreAwarded: number;
   maxPoints: number;
@@ -53,6 +55,7 @@ export interface Hospital3DState {
   visualAlertStationId: string | null;
   audioEnabled: boolean;
   graphicsMode: GraphicsPreference;
+  sceneTheme: HospitalSceneTheme;
   completedStations: string[];
   stationGrades: Record<string, StationGradeRecord>;
   level5StoryFlags: Record<string, "clean" | "compromised">;
@@ -68,6 +71,7 @@ export interface Hospital3DState {
   clearStationFocus: () => void;
   setWaypoint: (point: [number, number, number]) => void;
   setGraphicsMode: (mode: GraphicsPreference) => void;
+  setSceneTheme: (theme: HospitalSceneTheme) => void;
   toggleAudio: () => void;
   setAivaState: (mood: AivaMood, message: string, stationId?: string | null) => void;
   replayAivaSpeech: () => void;
@@ -148,6 +152,7 @@ export const useHospital3DStore = create<Hospital3DState>((set, get) => ({
   visualAlertStationId: null,
   audioEnabled: false,
   graphicsMode: "high_3d",
+  sceneTheme: "carbon_dark",
   completedStations: [],
   stationGrades: {},
   level5StoryFlags: {},
@@ -316,6 +321,8 @@ export const useHospital3DStore = create<Hospital3DState>((set, get) => ({
   },
 
   setGraphicsMode: (mode) => set({ graphicsMode: mode }),
+
+  setSceneTheme: (theme) => set({ sceneTheme: theme }),
 
   toggleAudio: () => set((state) => ({ audioEnabled: !state.audioEnabled })),
 

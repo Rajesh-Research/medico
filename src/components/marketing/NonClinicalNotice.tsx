@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { Info } from "lucide-react";
 import { NON_CLINICAL_DISCLAIMER, SYNTHETIC_DATA_NOTICE } from "@/data/catalog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -12,12 +12,15 @@ export function NonClinicalNotice({
   className,
 }: NonClinicalNoticeProps) {
   return (
-    <Alert variant="maroon" className={className}>
-      <ShieldAlert className="h-5 w-5" />
-      <AlertTitle className="text-[var(--brand-maroon)]">
+    <Alert
+      variant="default"
+      className={`border-[#474B4F] bg-[#262A2E] ${className ?? ""}`}
+    >
+      <Info className="h-4 w-4 text-[#86C232]" />
+      <AlertTitle className="text-sm font-bold text-[#FFFFFF]">
         Non-Clinical Educational Scope Notice
       </AlertTitle>
-      <AlertDescription className="space-y-2 text-slate-700">
+      <AlertDescription className="space-y-1.5 text-xs leading-relaxed text-[#D4D7D9] sm:text-sm">
         <p>{NON_CLINICAL_DISCLAIMER}</p>
         {includeSyntheticNotice ? <p>{SYNTHETIC_DATA_NOTICE}</p> : null}
       </AlertDescription>

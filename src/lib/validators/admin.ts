@@ -20,7 +20,7 @@ export function containsBannedClinicalPhrase(text: string): string | null {
 }
 
 export const adminStudentUnlockSchema = z.object({
-  targetUserId: z.string().trim().min(1, "Student user ID is required."),
+  targetUserId: z.string().trim().min(1, "Learner user ID is required."),
   levelCode: levelCodeSchema,
   action: z.enum(["grant", "revoke"]),
   reason: z

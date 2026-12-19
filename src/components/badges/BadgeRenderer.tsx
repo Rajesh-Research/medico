@@ -140,7 +140,7 @@ export function BadgeRenderer({
   const glowGradId = `coreGlow-${reactId}`;
 
   const titleText = spec.title.toUpperCase();
-  const levelTag = `LEVEL ${spec.levelNumber ?? 1} · AI SKILLS BADGE`;
+  const levelTag = `AI-READY MEDICO 2030 · LEVEL ${spec.levelNumber ?? 1}`;
   const recipientLine = recipientName
     ? truncateText(recipientName, 26)
     : "AVEERANEX LEARNER";
@@ -202,9 +202,9 @@ export function BadgeRenderer({
       />
 
       <rect
-        x="92"
+        x="72"
         y="76"
-        width="216"
+        width="256"
         height="24"
         rx="12"
         fill="#0F172A"
@@ -215,13 +215,13 @@ export function BadgeRenderer({
       />
       <text
         x="200"
-        y="92"
+        y="91.5"
         textAnchor="middle"
         fill="#F8FAFC"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="10.5"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="9.5"
         fontWeight="bold"
-        letterSpacing="1.4"
+        letterSpacing="1.1"
       >
         {levelTag}
       </text>
@@ -264,7 +264,7 @@ export function BadgeRenderer({
         y="286"
         textAnchor="middle"
         fill="#FFFFFF"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="16"
         fontWeight="bold"
         letterSpacing="0.8"
@@ -276,7 +276,7 @@ export function BadgeRenderer({
         y="301"
         textAnchor="middle"
         fill="#FDE68A"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="9.5"
         fontWeight="bold"
       >
@@ -288,7 +288,7 @@ export function BadgeRenderer({
         y="330"
         textAnchor="middle"
         fill="#FFFFFF"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="13"
         fontWeight="bold"
       >
@@ -299,7 +299,7 @@ export function BadgeRenderer({
         y="349"
         textAnchor="middle"
         fill="#E2E8F0"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="10.5"
       >
         {dateScoreLine}
@@ -329,7 +329,7 @@ export function BadgeRenderer({
         y="393.5"
         textAnchor="middle"
         fill="#F8FAFC"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="8.5"
         fontWeight="bold"
         letterSpacing="0.9"

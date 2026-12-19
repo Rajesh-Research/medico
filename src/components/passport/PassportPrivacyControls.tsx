@@ -52,7 +52,7 @@ const VISIBILITY_OPTIONS: Array<{
     value: "public",
     title: "Public Skills Passport",
     description:
-      "Your verified credentials and White Coat are openly viewable at your Passport link.",
+      "Your verified credentials and AI-Ready Medico 2030 crest are openly viewable at your Passport link.",
   },
 ];
 
@@ -103,16 +103,16 @@ export function PassportPrivacyControls({
 
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label className="text-sm font-bold text-[var(--brand-slate)]">
+          <Label className="text-sm font-bold text-[#FFFFFF]">
             Passport Visibility Mode
           </Label>
           <Badge variant="outline" className="gap-1 capitalize">
             {visibility === "private" ? (
-              <Lock className="h-3 w-3 text-slate-600" />
+              <Lock className="h-3 w-3 text-[#9FA3A6]" />
             ) : visibility === "unlisted" ? (
-              <Link2 className="h-3 w-3 text-amber-700" />
+              <Link2 className="h-3 w-3 text-amber-400" />
             ) : (
-              <Globe className="h-3 w-3 text-emerald-700" />
+              <Globe className="h-3 w-3 text-[#86C232]" />
             )}
             Selected: {visibility}
           </Badge>
@@ -126,8 +126,8 @@ export function PassportPrivacyControls({
                 key={opt.value}
                 className={`flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 transition-all ${
                   active
-                    ? "border-2 border-[var(--brand-maroon)] bg-[var(--brand-maroon-soft)]/50 shadow-2xs"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-2 border-[#86C232] bg-[#26321D] text-white"
+                    : "border-[#474B4F] bg-[#222629] text-[#D4D7D9] hover:border-[#6B6E70]"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -137,13 +137,13 @@ export function PassportPrivacyControls({
                     value={opt.value}
                     checked={active}
                     onChange={() => setVisibility(opt.value)}
-                    className="h-4 w-4 accent-[#7A1C24]"
+                    className="h-4 w-4 accent-[#86C232]"
                   />
-                  <span className="text-xs font-extrabold text-[var(--brand-slate)]">
+                  <span className="text-xs font-bold text-[#FFFFFF]">
                     {opt.title}
                   </span>
                 </div>
-                <p className="text-[11px] leading-relaxed text-slate-600">
+                <p className="text-[11px] leading-relaxed text-[#D4D7D9]">
                   {opt.description}
                 </p>
               </label>
@@ -163,7 +163,7 @@ export function PassportPrivacyControls({
             placeholder="e.g. dwc-aarav-demo"
           />
           {state.fieldErrors?.passportSlug?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.passportSlug[0]}
             </p>
           ) : null}
@@ -187,7 +187,7 @@ export function PassportPrivacyControls({
           <Button type="button" variant="outline" onClick={handleCopy}>
             {copied ? (
               <>
-                <Check className="h-4 w-4 text-emerald-700" />
+                <Check className="h-4 w-4 text-[#86C232]" />
                 Copied
               </>
             ) : (
@@ -207,13 +207,13 @@ export function PassportPrivacyControls({
         </div>
       </div>
 
-      <p className="flex items-center gap-1.5 text-xs text-slate-500">
+      <p className="flex items-center gap-1.5 text-xs text-[#9FA3A6]">
         {visibility === "private" ? (
-          <EyeOff className="h-3.5 w-3.5 text-slate-500" />
+          <EyeOff className="h-3.5 w-3.5 text-[#9FA3A6]" />
         ) : (
-          <Globe className="h-3.5 w-3.5 text-emerald-700" />
+          <Globe className="h-3.5 w-3.5 text-[#86C232]" />
         )}
-        Public path: <code className="font-mono">{sharePath}</code>
+        Public path: <code className="font-mono text-[#D4D7D9]">{sharePath}</code>
       </p>
     </form>
   );

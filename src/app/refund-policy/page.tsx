@@ -54,7 +54,7 @@ export default function RefundPolicyPage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm leading-relaxed text-slate-600">
               <p>
-                Once a student begins submitting assessment stations within an
+                Once a learner begins submitting assessment stations within an
                 unlocked level or after a level badge credential has been
                 issued, the digital unlock fee is generally non-refundable,
                 except where mandated by applicable Indian consumer law or

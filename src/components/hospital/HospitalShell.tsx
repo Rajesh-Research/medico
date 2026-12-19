@@ -10,6 +10,7 @@ import { useHospital3DStore } from "@/store/useHospital3DStore";
 import { AivaAudioController } from "@/components/hospital/AivaAudioController";
 import { Hospital2DAccessibleView } from "@/components/hospital/Hospital2DAccessibleView";
 import { HospitalHUD } from "@/components/hospital/HospitalHUD";
+import { HospitalSoftware3DCanvas } from "@/components/hospital/HospitalSoftware3DCanvas";
 import { LevelUnlockGateModal } from "@/components/hospital/LevelUnlockGateModal";
 
 const HospitalCanvas3D = dynamic(
@@ -17,8 +18,8 @@ const HospitalCanvas3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-slate-950 text-white">
-        <Loader2 className="h-8 w-8 animate-spin text-rose-400" />
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#16191D] text-white">
+        <Loader2 className="h-8 w-8 animate-spin text-[#86C232]" />
         <p className="text-sm font-semibold">
           Loading AVEERANEX 3D Digital Hospital...
         </p>
@@ -27,36 +28,102 @@ const HospitalCanvas3D = dynamic(
   }
 );
 
+export interface HospitalAdminQaInfo {
+  allowed: boolean;
+  active: boolean;
+  roleLabel?: string;
+  initialStationId?: string | null;
+}
+
 export interface HospitalShellProps {
   initialPrefs: {
     graphicsMode: GraphicsPreference;
     unlockedRooms: LevelRoomId[];
   };
   publicChallenges?: Record<string, PublicChallengePayload>;
+  adminQa?: HospitalAdminQaInfo;
 }
 
 export function HospitalShell({
   initialPrefs,
   publicChallenges = {},
+  adminQa,
 }: HospitalShellProps) {
   const graphicsMode = useHospital3DStore((s) => s.graphicsMode);
   const hydrateFromProfile = useHospital3DStore((s) => s.hydrateFromProfile);
+  const [renderEngine, setRenderEngine] = React.useState<
+    "webgl" | "software_3d"
+  >("webgl");
+  const [webglDiagnostic, setWebglDiagnostic] = React.useState<string | null>(
+    null
+  );
+  const [canvasKey, setCanvasKey] = React.useState(0);
 
   React.useEffect(() => {
     hydrateFromProfile(initialPrefs);
-  }, [hydrateFromProfile, initialPrefs]);
+    if (adminQa?.active && adminQa.initialStationId) {
+      const roomId = adminQa.initialStationId.slice(0, 2) as LevelRoomId;
+      const store = useHospital3DStore.getState();
+      store.enterRoom(roomId);
+      store.focusStation(adminQa.initialStationId);
+    }
+  }, [
+    hydrateFromProfile,
+    initialPrefs,
+    adminQa?.active,
+    adminQa?.initialStationId,
+  ]);
+
+  const handleWebGLUnavailable = React.useCallback((reason: string) => {
+    setWebglDiagnostic(
+      reason || "WebGL 3D rendering is unavailable on this browser context."
+    );
+    setRenderEngine("software_3d");
+  }, []);
+
+  const handleRetryWebGL = React.useCallback(
+    (targetMode?: GraphicsPreference) => {
+      setWebglDiagnostic(null);
+      setRenderEngine("webgl");
+      setCanvasKey((prev) => prev + 1);
+      const nextMode =
+        targetMode && targetMode !== "accessible_2d" ? targetMode : "high_3d";
+      useHospital3DStore.getState().setGraphicsMode(nextMode);
+    },
+    []
+  );
+
+  const show2DAccessible = graphicsMode === "accessible_2d";
 
   return (
     <div className="relative w-full">
       <AivaAudioController />
       <LevelUnlockGateModal />
 
-      {graphicsMode === "accessible_2d" ? (
-        <Hospital2DAccessibleView publicChallenges={publicChallenges} />
+      {show2DAccessible ? (
+        <Hospital2DAccessibleView
+          webglFallbackNotice={false}
+          onRetry3D={handleRetryWebGL}
+          publicChallenges={publicChallenges}
+          adminQa={adminQa}
+        />
       ) : (
-        <div className="relative h-[calc(100vh-4.5rem)] min-h-[640px] w-full overflow-hidden bg-slate-950">
-          <HospitalCanvas3D />
-          <HospitalHUD publicChallenges={publicChallenges} />
+        <div className="relative h-[calc(100vh-4.5rem)] min-h-[640px] w-full overflow-hidden bg-[#16191D]">
+          {renderEngine === "webgl" ? (
+            <HospitalCanvas3D
+              key={canvasKey}
+              onWebGLUnavailable={handleWebGLUnavailable}
+            />
+          ) : (
+            <HospitalSoftware3DCanvas />
+          )}
+          <HospitalHUD
+            publicChallenges={publicChallenges}
+            adminQa={adminQa}
+            renderEngine={renderEngine}
+            webglDiagnostic={webglDiagnostic}
+            onRetryWebGL={() => handleRetryWebGL()}
+          />
         </div>
       )}
     </div>

@@ -1,12 +1,13 @@
 import { z } from "zod";
 
 export const levelCodeSchema = z.enum(["L1", "L2", "L3", "L4", "L5"]);
+export const checkoutSelectionSchema = z.enum(["L1", "L2", "L3", "L4", "L5", "ALL"]);
 
 export const gstinRegex =
   /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 export const createOrderInputSchema = z.object({
-  levelCode: levelCodeSchema,
+  levelCode: checkoutSelectionSchema,
   billingName: z
     .string()
     .trim()

@@ -110,6 +110,11 @@ export async function POST(request: Request) {
 
     const secrets = getRazorpayServerSecrets();
 
+    const description =
+      levelPrice.levelCode === "ALL"
+        ? `${levelPrice.title} (${levelPrice.roomName})`
+        : `${levelPrice.levelCode}: ${levelPrice.title} (${levelPrice.roomName})`;
+
     return NextResponse.json(
       {
         order,
@@ -119,7 +124,7 @@ export async function POST(request: Request) {
           amountPaise: levelPrice.totalAmountPaise,
           currency: "INR",
           name: GST_SUPPLIER_INFO.productName,
-          description: `${levelPrice.levelCode}: ${levelPrice.title} (${levelPrice.roomName})`,
+          description,
           prefill: {
             name: buyerName,
             email: actor.email,

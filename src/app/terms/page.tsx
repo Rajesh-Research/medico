@@ -32,7 +32,7 @@ export default function TermsPage() {
             </h2>
             <p>{NON_CLINICAL_DISCLAIMER}</p>
             <p>
-              Earned badges and the Digital White Coat must never be represented
+              Earned badges and the AI-Ready Medico 2030 crest must never be represented
               as clinical authorization, diagnostic permission, or medical
               licensure. Misrepresentation of any credential is grounds for
               immediate revocation.

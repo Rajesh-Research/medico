@@ -3,7 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Lock, Receipt, ShieldAlert } from "lucide-react";
-import { LEVELS_CATALOG, NON_CLINICAL_DISCLAIMER } from "@/data/catalog";
+import {
+  FULL_PACKAGE_CATALOG,
+  LEVELS_CATALOG,
+  NON_CLINICAL_DISCLAIMER,
+} from "@/data/catalog";
 import { useHospital3DStore } from "@/store/useHospital3DStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,6 +117,16 @@ export function LevelUnlockGateModal() {
                   View Payment History
                 </Link>
               </Button>
+            </div>
+
+            <div className="border-t border-slate-200 pt-2 text-center">
+              <Link
+                href="/checkout?level=ALL"
+                onClick={() => closeLockedRoomPrompt()}
+                className="text-xs font-semibold text-[#61892F] hover:underline"
+              >
+                Or unlock entire 5-level package ({FULL_PACKAGE_CATALOG.price.formattedTotal}) &rarr;
+              </Link>
             </div>
           </div>
         </DialogContent>

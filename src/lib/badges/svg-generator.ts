@@ -101,7 +101,7 @@ export function buildLevelBadgeSvgString(params: LevelBadgeSvgParams): string {
 
   const titleText = escapeSvgText(spec.title.toUpperCase());
   const levelTag = escapeSvgText(
-    `LEVEL ${spec.levelNumber ?? 1} · AI SKILLS BADGE`
+    `AI-READY MEDICO 2030 · LEVEL ${spec.levelNumber ?? 1}`
   );
   const emblemLabel = escapeSvgText(spec.emblemName);
   const recipientLine = params.recipientName
@@ -155,8 +155,8 @@ export function buildLevelBadgeSvgString(params: LevelBadgeSvgParams): string {
         fill="url(#coreGlow-${uid})" stroke="${accent}" stroke-width="2" />
 
   <!-- Header Crest Plate -->
-  <rect x="92" y="76" width="216" height="24" rx="12" fill="#0F172A" fill-opacity="0.72" stroke="#E2E8F0" stroke-opacity="0.5" stroke-width="1" />
-  <text x="200" y="92" text-anchor="middle" fill="#F8FAFC" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="1.4">${levelTag}</text>
+  <rect x="72" y="76" width="256" height="24" rx="12" fill="#0F172A" fill-opacity="0.72" stroke="#E2E8F0" stroke-opacity="0.5" stroke-width="1" />
+  <text x="200" y="91.5" text-anchor="middle" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" letter-spacing="1.1">${levelTag}</text>
 
   <!-- Central Medallion Ring -->
   <circle cx="200" cy="184" r="68" fill="#0F172A" fill-opacity="0.48" stroke="url(#metalBevel-${uid})" stroke-width="4" />
@@ -169,17 +169,17 @@ export function buildLevelBadgeSvgString(params: LevelBadgeSvgParams): string {
 
   <!-- Title Ribbon -->
   <rect x="40" y="264" width="320" height="44" rx="10" fill="#7A1C24" stroke="#F8FAFC" stroke-width="2" />
-  <text x="200" y="286" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="0.8">${titleText}</text>
-  <text x="200" y="301" text-anchor="middle" fill="#FDE68A" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="bold">${emblemLabel}</text>
+  <text x="200" y="286" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" letter-spacing="0.8">${titleText}</text>
+  <text x="200" y="301" text-anchor="middle" fill="#FDE68A" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold">${emblemLabel}</text>
 
   <!-- Recipient & Credential Details -->
-  <text x="200" y="330" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold">${recipientLine}</text>
-  <text x="200" y="349" text-anchor="middle" fill="#E2E8F0" font-family="Helvetica, Arial, sans-serif" font-size="10.5">${dateScoreLine}</text>
+  <text x="200" y="330" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold">${recipientLine}</text>
+  <text x="200" y="349" text-anchor="middle" fill="#E2E8F0" font-family="Arial, Helvetica, sans-serif" font-size="10.5">${dateScoreLine}</text>
   <text x="200" y="367" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="9.5">${credentialLine}</text>
 
   <!-- Non-Clinical Boundary Pill -->
   <rect x="114" y="381" width="172" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.14" />
-  <text x="200" y="393.5" text-anchor="middle" fill="#F8FAFC" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" letter-spacing="0.9">AI LITERACY · NON-CLINICAL</text>
+  <text x="200" y="393.5" text-anchor="middle" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="bold" letter-spacing="0.9">AI LITERACY · NON-CLINICAL</text>
 </svg>`;
 }
 
@@ -200,7 +200,7 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
   const nameText = escapeSvgText(truncateText(params.recipientName, 34));
   const instText = escapeSvgText(
     truncateText(
-      params.institutionName?.trim() || "AVEERANEX Digital White Coat Cohort",
+      params.institutionName?.trim() || "AVEERANEX AI-Ready Medico 2030 Cohort",
       44
     )
   );
@@ -232,7 +232,7 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
         ${emblem}
       </g>
       <rect x="${cx - 17}" y="${cy + 21}" width="34" height="14" rx="7" fill="#1E293B" />
-      <text x="${cx}" y="${cy + 31}" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold">${escapeSvgText(spec.levelCode ?? "")}</text>
+      <text x="${cx}" y="${cy + 31}" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="bold">${escapeSvgText(spec.levelCode ?? "")}</text>
     `;
   }).join("");
 
@@ -241,7 +241,7 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
     : `<rect x="492" y="564" width="86" height="86" rx="6" fill="#F1F5F9" stroke="#7A1C24" stroke-width="2" />
        <text x="535" y="611" text-anchor="middle" fill="#7A1C24" font-family="monospace" font-size="11" font-weight="bold">QR VERIFY</text>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760" role="img" aria-label="AVEERANEX Digital White Coat Crest">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760" role="img" aria-label="AVEERANEX AI-Ready Medico 2030 Crest">
   <defs>
     <linearGradient id="wcPearlBg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" />
@@ -266,9 +266,10 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
   <rect x="24" y="24" width="592" height="712" rx="18" fill="url(#wcPearlBg)" />
 
   <!-- Top Header Banner -->
-  <rect x="44" y="44" width="552" height="62" rx="14" fill="url(#wcMaroon)" />
-  <text x="320" y="69" text-anchor="middle" fill="#FDE68A" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="2.2">AVEERANEX (OPC) PRIVATE LIMITED</text>
-  <text x="320" y="92" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" letter-spacing="1.2">AVEERANEX DIGITAL WHITE COAT</text>
+  <rect x="44" y="40" width="552" height="72" rx="14" fill="url(#wcMaroon)" />
+  <text x="320" y="59" text-anchor="middle" fill="#FDE68A" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" letter-spacing="2">AVEERANEX (OPC) PRIVATE LIMITED</text>
+  <text x="320" y="83" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="19.5" font-weight="bold" letter-spacing="1.2">AVEERANEX AI-READY MEDICO 2030</text>
+  <text x="320" y="101" text-anchor="middle" fill="#E2E8F0" font-family="Arial, Helvetica, sans-serif" font-size="9.2" font-weight="bold" letter-spacing="0.4">Doctors in the Age of AI - AI Awareness and Future Readiness</text>
 
   <!-- Orbital Ring Connecting All 5 Earned Level Emblems -->
   <circle cx="320" cy="272" r="124" fill="none" stroke="url(#wcSilver)" stroke-width="5" />
@@ -289,18 +290,18 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
 
   <!-- Recipient & Credential Details Plaque -->
   <rect x="44" y="426" width="552" height="110" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
-  <text x="320" y="449" text-anchor="middle" fill="#64748B" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.8">AWARDED FOR RESPONSIBLE AI LITERACY TO</text>
-  <text x="320" y="479" text-anchor="middle" fill="#1E293B" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="bold">${nameText}</text>
-  <text x="320" y="501" text-anchor="middle" fill="#475569" font-family="Helvetica, Arial, sans-serif" font-size="12.5">${instText}</text>
-  <text x="320" y="523" text-anchor="middle" fill="#7A1C24" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold">${scoreText} · ISSUED ${dateText}</text>
+  <text x="320" y="449" text-anchor="middle" fill="#64748B" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.8">AWARDED FOR RESPONSIBLE AI LITERACY TO</text>
+  <text x="320" y="479" text-anchor="middle" fill="#1E293B" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold">${nameText}</text>
+  <text x="320" y="501" text-anchor="middle" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="12.5">${instText}</text>
+  <text x="320" y="523" text-anchor="middle" fill="#7A1C24" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold">${scoreText} · ISSUED ${dateText}</text>
 
   <!-- Outcomes & QR Verification Footer Card -->
   <rect x="44" y="548" width="424" height="118" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
-  <text x="60" y="570" fill="#7A1C24" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="1.2">ASSESSED OUTCOMES (50 DETERMINISTIC STATIONS)</text>
-  <text x="60" y="590" fill="#334155" font-family="Helvetica, Arial, sans-serif" font-size="11">1. L1 AI Aware · Probabilistic Mechanics &amp; Hallucination Detection</text>
-  <text x="60" y="607" fill="#334155" font-family="Helvetica, Arial, sans-serif" font-size="11">2. L2 AI Communicator · Structured Prompting &amp; Clarity</text>
-  <text x="60" y="624" fill="#334155" font-family="Helvetica, Arial, sans-serif" font-size="11">3. L3 AI Verifier · Evidence &amp; Reference Cross-Auditing</text>
-  <text x="60" y="641" fill="#334155" font-family="Helvetica, Arial, sans-serif" font-size="11">4. L4 AI Guardian &amp; L5 Integrator · Privacy &amp; Human Oversight</text>
+  <text x="60" y="570" fill="#7A1C24" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="1.2">ASSESSED OUTCOMES (50 DETERMINISTIC STATIONS)</text>
+  <text x="60" y="590" fill="#334155" font-family="Arial, Helvetica, sans-serif" font-size="11">1. L1 AI Aware · Probabilistic Mechanics &amp; Hallucination Detection</text>
+  <text x="60" y="607" fill="#334155" font-family="Arial, Helvetica, sans-serif" font-size="11">2. L2 AI Communicator · Structured Prompting &amp; Clarity</text>
+  <text x="60" y="624" fill="#334155" font-family="Arial, Helvetica, sans-serif" font-size="11">3. L3 AI Verifier · Evidence &amp; Reference Cross-Auditing</text>
+  <text x="60" y="641" fill="#334155" font-family="Arial, Helvetica, sans-serif" font-size="11">4. L4 AI Guardian &amp; L5 Integrator · Privacy &amp; Human Oversight</text>
   <text x="60" y="658" fill="#64748B" font-family="monospace" font-size="10">CREDENTIAL ID: ${credText}</text>
 
   <!-- QR Box -->
@@ -309,7 +310,7 @@ export function buildWhiteCoatSvgString(params: WhiteCoatSvgParams): string {
 
   <!-- Mandatory Non-Clinical Legal Disclaimer -->
   <rect x="44" y="678" width="552" height="44" rx="10" fill="#FEF2F2" stroke="#FECACA" stroke-width="1" />
-  <text x="320" y="696" text-anchor="middle" fill="#7A1C24" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="bold">NON-CLINICAL EDUCATIONAL AI LITERACY CREDENTIAL ONLY</text>
-  <text x="320" y="711" text-anchor="middle" fill="#475569" font-family="Helvetica, Arial, sans-serif" font-size="8.5">Assesses AI literacy, verification &amp; privacy judgment in simulated workflows. Does NOT certify clinical competence or physician licensure.</text>
+  <text x="320" y="696" text-anchor="middle" fill="#7A1C24" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold">NON-CLINICAL EDUCATIONAL AI LITERACY CREDENTIAL ONLY</text>
+  <text x="320" y="711" text-anchor="middle" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="8.5">Assesses AI literacy, verification &amp; privacy judgment in simulated workflows. Does NOT certify clinical competence or physician licensure.</text>
 </svg>`;
 }

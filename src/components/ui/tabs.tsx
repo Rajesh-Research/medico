@@ -13,7 +13,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex flex-wrap items-center justify-start gap-1.5 rounded-xl border border-slate-200 bg-[var(--brand-grey)] p-1.5 text-slate-600",
+      "inline-flex flex-wrap items-center justify-start gap-1.5 rounded-xl border border-[#474B4F] bg-[#1B1E21] p-1.5 text-[#D4D7D9]",
       className
     )}
     {...props}
@@ -28,7 +28,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-maroon)] disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-slate)] data-[state=active]:shadow-xs",
+      "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-sm font-semibold transition-[color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86C232] disabled:pointer-events-none disabled:opacity-50 hover:text-[#FFFFFF] data-[state=active]:border-[#61892F] data-[state=active]:bg-[#2A2E32] data-[state=active]:text-[#86C232]",
       className
     )}
     {...props}

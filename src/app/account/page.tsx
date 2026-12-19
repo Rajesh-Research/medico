@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Student Account & Profile",
+  title: "Account & Profile",
   description:
-    "Manage your AVEERANEX Digital White Coat profile, accessibility preference, and private-by-default Skills Passport.",
+    "Manage your AVEERANEX AI-Ready Medico 2030 profile, accessibility preference, and private-by-default Skills Passport.",
 };
 
 export default async function AccountPage() {
@@ -37,7 +37,7 @@ export default async function AccountPage() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "email, full_name, institution_name, study_year, city, state, graphics_preference, passport_visibility, passport_slug"
+      "email, full_name, phone, institution_name, study_year, address, city, state, country, pin_code, graphics_preference, passport_visibility, passport_slug"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -45,23 +45,23 @@ export default async function AccountPage() {
   const metadataFields = user.user_metadata ?? {};
 
   return (
-    <section className="bg-[var(--brand-grey)]/55 py-12">
+    <section className="bg-[#222629] py-12 text-[#FFFFFF]">
       <div className="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#474B4F] bg-[#2A2E32] p-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-maroon-soft)] text-[var(--brand-maroon)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#61892F] bg-[#26321D] text-[#86C232]">
               <UserCircle2 className="h-7 w-7" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-extrabold text-[var(--brand-slate)]">
-                  {profile?.full_name || "Medical Student Learner"}
+                <h1 className="text-xl font-bold text-[#FFFFFF]">
+                  {profile?.full_name || "Medical Learner"}
                 </h1>
                 <Badge variant="maroonSoft">Individual Account</Badge>
               </div>
-              <p className="text-sm text-slate-600">
-                {profile?.email ?? user.email} &middot; Passport:{" "}
-                <span className="font-semibold capitalize">
+              <p className="text-sm text-[#D4D7D9]">
+                {profile?.email ?? user.email}, Passport:{" "}
+                <span className="font-semibold text-[#86C232] capitalize">
                   {profile?.passport_visibility ?? "private"}
                 </span>
               </p>
@@ -79,11 +79,11 @@ export default async function AccountPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <Card>
-              <CardHeader className="border-b border-slate-100 pb-4">
+              <CardHeader className="border-b border-[#34383C] pb-4">
                 <CardTitle>Profile &amp; Learning Preferences</CardTitle>
-                <p className="text-sm text-slate-600">
-                  Update your institutional profile, 3D/2D accessibility mode,
-                  and Skills Passport privacy controls.
+                <p className="text-sm text-[#D4D7D9]">
+                  Update your college profile, contact address, 3D/2D display
+                  preference, and Skills Passport privacy.
                 </p>
               </CardHeader>
               <CardContent className="pt-6">
@@ -95,6 +95,11 @@ export default async function AccountPage() {
                       (typeof metadataFields.full_name === "string"
                         ? metadataFields.full_name
                         : ""),
+                    phone:
+                      profile?.phone ||
+                      (typeof metadataFields.phone === "string"
+                        ? metadataFields.phone
+                        : ""),
                     institutionName:
                       profile?.institution_name ??
                       (typeof metadataFields.institution_name === "string"
@@ -105,8 +110,32 @@ export default async function AccountPage() {
                       (typeof metadataFields.study_year === "string"
                         ? metadataFields.study_year
                         : "MBBS Year 1"),
-                    city: profile?.city ?? "",
-                    state: profile?.state ?? "",
+                    address:
+                      profile?.address ||
+                      (typeof metadataFields.address === "string"
+                        ? metadataFields.address
+                        : ""),
+                    city:
+                      profile?.city ||
+                      (typeof metadataFields.city === "string"
+                        ? metadataFields.city
+                        : ""),
+                    state:
+                      profile?.state ||
+                      (typeof metadataFields.state === "string"
+                        ? metadataFields.state
+                        : ""),
+                    country:
+                      profile?.country ||
+                      (typeof metadataFields.country === "string" &&
+                      metadataFields.country.trim()
+                        ? metadataFields.country
+                        : "India"),
+                    pinCode:
+                      profile?.pin_code ||
+                      (typeof metadataFields.pin_code === "string"
+                        ? metadataFields.pin_code
+                        : ""),
                     graphicsPreference:
                       profile?.graphics_preference ?? "high_3d",
                     passportVisibility:
@@ -134,10 +163,10 @@ export default async function AccountPage() {
                   Passport ID: <code>{profile?.passport_slug ?? "Pending"}</code>
                 </p>
                 <Button size="sm" asChild className="w-full">
-                  <Link href="/dashboard">Student Dashboard &amp; Badges</Link>
+                  <Link href="/dashboard">Dashboard &amp; Badges</Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild className="w-full">
-                  <Link href="/passport">Digital Skills Passport</Link>
+                  <Link href="/dashboard#passport">Digital Skills Passport</Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild className="w-full">
                   <Link href="/hospital">Enter 3D Digital Hospital</Link>

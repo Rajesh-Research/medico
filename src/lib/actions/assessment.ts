@@ -3,6 +3,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { getServerChallengeById } from "@/data/kb/registry";
 import type { GradeResult, TriageStepResult } from "@/data/kb/types";
+import { resolveCurrentAdminActor } from "@/lib/admin/auth";
+import { canInspectCurriculum } from "@/lib/admin/rbac";
 import {
   evaluateTriageStep,
   gradeChallengeSubmission,
@@ -38,6 +40,16 @@ function getServiceRoleClient() {
   });
 }
 
+async function isAuthorizedAdminQaSession(
+  requested?: boolean
+): Promise<boolean> {
+  if (requested !== true) {
+    return false;
+  }
+  const actor = await resolveCurrentAdminActor();
+  return Boolean(actor && canInspectCurriculum(actor.role));
+}
+
 export async function advanceTriageStepAction(
   rawInput: AdvanceTriageStepInput
 ): Promise<TriageStepResult> {
@@ -51,7 +63,10 @@ export async function advanceTriageStepAction(
     throw new Error(`Challenge ${parsed.data.stationId} not found.`);
   }
 
-  await assertLevelUnlockedForCurrentUser(challenge.levelCode);
+  const isAdminQa = await isAuthorizedAdminQaSession(parsed.data.adminPreview);
+  if (!isAdminQa) {
+    await assertLevelUnlockedForCurrentUser(challenge.levelCode);
+  }
 
   return evaluateTriageStep(
     challenge,
@@ -73,9 +88,17 @@ export async function submitChallengeResponseAction(
     throw new Error(`Challenge ${parsed.data.stationId} not found.`);
   }
 
-  await assertLevelUnlockedForCurrentUser(challenge.levelCode);
+  const isAdminQa = await isAuthorizedAdminQaSession(parsed.data.adminPreview);
+  if (!isAdminQa) {
+    await assertLevelUnlockedForCurrentUser(challenge.levelCode);
+  }
 
   const grade = gradeChallengeSubmission(challenge, parsed.data.submission);
+
+  // Admin QA previews grade against server rubrics without mutating student records
+  if (isAdminQa) {
+    return grade;
+  }
 
   // Best-effort persistence into PostgreSQL when authenticated & service role is configured
   if (!isSupabaseConfigured()) {
@@ -232,7 +255,7 @@ export async function submitChallengeResponseAction(
         safetyPassed,
         completedCount,
         recipientName:
-          profileRow?.full_name || "AVEERANEX Digital White Coat Learner",
+          profileRow?.full_name || "AVEERANEX AI-Ready Medico 2030 Learner",
         institutionName: profileRow?.institution_name || "",
       });
     }

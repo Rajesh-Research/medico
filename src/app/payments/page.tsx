@@ -10,7 +10,11 @@ import {
   ShieldCheck,
   Unlock,
 } from "lucide-react";
-import { formatInrFromPaise, LEVELS_CATALOG } from "@/data/catalog";
+import {
+  formatInrFromPaise,
+  FULL_PACKAGE_CATALOG,
+  LEVELS_CATALOG,
+} from "@/data/catalog";
 import { isPaymentSandboxMode } from "@/lib/payments/config";
 import {
   getPaymentRepository,
@@ -26,7 +30,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Payment History & Level Unlocks",
   description:
-    "View your unlocked AVEERANEX Digital White Coat levels, Razorpay INR order records, and itemized 18% GST receipts.",
+    "View your unlocked AVEERANEX AI-Ready Medico 2030 levels, Razorpay INR order records, and itemized 18% GST receipts.",
 };
 
 const ORDER_STATUS_STYLE: Record<string, string> = {
@@ -83,10 +87,22 @@ export default async function PaymentsHistoryPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm">
+            {unlockedLevels.length < 5 ? (
+              <Button asChild size="sm">
+                <Link href="/checkout?level=ALL">
+                  <CreditCard className="h-4 w-4" />
+                  Unlock Entire Package ({FULL_PACKAGE_CATALOG.price.formattedTotal})
+                </Link>
+              </Button>
+            ) : null}
+            <Button
+              asChild
+              size="sm"
+              variant={unlockedLevels.length < 5 ? "outline" : "default"}
+            >
               <Link href="/checkout">
                 <CreditCard className="h-4 w-4" />
-                Unlock Another Level
+                Unlock Single Level
               </Link>
             </Button>
             <Button variant="outline" asChild size="sm">
@@ -278,7 +294,9 @@ export default async function PaymentsHistoryPage() {
                           </td>
                           <td className="px-4 py-3.5 align-top">
                             <p className="font-bold text-[var(--brand-slate)]">
-                              {order.levelCode}: {order.levelTitle}
+                              {order.levelCode === "ALL"
+                                ? order.levelTitle
+                                : `${order.levelCode}: ${order.levelTitle}`}
                             </p>
                             <p className="text-[11px] text-slate-500">
                               {order.roomName}

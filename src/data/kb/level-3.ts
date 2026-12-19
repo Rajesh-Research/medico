@@ -339,7 +339,7 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
             id: "l3_s02_hs2",
             label: "Entry 2 — Consistent Synthetic Reference",
             excerpt:
-              "Verma S, Rao K. Structured Verification Checklists for Medical Students. AVEERANEX Edu Briefs. 2024; 8(3): 112-120. Ref: SIM-LIB-803.",
+              "Verma S, Rao K. Structured Verification Checklists for Medicos. AVEERANEX Edu Briefs. 2024; 8(3): 112-120. Ref: SIM-LIB-803.",
             category: "Valid Archive Entry",
           },
           {

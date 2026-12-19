@@ -46,20 +46,38 @@ export async function GET(request: NextRequest) {
       const metadata = data.user.user_metadata ?? {};
       const fullName =
         typeof metadata.full_name === "string" ? metadata.full_name : "";
+      const phone =
+        typeof metadata.phone === "string" ? metadata.phone : "";
       const institutionName =
         typeof metadata.institution_name === "string"
           ? metadata.institution_name
           : "";
       const studyYear =
         typeof metadata.study_year === "string" ? metadata.study_year : "";
+      const address =
+        typeof metadata.address === "string" ? metadata.address : "";
+      const city = typeof metadata.city === "string" ? metadata.city : "";
+      const state = typeof metadata.state === "string" ? metadata.state : "";
+      const country =
+        typeof metadata.country === "string" && metadata.country.trim()
+          ? metadata.country.trim()
+          : "India";
+      const pinCode =
+        typeof metadata.pin_code === "string" ? metadata.pin_code : "";
 
       await supabase.from("profiles").insert({
         id: data.user.id,
         role_id: studentRole.id,
         email: data.user.email ?? "",
         full_name: fullName,
+        phone,
         institution_name: institutionName,
         study_year: studyYear,
+        address,
+        city,
+        state,
+        country,
+        pin_code: pinCode,
         passport_visibility: "private",
         passport_slug: `dwc-${data.user.id.replace(/-/g, "").slice(0, 8)}`,
         onboarding_completed: Boolean(fullName && institutionName),

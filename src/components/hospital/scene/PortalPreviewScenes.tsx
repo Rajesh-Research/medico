@@ -8,43 +8,106 @@ import type { LevelRoomId } from "@/data/hospital-layout";
 interface PortalPreviewSceneProps {
   roomId: LevelRoomId;
   accentHex: string;
+  bgHex?: string;
+  floorHex?: string;
+  isHovered?: boolean;
 }
 
 /**
- * Lightweight 3D room miniature rendered inside each Lobby MeshPortalMaterial doorway.
+ * Recessed 3D architectural portal chamber rendered directly inside each Lobby doorway
+ * (zero extra FBO render targets for reliable WebGL stability across GPUs and browsers).
  */
 export function PortalPreviewScene({
   roomId,
   accentHex,
+  bgHex = "#121519",
+  floorHex = "#222629",
+  isHovered = false,
 }: PortalPreviewSceneProps) {
   const propRef = React.useRef<THREE.Group>(null);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (!propRef.current) return;
-    propRef.current.rotation.y += delta * 0.55;
+    const dt = Math.min(delta, 0.05);
+    propRef.current.rotation.y += dt * (isHovered ? 0.85 : 0.45);
+    propRef.current.position.y =
+      1.78 + Math.sin(state.clock.elapsedTime * 1.8) * 0.06;
   });
 
-  return (
-    <>
-      <color attach="background" args={["#0f172a"]} />
-      <ambientLight intensity={0.75} />
-      <pointLight position={[0, 3.5, 2]} intensity={14} color={accentHex} />
+  const rimEmissiveIntensity = isHovered ? 1.55 : 0.85;
 
-      {/* Portal Interior Floor & Back Wall */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.75, -2.4]}>
-        <planeGeometry args={[6, 7]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 0.4, -5.2]}>
-        <planeGeometry args={[6, 5]} />
+  return (
+    <group name={`portal-alcove-${roomId}`}>
+      {/* Recessed Chamber Back Wall */}
+      <mesh position={[0, 1.9, -1.55]}>
+        <boxGeometry args={[2.6, 3.76, 0.08]} />
         <meshStandardMaterial
-          color="#0f172a"
+          color={bgHex}
           emissive={accentHex}
-          emissiveIntensity={0.14}
+          emissiveIntensity={0.2}
+          roughness={0.55}
         />
       </mesh>
 
-      <group ref={propRef} position={[0, -0.35, -2.8]}>
+      {/* Inner Side Walls */}
+      <mesh position={[-1.26, 1.9, -0.78]}>
+        <boxGeometry args={[0.06, 3.72, 1.56]} />
+        <meshStandardMaterial color={bgHex} roughness={0.6} />
+      </mesh>
+      <mesh position={[1.26, 1.9, -0.78]}>
+        <boxGeometry args={[0.06, 3.72, 1.56]} />
+        <meshStandardMaterial color={bgHex} roughness={0.6} />
+      </mesh>
+
+      {/* Interior Floor & Ceiling */}
+      <mesh position={[0, 0.035, -0.78]}>
+        <boxGeometry args={[2.52, 0.06, 1.56]} />
+        <meshStandardMaterial color={floorHex} roughness={0.45} metalness={0.18} />
+      </mesh>
+      <mesh position={[0, 3.75, -0.78]}>
+        <boxGeometry args={[2.52, 0.06, 1.56]} />
+        <meshStandardMaterial color={bgHex} roughness={0.65} />
+      </mesh>
+
+      {/* Inner Neon Doorway Rim */}
+      <mesh position={[0, 3.68, -0.22]}>
+        <boxGeometry args={[2.44, 0.05, 0.05]} />
+        <meshStandardMaterial
+          color={accentHex}
+          emissive={accentHex}
+          emissiveIntensity={rimEmissiveIntensity}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh position={[-1.21, 1.88, -0.22]}>
+        <boxGeometry args={[0.05, 3.6, 0.05]} />
+        <meshStandardMaterial
+          color={accentHex}
+          emissive={accentHex}
+          emissiveIntensity={rimEmissiveIntensity}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh position={[1.21, 1.88, -0.22]}>
+        <boxGeometry args={[0.05, 3.6, 0.05]} />
+        <meshStandardMaterial
+          color={accentHex}
+          emissive={accentHex}
+          emissiveIntensity={rimEmissiveIntensity}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Local Portal Glow */}
+      <pointLight
+        position={[0, 3.1, -0.78]}
+        intensity={isHovered ? 6 : 4}
+        distance={4.5}
+        color={accentHex}
+      />
+
+      {/* Animated Miniature Room Emblem */}
+      <group ref={propRef} position={[0, 1.78, -0.78]} scale={0.62}>
         {roomId === "L1" ? (
           <>
             <mesh position={[0, 0.5, 0]}>
@@ -58,7 +121,7 @@ export function PortalPreviewScene({
             </mesh>
             <mesh position={[0, -0.8, 0]}>
               <cylinderGeometry args={[0.7, 0.85, 0.6, 20]} />
-              <meshStandardMaterial color="#e2e8f0" />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.3} />
             </mesh>
           </>
         ) : null}
@@ -151,6 +214,6 @@ export function PortalPreviewScene({
           </>
         ) : null}
       </group>
-    </>
+    </group>
   );
 }

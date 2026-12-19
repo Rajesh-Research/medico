@@ -117,4 +117,18 @@ describe("useHospital3DStore Deterministic State Machine", () => {
     store.toggleAudio();
     expect(useHospital3DStore.getState().audioEnabled).toBe(true);
   });
+
+  it("defaults 3D scene theme to carbon_dark and switches cleanly across Dark, Mixed, and White", () => {
+    const store = useHospital3DStore.getState();
+    expect(store.sceneTheme).toBe("carbon_dark");
+
+    store.setSceneTheme("mixed");
+    expect(useHospital3DStore.getState().sceneTheme).toBe("mixed");
+
+    store.setSceneTheme("clinical_white");
+    expect(useHospital3DStore.getState().sceneTheme).toBe("clinical_white");
+
+    store.setSceneTheme("carbon_dark");
+    expect(useHospital3DStore.getState().sceneTheme).toBe("carbon_dark");
+  });
 });

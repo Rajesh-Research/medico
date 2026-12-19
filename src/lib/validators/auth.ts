@@ -1,14 +1,47 @@
 import { z } from "zod";
 
-export const STUDY_YEAR_OPTIONS = [
-  "MBBS Year 1",
-  "MBBS Year 2",
-  "MBBS Year 3 (Part 1)",
-  "MBBS Year 3 (Part 2)",
-  "CRMI / Internship",
-  "BDS / Allied Health Student",
-  "Postgraduate Resident",
+export interface StudyYearGroup {
+  label: string;
+  options: readonly string[];
+}
+
+export const STUDY_YEAR_GROUPS: readonly StudyYearGroup[] = [
+  {
+    label: "MBBS (5-Year Course)",
+    options: [
+      "MBBS Year 1",
+      "MBBS Year 2",
+      "MBBS Year 3",
+      "MBBS Year 4",
+      "MBBS Year 5",
+      "CRMI / Internship",
+    ],
+  },
+  {
+    label: "Postgraduate (PG)",
+    options: [
+      "MD / MS Resident (Year 1)",
+      "MD / MS Resident (Year 2)",
+      "MD / MS Resident (Year 3)",
+      "DNB Resident",
+      "PG Medical Diploma",
+      "DM / MCh Super-Specialty Fellow",
+      "MDS Postgraduate",
+      "Other Postgraduate (PG) Medical",
+    ],
+  },
+  {
+    label: "Other Medical & Health",
+    options: [
+      "BDS / Allied Health Learner",
+      "Junior / Senior Resident",
+      "Medical Faculty / Clinician",
+    ],
+  },
 ] as const;
+
+export const STUDY_YEAR_OPTIONS: readonly string[] =
+  STUDY_YEAR_GROUPS.flatMap((group) => group.options);
 
 export const CONTACT_CATEGORIES = [
   { value: "general", label: "General Program Inquiry" },
@@ -30,12 +63,44 @@ export const registerSchema = z
       .string()
       .trim()
       .email("Enter a valid academic or personal email address."),
+    phone: z
+      .string()
+      .trim()
+      .min(7, "Enter a valid contact number.")
+      .max(20, "Contact number must be 20 characters or fewer.")
+      .regex(/^[+\d\s()-]{7,20}$/, "Enter a valid contact number."),
     institutionName: z
       .string()
       .trim()
       .min(2, "Enter your medical college or institution name.")
       .max(160, "Institution name must be 160 characters or fewer."),
     studyYear: z.string().trim().min(2, "Select your current stage of study."),
+    address: z
+      .string()
+      .trim()
+      .min(5, "Enter your street or residential address.")
+      .max(250, "Address must be 250 characters or fewer."),
+    city: z
+      .string()
+      .trim()
+      .min(2, "Enter your city.")
+      .max(80, "City must be 80 characters or fewer."),
+    state: z
+      .string()
+      .trim()
+      .min(2, "Enter your state or UT.")
+      .max(80, "State must be 80 characters or fewer."),
+    country: z
+      .string()
+      .trim()
+      .min(2, "Enter your country.")
+      .max(80, "Country must be 80 characters or fewer."),
+    pinCode: z
+      .string()
+      .trim()
+      .min(4, "Enter a valid pin or postal code.")
+      .max(12, "Pin code must be 12 characters or fewer.")
+      .regex(/^[A-Za-z0-9\s-]{4,12}$/, "Enter a valid pin or postal code."),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters.")
@@ -71,20 +136,78 @@ export const loginSchema = z.object({
   next: z.string().optional(),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter the email address for your account."),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .max(72, "Password must be 72 characters or fewer.")
+      .regex(
+        /^(?=.*[A-Za-z])(?=.*\d).+$/,
+        "Password must include at least one letter and one number."
+      ),
+    confirmPassword: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Passwords do not match.",
+        path: ["confirmPassword"],
+      });
+    }
+  });
+
 export const profileUpdateSchema = z.object({
   fullName: z
     .string()
     .trim()
     .min(2, "Full name must be at least 2 characters.")
     .max(100, "Full name must be 100 characters or fewer."),
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Contact number must be 20 characters or fewer.")
+    .refine(
+      (val) => val === "" || /^[+\d\s()-]{7,20}$/.test(val),
+      "Enter a valid contact number."
+    )
+    .optional()
+    .default(""),
   institutionName: z
     .string()
     .trim()
     .min(2, "Institution name must be at least 2 characters.")
     .max(160, "Institution name must be 160 characters or fewer."),
   studyYear: z.string().trim().min(2, "Select your current stage of study."),
+  address: z
+    .string()
+    .trim()
+    .max(250, "Address must be 250 characters or fewer.")
+    .optional()
+    .default(""),
   city: z.string().trim().max(80, "City must be 80 characters or fewer."),
   state: z.string().trim().max(80, "State must be 80 characters or fewer."),
+  country: z
+    .string()
+    .trim()
+    .max(80, "Country must be 80 characters or fewer.")
+    .optional()
+    .default("India"),
+  pinCode: z
+    .string()
+    .trim()
+    .max(12, "Pin code must be 12 characters or fewer.")
+    .refine(
+      (val) => val === "" || /^[A-Za-z0-9\s-]{4,12}$/.test(val),
+      "Enter a valid pin or postal code."
+    )
+    .optional()
+    .default(""),
   graphicsPreference: z.enum(["high_3d", "battery_saver_3d", "accessible_2d"]),
   passportVisibility: z.enum(["private", "unlisted", "public"]),
 });

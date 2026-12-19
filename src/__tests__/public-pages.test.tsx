@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import LevelsPage from "@/app/levels/page";
@@ -25,20 +26,40 @@ vi.mock("next/link", () => ({
 }));
 
 describe("Public Pages & Auth Form Rendering", () => {
-  it("renders official brand taglines, 5 levels, and non-clinical disclaimer on HomePage", () => {
+  it("renders streamlined HomePage copy, 5 levels, and non-clinical disclaimer", () => {
     render(<HomePage />);
     expect(
-      screen.getByText("WHY SHOULD TECHIES HAVE ALL THE FUN?")
-    ).toBeInTheDocument();
+      screen.queryByText("WHY SHOULD TECHIES HAVE ALL THE FUN?")
+    ).toBeNull();
+    expect(screen.queryByText(/Step into five interactive/i)).toBeNull();
+    expect(screen.queryByText("MBBS Years 1–5 & PG")).toBeNull();
+    expect(screen.queryByText("One-Time INR Unlocks")).toBeNull();
+    expect(screen.queryByText("01 /")).toBeNull();
+    expect(screen.queryByText("Simple One-Time Unlocks")).toBeNull();
+    expect(screen.queryByText("Built for MBBS & PG Learners")).toBeNull();
+    expect(screen.queryByRole("link", { name: /View Pricing/i })).toBeNull();
+
     expect(
-      screen.getByRole("heading", { name: "Unlock Your Digital White Coat." })
+      screen.getByRole("heading", { level: 1, name: "AI-Ready Medico 2030" })
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Five Levels. Five AI Skills Badges. One Digital Learning Journey."
+        "Doctors in the Age of AI - AI Awareness and Future Readiness"
       )
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Preparing Medicos for the Digital Healthcare World of 2030."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Digital White Coat/i)).toBeNull();
     expect(screen.getAllByText(/AI Discovery Lab/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("img", { name: /AVEERANEX/i }).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByTestId("digital-white-coat-trigger")
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Non-Clinical Educational Scope Notice/i)
     ).toBeInTheDocument();
@@ -55,14 +76,21 @@ describe("Public Pages & Auth Form Rendering", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders itemized INR + 18% GST pricing schedule on PricingPage", () => {
+  it("renders itemized INR + 18% GST pricing schedule and full-package unlock on PricingPage", () => {
     render(<PricingPage />);
     expect(
       screen.getByRole("heading", { name: "Simple, One-Time Level Unlocks" })
     ).toBeInTheDocument();
     expect(screen.getAllByText("₹10.62").length).toBeGreaterThan(0);
     expect(screen.getAllByText("₹942.82").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("AI-Ready Medico 2030 - 5 Levels")
+    ).toBeInTheDocument();
     expect(screen.getByText("₹1,480.90")).toBeInTheDocument();
+    const pkgLink = screen.getByRole("link", {
+      name: /Unlock Entire Package/i,
+    });
+    expect(pkgLink).toHaveAttribute("href", "/checkout?level=ALL");
   });
 
   it("renders categorized FAQ questions on FaqPage", () => {
@@ -85,16 +113,35 @@ describe("Public Pages & Auth Form Rendering", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders RegisterForm and LoginForm controls cleanly", () => {
+  it("renders RegisterForm and LoginForm (including forgot password toggle) cleanly", async () => {
+    const user = userEvent.setup();
     const { unmount } = render(<RegisterForm supabaseConfigured={false} />);
     expect(screen.getByLabelText("Full Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contact Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Address")).toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toBeInTheDocument();
+    expect(screen.getByLabelText("State")).toBeInTheDocument();
+    expect(screen.getByLabelText("Country")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pin Code")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Create Student Account/i })
+      screen.getByRole("option", { name: "MBBS Year 5" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "MD / MS Resident (Year 1)" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Create Account/i })
     ).toBeInTheDocument();
     unmount();
 
     render(<LoginForm supabaseConfigured={false} />);
     expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sign In/i })).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("forgot-password-toggle"));
+    expect(screen.getByLabelText("Account Email Address")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Send Reset Link/i })
+    ).toBeInTheDocument();
   });
 });

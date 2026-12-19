@@ -14,24 +14,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "About AVEERANEX Digital White Coat",
-  description: `Learn about ${COMPANY_INFO.legalName}, our Healthcare 2040 vision, deterministic architecture, and strict non-clinical educational boundaries.`,
+  title: "About AVEERANEX AI-Ready Medico 2030",
+  description: `Learn about ${COMPANY_INFO.legalName}, our Healthcare 2030 vision, guided learning design, and strict non-clinical scope.`,
 };
 
 export default function AboutPage() {
   return (
-    <div className="bg-white">
-      <section className="border-b border-slate-200 bg-[var(--brand-grey)]/60 py-14 sm:py-18">
+    <div className="bg-[#222629] text-[#FFFFFF]">
+      <section className="border-b border-[#474B4F] bg-[#1E2225] py-14 sm:py-16">
         <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6 lg:px-8">
           <Badge variant="maroonSoft">{COMPANY_INFO.legalName}</Badge>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--brand-slate)] sm:text-5xl">
-            Why Should Techies Have All the Fun?
+          <h1 className="text-3xl font-bold tracking-tight text-[#FFFFFF] sm:text-5xl">
+            Doctors in the Age of AI
           </h1>
-          <p className="max-w-3xl text-lg leading-relaxed text-slate-600">
-            {COMPANY_INFO.taglines.futureReadiness} AVEERANEX Digital White Coat
-            gives medical students an interactive, structured environment to build
-            practical AI literacy, critical verification habits, and digital
-            responsibility before graduation.
+          <p className="max-w-3xl text-lg leading-relaxed text-[#D4D7D9]">
+            {COMPANY_INFO.taglines.futureReadiness} AVEERANEX AI-Ready Medico 2030
+            gives MBBS and Postgraduate (PG) learners a practical space to build
+            AI literacy, verification habits, and privacy awareness before
+            graduation.
           </p>
         </div>
       </section>
@@ -40,83 +40,79 @@ export default function AboutPage() {
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--brand-maroon-soft)] text-[var(--brand-maroon)]">
+              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#61892F] bg-[#26321D] text-[#86C232]">
                 <Compass className="h-5 w-5" />
               </div>
               <CardTitle>Our Educational Mission</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-relaxed text-slate-600">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-[#D4D7D9]">
               <p>
-                Future doctors will work alongside algorithmic triage tools,
-                automated literature summarizers, and connected hospital systems.
-                Yet medical curricula rarely teach students how probabilistic AI
-                models fail, hallucinate, or leak sensitive data.
+                Future doctors will work beside triage systems, research tools,
+                and connected hospital software, yet most courses rarely teach
+                medicos how AI tools fail or leak data.
               </p>
               <p>
-                AVEERANEX bridges that gap through five graduated learning
-                wings—transforming passive curiosity into verifiable,
-                safety-first digital habits.
+                AVEERANEX bridges that gap with five structured rooms that turn
+                curiosity into safe, practical habits.
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#61892F] bg-[#26321D] text-[#86C232]">
                 <Cpu className="h-5 w-5" />
               </div>
-              <CardTitle>Zero Runtime LLMs — Deterministic Design</CardTitle>
+              <CardTitle>Rule-Based Design (Zero Live LLMs)</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-relaxed text-slate-600">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-[#D4D7D9]">
               <p>
-                We never place an unpredictable generative model inside student
-                assessments. AIVA, our co-intern drone, runs purely as a
-                deterministic state machine driven by pre-authored,
-                reviewer-approved knowledge-base nodes and branching rules.
+                We never put unpredictable generative AI inside assessments.
+                AIVA follows fixed, reviewer-approved scenarios and branching
+                guidance rules.
               </p>
               <p>
-                Every prompt check, evidence comparison, privacy gate, and score
-                calculation is deterministic and auditable.
+                Every prompt check, fact-check comparison, privacy step, and
+                score is transparent and auditable.
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#61892F] bg-[#26321D] text-[#86C232]">
                 <UserCheck className="h-5 w-5" />
               </div>
-              <CardTitle>Individual Progression Only</CardTitle>
+              <CardTitle>Individual Progress Only</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-relaxed text-slate-600">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-[#D4D7D9]">
               <p>
-                We intentionally exclude college leaderboards, public student
-                rankings, and competitive scoreboards. Learning responsible AI
-                judgment is personal mastery—not a race.
+                We never display college leaderboards or public
+                rankings. Building digital judgment is personal growth, not a
+                competition.
               </p>
               <p>
-                Your Digital Skills Passport stays private by default, with full
-                student control over verification sharing.
+                Your Digital Skills Passport stays private by default until you
+                choose to share a verification link.
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#5E4221] bg-[#251C14] text-[#FCD34D]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <CardTitle>Strict Ethical &amp; Legal Boundaries</CardTitle>
+              <CardTitle>Clear Ethical &amp; Legal Boundaries</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-relaxed text-slate-600">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-[#D4D7D9]">
               <p>
-                All cases, labs, and dialogues inside the platform use 100%
-                synthetic educational data. We never request or store real
-                patient records.
+                All cases, notes, and labs use synthetic practice examples only.
+                Real patient records are never requested or stored.
               </p>
               <p>
-                We assess AI literacy and digital responsibility—never medical
-                competence, clinical diagnosis, or physician licensing.
+                We evaluate AI literacy and digital responsibility, never
+                medical competence, diagnosis, or clinical licensing.
               </p>
             </CardContent>
           </Card>

@@ -184,7 +184,7 @@ export function MedallionShowcase({
             const isEarned = credentials.some((c) => c.badgeCode === code);
             const label = itemSpec.levelCode
               ? `${itemSpec.levelCode}: ${itemSpec.title}`
-              : "Digital White Coat";
+              : "AI-Ready Medico 2030";
 
             return (
               <button
@@ -319,7 +319,7 @@ export function MedallionShowcase({
               <div className="rounded-xl border border-slate-200 bg-[var(--brand-grey)]/75 p-3.5 text-xs text-slate-600 space-y-2">
                 <p>
                   {selectedCode === "DIGITAL_WHITE_COAT"
-                    ? "Earn all five AI Skills Badges (L1–L5) inside the Digital Hospital to mint your personal AVEERANEX Digital White Coat crest."
+                    ? "Earn all five AI Skills Badges (L1–L5) inside the Digital Hospital to mint your personal AVEERANEX AI-Ready Medico 2030 crest."
                     : `Score >=80/100 and pass the mandatory safety gate in ${spec.levelCode} inside /hospital to unlock exports for this crest.`}
                 </p>
                 <Button size="sm" asChild>

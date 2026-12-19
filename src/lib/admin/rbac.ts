@@ -2,7 +2,7 @@ import type { AdminPermission, AdminRoleSlug } from "@/lib/admin/types";
 import type { ChallengeStatus, RoleSlug } from "@/lib/supabase/database.types";
 
 export const ADMIN_ROLE_LABELS: Record<RoleSlug, string> = {
-  student: "Student",
+  student: "Learner",
   super_admin: "Super Admin",
   content_admin: "Content Admin",
   medical_reviewer: "Medical Reviewer",
@@ -60,6 +60,14 @@ export function isAdminRole(slug: string): slug is AdminRoleSlug {
     slug === "medical_reviewer" ||
     slug === "finance_admin" ||
     slug === "support_admin"
+  );
+}
+
+export function canInspectCurriculum(role: RoleSlug): boolean {
+  return (
+    role === "super_admin" ||
+    role === "content_admin" ||
+    role === "medical_reviewer"
   );
 }
 

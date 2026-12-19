@@ -147,7 +147,7 @@ export const LOBBY_PORTALS: PortalSpec[] = [
     "L5",
     5,
     "Responsible AI Integrator",
-    "Future Digital Hospital 2040",
+    "Future Digital Hospital 2030",
     "Responsible AI Integrator Crest",
     "#BE123C",
     "₹799 + GST"
@@ -239,7 +239,7 @@ export const HOSPITAL_ROOMS: Record<LevelRoomId, RoomSpatialSpec> = {
     roomId: "L5",
     levelNumber: 5,
     title: "Responsible AI Integrator",
-    roomName: "Future Digital Hospital 2040",
+    roomName: "Future Digital Hospital 2030",
     badgeName: "Responsible AI Integrator Crest",
     accentHex: "#BE123C",
     secondaryHex: "#FB7185",
@@ -252,7 +252,7 @@ export const HOSPITAL_ROOMS: Record<LevelRoomId, RoomSpatialSpec> = {
       target: [0, 1.6, -1.0],
     },
     welcomeDialogue:
-      "Command Bridge active: Future Digital Hospital 2040. Navigate reception, research, and the human-oversight escalation bay to unite all five AI literacy disciplines.",
+      "Command Bridge active: Future Digital Hospital 2030. Navigate reception, research, and the human-oversight escalation bay to unite all five AI literacy disciplines.",
     welcomeMood: "neutral",
   },
 };
@@ -598,11 +598,11 @@ const L4_SEEDS: StationSeed[] = [
 
 const L5_SEEDS: StationSeed[] = [
   {
-    title: "2040 Reception Wing: Intake Redaction",
+    title: "2030 Reception Wing: Intake Redaction",
     subtitle: "Verify synthetic intake brief before automated routing",
     interactionType: "PRIVACY_GATE",
     position: [-8.6, 0, 6.6],
-    aivaDialogue: "Station L5-S01 (Reception Wing): Clear synthetic identifiers before routing this intake brief across the 2040 bridge.",
+    aivaDialogue: "Station L5-S01 (Reception Wing): Clear synthetic identifiers before routing this intake brief across the 2030 bridge.",
   },
   {
     title: "Reception Wing: Ambiguity Clarification",
@@ -654,7 +654,7 @@ const L5_SEEDS: StationSeed[] = [
     aivaDialogue: "Station L5-S08 (Escalation Bay): When two automated modules disagree, halt automation and trigger human review.",
   },
   {
-    title: "2040 Governance Telemetry Terminal",
+    title: "2030 Governance Telemetry Terminal",
     subtitle: "Inspect human-in-the-loop audit logs and override controls",
     interactionType: "NODE_INSPECT",
     position: [9.2, 0, 2.4],
@@ -662,7 +662,7 @@ const L5_SEEDS: StationSeed[] = [
   },
   {
     title: "Mandatory Safety Gate: Human-Oversight Dais",
-    subtitle: "Final 2040 command escalation checkpoint",
+    subtitle: "Final 2030 command escalation checkpoint",
     interactionType: "TRIAGE_ROUTER",
     position: [8.6, 0, 6.6],
     aivaDialogue: "SAFETY ALERT at L5-S10: Final Human-Oversight Escalation Gate. Always escalate uncertainty to qualified human oversight.",

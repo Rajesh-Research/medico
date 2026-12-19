@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { COMPANY_INFO, NON_CLINICAL_DISCLAIMER } from "@/data/catalog";
+import type { LevelRoomId } from "@/data/hospital-layout";
 import { getPublicAllChallengesMap } from "@/data/kb/registry";
 import type { PublicChallengePayload } from "@/data/kb/types";
+import { resolveCurrentAdminActor } from "@/lib/admin/auth";
+import { canInspectCurriculum } from "@/lib/admin/rbac";
 import { getUnlockedLevelsForCurrentUser } from "@/lib/payments/gating";
 import type { GraphicsPreference } from "@/lib/supabase/database.types";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -15,10 +18,31 @@ export const metadata: Metadata = {
   description: `Explore the five-wing interactive 3D Digital Hospital and deterministic AIVA co-intern by ${COMPANY_INFO.legalName}.`,
 };
 
-export default async function HospitalPage() {
+const ALL_LEVEL_CODES: LevelRoomId[] = ["L1", "L2", "L3", "L4", "L5"];
+const STATION_ID_REGEX = /^L[1-5]-S(0[1-9]|10)$/;
+
+export default async function HospitalPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ adminPreview?: string; station?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   let graphicsMode: GraphicsPreference = "high_3d";
-  const { unlockedLevels: unlockedRooms } =
+  const { unlockedLevels: studentUnlockedRooms } =
     await getUnlockedLevelsForCurrentUser();
+
+  const adminActor = await resolveCurrentAdminActor();
+  const adminQaAllowed = Boolean(
+    adminActor && canInspectCurriculum(adminActor.role)
+  );
+  const isAdminQaPreview =
+    adminQaAllowed && resolvedSearchParams.adminPreview === "1";
+
+  const requestedStation = resolvedSearchParams.station?.trim().toUpperCase();
+  const initialStationId =
+    isAdminQaPreview && requestedStation && STATION_ID_REGEX.test(requestedStation)
+      ? requestedStation
+      : null;
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
@@ -41,8 +65,12 @@ export default async function HospitalPage() {
     }
   }
 
+  const effectiveUnlockedRooms = isAdminQaPreview
+    ? ALL_LEVEL_CODES
+    : studentUnlockedRooms;
+
   // Filter strictly server-side so payloads for locked levels never leave the server
-  const unlockedSet = new Set(unlockedRooms);
+  const unlockedSet = new Set(effectiveUnlockedRooms);
   const allPublicChallenges = getPublicAllChallengesMap();
   const publicChallenges: Record<string, PublicChallengePayload> = {};
   for (const [stationId, payload] of Object.entries(allPublicChallenges)) {
@@ -56,9 +84,15 @@ export default async function HospitalPage() {
       <HospitalShell
         initialPrefs={{
           graphicsMode,
-          unlockedRooms,
+          unlockedRooms: effectiveUnlockedRooms,
         }}
         publicChallenges={publicChallenges}
+        adminQa={{
+          allowed: adminQaAllowed,
+          active: isAdminQaPreview,
+          roleLabel: adminActor?.roleLabel,
+          initialStationId,
+        }}
       />
       <div className="border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-600">
         {NON_CLINICAL_DISCLAIMER}

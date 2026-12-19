@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   Lightbulb,
   RotateCcw,
   ShieldAlert,
@@ -29,12 +31,14 @@ interface StationChallengePanelProps {
   station: StationSpec;
   accentHex: string;
   challenge?: PublicChallengePayload;
+  adminPreview?: boolean;
 }
 
 export function StationChallengePanel({
   station,
   accentHex,
   challenge,
+  adminPreview = false,
 }: StationChallengePanelProps) {
   const [hintIndex, setHintIndex] = React.useState(0);
   const [activeHint, setActiveHint] = React.useState<string | null>(null);
@@ -108,6 +112,7 @@ export function StationChallengePanel({
     try {
       const result = await submitChallengeResponseAction({
         stationId: challenge.stationId,
+        adminPreview: adminPreview || undefined,
         submission,
       });
       setGradeResult(result);
@@ -162,6 +167,15 @@ export function StationChallengePanel({
             <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
             AIVA Hint
           </Button>
+          {adminPreview ? (
+            <Link
+              href={`/admin?tab=challenges&station=${challenge.stationId}`}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[var(--brand-maroon)] transition-colors hover:bg-[var(--brand-maroon-soft)]"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Inspect Rubric in /admin
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -313,6 +327,7 @@ export function StationChallengePanel({
               data={challenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
+              adminPreview={adminPreview}
               onSubmit={handleSubmit}
             />
           ) : null}

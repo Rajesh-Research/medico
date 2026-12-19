@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Credential Verification",
   description:
-    "Official AVEERANEX Digital White Coat QR credential verification portal.",
+    "Official AVEERANEX AI-Ready Medico 2030 QR credential verification portal.",
 };
 
 export default async function VerifyCredentialPage({
@@ -63,7 +63,7 @@ export default async function VerifyCredentialPage({
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold">
                   {decodedId}
                 </code>{" "}
-                exists in the AVEERANEX Digital White Coat registry. Checked at{" "}
+                exists in the AVEERANEX AI-Ready Medico 2030 registry. Checked at{" "}
                 {verifiedAtStr}.
               </p>
               <div className="pt-2">
@@ -153,7 +153,7 @@ export default async function VerifyCredentialPage({
             Verified Active Credential
           </AlertTitle>
           <AlertDescription className="text-emerald-900">
-            Authentic AVEERANEX Digital White Coat credential issued to{" "}
+            Authentic AVEERANEX AI-Ready Medico 2030 credential issued to{" "}
             <strong>{cred.recipientName}</strong>. Verified at {verifiedAtStr}.
           </AlertDescription>
         </Alert>

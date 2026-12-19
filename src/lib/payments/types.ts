@@ -1,5 +1,7 @@
 import type { LevelRoomId } from "@/data/hospital-layout";
 
+export type CheckoutLevelCode = LevelRoomId | "ALL";
+
 export interface PaymentActor {
   userId: string;
   email: string;
@@ -11,9 +13,9 @@ export interface PaymentActor {
 
 export interface ActiveLevelPrice {
   levelPriceId: string;
-  levelId: string;
-  levelCode: LevelRoomId;
-  levelNumber: 1 | 2 | 3 | 4 | 5;
+  levelId: string | null;
+  levelCode: CheckoutLevelCode;
+  levelNumber: 0 | 1 | 2 | 3 | 4 | 5;
   title: string;
   roomName: string;
   sku: string;
@@ -23,6 +25,7 @@ export interface ActiveLevelPrice {
   gstAmountPaise: number;
   totalAmountPaise: number;
   isBundle: boolean;
+  unlockLevelCodes: LevelRoomId[];
 }
 
 export type OrderStatus =
@@ -44,8 +47,8 @@ export interface OrderRecord {
   id: string;
   userId: string;
   levelPriceId: string;
-  levelId: string;
-  levelCode: LevelRoomId;
+  levelId: string | null;
+  levelCode: CheckoutLevelCode;
   levelTitle: string;
   roomName: string;
   sku: string;
@@ -93,6 +96,7 @@ export interface OrderWithPayment {
   order: OrderRecord;
   payment: PaymentRecord | null;
   unlock: LevelUnlockRecord | null;
+  unlocks?: LevelUnlockRecord[];
   buyerName: string;
   buyerEmail: string;
   buyerInstitution: string;
@@ -107,6 +111,7 @@ export interface WebhookProcessResult {
   idempotentReplay: boolean;
   status: string;
   orderId?: string;
-  unlockedLevel?: LevelRoomId;
-  revokedLevel?: LevelRoomId;
+  unlockedLevel?: CheckoutLevelCode;
+  unlockedLevels?: LevelRoomId[];
+  revokedLevel?: CheckoutLevelCode;
 }

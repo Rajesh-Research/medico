@@ -32,8 +32,8 @@ export default function PrivacyPage() {
             </h2>
             <p>{SYNTHETIC_DATA_NOTICE}</p>
             <p>
-              AVEERANEX Digital White Coat is an academic AI literacy simulation.
-              Students must never submit real patient names, hospital numbers,
+              AVEERANEX AI-Ready Medico 2030 is an academic AI literacy simulation.
+              Learners must never submit real patient names, hospital numbers,
               lab reports, scans, or identifiable clinical records into any form,
               station, or support inquiry.
             </p>
@@ -70,8 +70,8 @@ export default function PrivacyPage() {
               3. Private-by-Default Digital Skills Passport &amp; No Leaderboards
             </h2>
             <p>
-              Every student account defaults to <code>private</code> Digital
-              Skills Passport visibility. We do not publish student rankings,
+              Every account defaults to <code>private</code> Digital
+              Skills Passport visibility. We do not publish rankings,
               score comparisons, or college leaderboards. Public verification at{" "}
               <code>/verify/[credentialId]</code> exposes only the credential
               status, recipient name snapshot, institution snapshot, badge
@@ -85,10 +85,10 @@ export default function PrivacyPage() {
               4. Row-Level Security &amp; Zero Runtime LLM Data Sharing
             </h2>
             <p>
-              All student data is stored in Supabase PostgreSQL protected by
-              Row-Level Security (RLS) policies isolating each student&apos;s
+              All learner data is stored in Supabase PostgreSQL protected by
+              Row-Level Security (RLS) policies isolating each learner&apos;s
               profile, assessment responses, orders, and badge records. Because
-              the platform runs zero runtime LLMs, student inputs are never sent
+              the platform runs zero runtime LLMs, learner inputs are never sent
               to external generative AI APIs.
             </p>
           </section>

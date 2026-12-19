@@ -378,10 +378,10 @@ export async function renderCertificatePdfBuffer(params: {
                   AVEERANEX (OPC) PRIVATE LIMITED
                 </Text>
                 <Text style={styles.productTitle}>
-                  AVEERANEX DIGITAL WHITE COAT
+                  AVEERANEX AI-READY MEDICO 2030
                 </Text>
                 <Text style={styles.taglineSub}>
-                  Five Levels. Five AI Skills Badges. One Digital Learning Journey.
+                  Doctors in the Age of AI - AI Awareness and Future Readiness
                 </Text>
               </View>
 

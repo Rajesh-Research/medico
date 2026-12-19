@@ -73,6 +73,9 @@ export interface Database {
           study_year: string;
           city: string;
           state: string;
+          address: string;
+          country: string;
+          pin_code: string;
           phone: string;
           avatar_url: string | null;
           passport_visibility: PassportVisibility;
@@ -91,6 +94,9 @@ export interface Database {
           study_year?: string;
           city?: string;
           state?: string;
+          address?: string;
+          country?: string;
+          pin_code?: string;
           phone?: string;
           avatar_url?: string | null;
           passport_visibility?: PassportVisibility;
@@ -109,6 +115,9 @@ export interface Database {
           study_year?: string;
           city?: string;
           state?: string;
+          address?: string;
+          country?: string;
+          pin_code?: string;
           phone?: string;
           avatar_url?: string | null;
           passport_visibility?: PassportVisibility;

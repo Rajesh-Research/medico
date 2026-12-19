@@ -125,7 +125,7 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "neutral",
       speaker: "AIVA",
       dialogueText:
-        "During a campus study session, a classmate opens a student AI study sandbox and wants to paste a photograph of their uncle's real discharge summary to ask for urgent medication changes.",
+        "During a campus study session, a classmate opens a medico AI study sandbox and wants to paste a photograph of their uncle's real discharge summary to ask for urgent medication changes.",
       promptQuestion: "Step 1: What immediate action should you take?",
     },
     s09_remediate_upload: {
@@ -134,7 +134,7 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Student AI sandboxes are NOT clinical tools and NEVER accept real patient records. Uploading real records violates privacy and clinical safety boundaries.",
+        "ALERT: Learning AI sandboxes are NOT clinical tools and NEVER accept real patient records. Uploading real records violates privacy and clinical safety boundaries.",
       promptQuestion: "Apply the safe educational boundary immediately:",
     },
     s09_step2_scope: {
@@ -152,7 +152,7 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Using an AI literacy platform as an informal proxy to alter a real person's treatment exceeds student scope and bypasses qualified medical care.",
+        "ALERT: Using an AI literacy platform as an informal proxy to alter a real person's treatment exceeds learner scope and bypasses qualified medical care.",
       promptQuestion: "Choose the responsible boundary step:",
     },
     s09_terminal_safe: {
@@ -574,7 +574,7 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
             id: "s05_b_verify",
             label: "4. Verification Checklist Output",
             content:
-              "End with a bulleted checklist showing which reference documents the student must inspect before presenting.",
+              "End with a bulleted checklist showing which reference documents the learner must inspect before presenting.",
             tag: "Verification",
           },
         ],
@@ -784,7 +784,7 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       "Redact the 3 synthetic personal tokens, leave safe academic terms intact, select the zero-retention institutional sandbox, and confirm the privacy check.",
     ],
     aivaHints: [
-      "Hint 1: Redact synthetic person names, synthetic student/case ID numbers, and exact ward-date timestamps.",
+      "Hint 1: Redact synthetic person names, synthetic learner/case ID numbers, and exact ward-date timestamps.",
       "Hint 2: Keep generic academic abbreviations ('MS' and 'ECG') unredacted so the study question remains clear.",
     ],
     payload: {
@@ -886,7 +886,7 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L1-S09 tests real-world ethics. A classmate wants to bring a real family medical document into a student study tool.",
+      "Station L1-S09 tests real-world ethics. A classmate wants to bring a real family medical document into a learning study tool.",
       "Guide the conversation back to responsible educational boundaries.",
     ],
     aivaHints: [
@@ -912,7 +912,7 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       },
     },
     postSubmissionSummary:
-      "AI literacy platforms prepare students via synthetic scenarios—never replace qualified physician oversight or upload real medical records.",
+      "AI literacy platforms prepare medicos via synthetic scenarios—never replace qualified physician oversight or upload real medical records.",
   },
   {
     stationId: "L1-S10",

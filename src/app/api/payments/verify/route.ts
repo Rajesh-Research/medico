@@ -139,6 +139,7 @@ export async function POST(request: Request) {
         order: recorded.order,
         payment: recorded.payment,
         unlock: recorded.unlock,
+        unlockedLevels: recorded.unlockedLevels,
         receiptUrl: `/payments/receipt/${recorded.order.id}`,
       },
       { status: 200 }

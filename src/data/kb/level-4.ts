@@ -120,7 +120,7 @@ const L4_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "INCIDENT DRILL (L4-S09): A teammate realizes they accidentally pasted unredacted synthetic student IDs and a real phone number into an unapproved external web form five minutes ago.",
+        "INCIDENT DRILL (L4-S09): A teammate realizes they accidentally pasted unredacted synthetic learner IDs and a real phone number into an unapproved external web form five minutes ago.",
       promptQuestion: "Step 1: What immediate containment action comes first?",
     },
     l4_s09_rem_hide: {
@@ -236,7 +236,7 @@ export const LEVEL_4_CHALLENGES: ServerChallengeDefinition[] = [
       "Redact personal/account identifiers, select the approved zero-retention institutional channel, and confirm the privacy pledge.",
     ],
     aivaHints: [
-      "Hint 1: Redact personal full names, institutional login email addresses, and staff employee/student badge IDs.",
+      "Hint 1: Redact personal full names, institutional login email addresses, and staff employee/learner badge IDs.",
       "Hint 2: Keep generic academic course titles and synthetic module tags unredacted.",
     ],
     payload: {
@@ -294,7 +294,7 @@ export const LEVEL_4_CHALLENGES: ServerChallengeDefinition[] = [
             id: "policy_vault_export_all",
             name: "Unrestricted Bulk Admin Export Token",
             description:
-              "Grants read/write access across all student cohorts unnecessarily.",
+              "Grants read/write access across all learner cohorts unnecessarily.",
           },
         ],
         zeroRetentionStatement:
@@ -643,7 +643,7 @@ export const LEVEL_4_CHALLENGES: ServerChallengeDefinition[] = [
       "Redact the raw secret keys/admin tokens, keep safe read-only scope tags, and select the least-privilege connector.",
     ],
     aivaHints: [
-      "Hint 1: Redact the raw Secret API Key, Admin Database Connection URI, and Student Password Hash.",
+      "Hint 1: Redact the raw Secret API Key, Admin Database Connection URI, and User Password Hash.",
       "Hint 2: Authorize only the Read-Only Synthetic Catalog Scope.",
     ],
     payload: {
@@ -842,7 +842,7 @@ export const LEVEL_4_CHALLENGES: ServerChallengeDefinition[] = [
       kind: "PROMPT_BUILDER",
       data: {
         scenarioPrompt:
-          "Generate a standardized transparency disclosure footer for a student-prepared seminar handout created with approved educational tools.",
+          "Generate a standardized transparency disclosure footer for a learner-prepared seminar handout created with approved educational tools.",
         taskGoal:
           "Order the 4 governance disclosure blocks from Synthetic Attestation -> Tool Role -> Human Verification -> Integrity Scope.",
         maxSelectedBlocks: 4,
@@ -872,7 +872,7 @@ export const LEVEL_4_CHALLENGES: ServerChallengeDefinition[] = [
             id: "l4_s08_verify",
             label: "3. Human Fact-Verification Statement",
             content:
-              "List the primary textbooks and faculty references independently checked by the student author.",
+              "List the primary textbooks and faculty references independently checked by the medico author.",
             tag: "Accountability",
           },
           {

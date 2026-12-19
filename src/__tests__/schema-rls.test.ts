@@ -105,4 +105,21 @@ describe("Supabase Schema, RLS & Seed Verification", () => {
       expect(seedSql).toContain(`'${badgeCode}'`);
     }
   });
+
+  it("extends profiles with address, country, and pin_code columns and updates handle_new_user", () => {
+    const contactMigrationSql = fs.readFileSync(
+      path.join(
+        root,
+        "supabase",
+        "migrations",
+        "20260101000003_profile_contact_address.sql"
+      ),
+      "utf8"
+    );
+
+    expect(contactMigrationSql).toContain("ADD COLUMN IF NOT EXISTS address");
+    expect(contactMigrationSql).toContain("ADD COLUMN IF NOT EXISTS country");
+    expect(contactMigrationSql).toContain("ADD COLUMN IF NOT EXISTS pin_code");
+    expect(contactMigrationSql).toContain("CREATE OR REPLACE FUNCTION public.handle_new_user()");
+  });
 });

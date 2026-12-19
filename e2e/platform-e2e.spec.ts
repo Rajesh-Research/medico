@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
+test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
   test("1. Auth forms, brand taglines, 18% GST pricing schedule, and compliance boundaries", async ({
     page,
   }) => {
@@ -9,11 +9,30 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
 
     await page.goto("/");
     await expect(
-      page.getByText("WHY SHOULD TECHIES HAVE ALL THE FUN?")
+      page.getByRole("heading", { level: 1, name: "AI-Ready Medico 2030" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Unlock Your Digital White Coat." })
+      page
+        .getByText(
+          "Doctors in the Age of AI - AI Awareness and Future Readiness"
+        )
+        .first()
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(
+          "Preparing Medicos for the Digital Healthcare World of 2030."
+        )
+    ).toBeVisible();
+    await expect(page.getByText(/Digital White Coat/i)).toHaveCount(0);
+    await expect(
+      page.getByText("WHY SHOULD TECHIES HAVE ALL THE FUN?")
+    ).toHaveCount(0);
+    await expect(page.getByText("01 /")).toHaveCount(0);
+    await expect(
+      page.locator("header").getByRole("link", { name: "Passport" })
+    ).toHaveCount(0);
     await expect(
       page.getByText(/Non-Clinical Educational Scope Notice/i)
     ).toBeVisible();
@@ -24,16 +43,26 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
     ).toBeVisible();
     await expect(page.getByText("₹10.62").first()).toBeVisible();
     await expect(page.getByText("₹942.82").first()).toBeVisible();
+    await expect(
+      page.getByText("AI-Ready Medico 2030 - 5 Levels")
+    ).toBeVisible();
     await expect(page.getByText("₹1,480.90")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Unlock Entire Package/i })
+    ).toHaveAttribute("href", "/checkout?level=ALL");
 
     await page.goto("/login");
     await page.getByRole("button", { name: /Sign In/i }).click();
     await expect(
       page.getByText(/Enter a valid email address and password/i)
     ).toBeVisible();
+    await page.getByTestId("forgot-password-toggle").click();
+    await expect(
+      page.getByRole("button", { name: /Send Reset Link/i })
+    ).toBeVisible();
 
     await page.goto("/register");
-    await page.getByRole("button", { name: /Create Student Account/i }).click();
+    await page.getByRole("button", { name: /Create Account/i }).click();
     await expect(
       page.getByText(/Please review the highlighted registration fields/i)
     ).toBeVisible();
@@ -44,6 +73,7 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
   test("2 & 3. Strict unlock gating, Razorpay sandbox tamper rejection, L1 checkout, GST receipt, and 2D/3D Hospital L1-S01 grading", async ({
     page,
   }) => {
+    test.setTimeout(240_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
 
@@ -91,9 +121,39 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
     await expect(page.getByTestId("payments-unlocked-count")).toHaveText("1 / 5");
     await expect(page.getByTestId("payments-total-paid")).toHaveText("₹10.62");
 
-    // Step E: Return to /hospital, toggle 2D/3D modes, enter unlocked L1, and pass L1-S01
+    // Step E: Return to /hospital, verify crisp 3D canvas & zero WebGL shader errors across modes & themes, enter unlocked L1, and pass L1-S01
+    const consoleErrors: string[] = [];
+    const onConsole = (msg: { type: () => string; text: () => string }) => {
+      if (msg.type() === "error" || msg.text().includes("Shader Error")) {
+        consoleErrors.push(msg.text());
+      }
+    };
+    page.on("console", onConsole);
+
     await page.goto("/hospital");
-    await expect(page.locator("canvas")).toHaveCount(1);
+    const canvasLocator = page.locator("canvas");
+    await expect(canvasLocator).toHaveCount(1);
+    const canvasBox = await canvasLocator.boundingBox();
+    expect(canvasBox?.width ?? 0).toBeGreaterThan(300);
+    expect(canvasBox?.height ?? 0).toBeGreaterThan(300);
+    await expect(page.getByText("Switched to 2D Accessible View")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Battery Saver 3D" }).click();
+    await expect(canvasLocator).toHaveCount(1);
+    await page.getByRole("button", { name: "High 3D" }).click();
+    await expect(canvasLocator).toHaveCount(1);
+
+    const themeSlicer = page.getByTestId("hospital-theme-slicer");
+    await expect(themeSlicer).toBeVisible();
+    await themeSlicer.getByRole("button", { name: "Mixed" }).click();
+    await expect(
+      themeSlicer.getByRole("button", { name: "Mixed" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await themeSlicer.getByRole("button", { name: "White" }).click();
+    await expect(
+      themeSlicer.getByRole("button", { name: "White" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await themeSlicer.getByRole("button", { name: "Dark" }).click();
 
     await page.getByRole("button", { name: "2D Accessible" }).click();
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -114,10 +174,19 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
     await expect(page.getByText("10 / 10 pts")).toBeVisible();
     await expect(page.getByText(/L1 Score: 10\/100/i)).toBeVisible();
 
-    // Verify 3D canvas remounts cleanly when switching back to High 3D
+    // Verify 3D canvas remounts cleanly when switching back to High 3D (and also in ?adminPreview=1)
     await page.getByRole("button", { name: "High 3D" }).click();
     await expect(page.locator("canvas")).toHaveCount(1);
 
+    await page.goto("/hospital?adminPreview=1");
+    await expect(page.locator("canvas")).toHaveCount(1);
+    const adminCanvasBox = await page.locator("canvas").boundingBox();
+    expect(adminCanvasBox?.width ?? 0).toBeGreaterThan(300);
+    expect(adminCanvasBox?.height ?? 0).toBeGreaterThan(300);
+    await expect(page.getByText("Switched to 2D Accessible View")).toHaveCount(0);
+
+    page.off("console", onConsole);
+    expect(consoleErrors).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -128,6 +197,7 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
     await expect(
       page.getByText(/Private progression with zero rankings or leaderboards/i)
     ).toBeVisible();
+    await expect(page.getByTestId("dashboard-passport-section")).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(1);
 
     // Export routes: standalone SVG + A4 PDF
@@ -148,20 +218,21 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
     const pdfBuf = await pdfRes.body();
     expect(pdfBuf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
 
-    // Passport privacy enforcement: Private by default -> Toggle Public -> Verify
+    // Passport privacy enforcement: Private by default -> Toggle Public via /passport redirect -> Verify
     await page.goto("/passport/dwc-aarav-demo");
     await expect(page.getByTestId("passport-private-notice")).toContainText(
       "This Digital Skills Passport is Private"
     );
 
     await page.goto("/passport");
+    await expect(page).toHaveURL(/\/dashboard/);
     await page.getByLabel(/Public Skills Passport/i).check();
     await page.getByRole("button", { name: /Save Passport Privacy/i }).click();
     await expect(page.getByTestId("passport-save-alert")).toContainText("public");
 
     await page.goto("/passport/dwc-aarav-demo");
     await expect(
-      page.getByText("Aarav Sharma (Sandbox Student)").first()
+      page.getByText("Dr. Tapaswi S").first()
     ).toBeVisible();
     await expect(page.locator("body")).not.toContainText("@aveeranex.com");
 
@@ -190,7 +261,7 @@ test.describe.serial("AVEERANEX Digital White Coat Full Platform E2E", () => {
       "Super Admin"
     );
     await expect(
-      page.getByText(/leaderboards and public student rankings are permanently disabled/i)
+      page.getByText(/leaderboards and public rankings are permanently disabled/i)
     ).toBeVisible();
 
     // Content workflow: Draft -> Review -> Approved -> Published

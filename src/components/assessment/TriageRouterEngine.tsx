@@ -16,6 +16,7 @@ interface TriageRouterEngineProps {
   data: TriageRouterPublicPayload;
   accentHex: string;
   isSubmitting: boolean;
+  adminPreview?: boolean;
   onSubmit: (submission: ChallengeSubmission) => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ export function TriageRouterEngine({
   data,
   accentHex,
   isSubmitting,
+  adminPreview = false,
   onSubmit,
 }: TriageRouterEngineProps) {
   const [currentNode, setCurrentNode] = React.useState<PublicStoryNode>(
@@ -63,6 +65,7 @@ export function TriageRouterEngine({
         stationId,
         currentNodeId: currentNode.id,
         edgeId,
+        adminPreview: adminPreview || undefined,
       });
 
       const nextNodes = [...visitedNodeIds, result.nextNode.id];

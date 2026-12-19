@@ -116,13 +116,13 @@ VALUES
     'L5',
     'Responsible AI Integrator',
     'Responsible AI Integrator Crest',
-    'Future Digital Hospital 2040',
+    'Future Digital Hospital 2030',
     '#BE123C',
     'Orchestrate multi-stage digital workflows combining communication, evidence verification, privacy gating, and human-in-the-loop escalation.',
     '[
       "Coordinate end-to-end digital literacy workflows across simulated hospital wings",
       "Trigger mandatory human-oversight escalation when confidence or safety thresholds fail",
-      "Demonstrate holistic preparedness for the digital healthcare world of 2040"
+      "Demonstrate holistic preparedness for the digital healthcare world of 2030"
     ]'::jsonb,
     80,
     100,
@@ -161,7 +161,8 @@ VALUES
   ((SELECT id FROM public.levels WHERE code = 'L3'), 'DWC_LEVEL_3', 'INR', 9900, 1800, 1782, 11682, false, true),
   ((SELECT id FROM public.levels WHERE code = 'L4'), 'DWC_LEVEL_4', 'INR', 29900, 1800, 5382, 35282, false, true),
   ((SELECT id FROM public.levels WHERE code = 'L5'), 'DWC_LEVEL_5', 'INR', 79900, 1800, 14382, 94282, false, true),
-  (NULL, 'BUNDLE_ALL_5', 'INR', 99900, 1800, 17982, 117882, true, false)
+  (NULL, 'BUNDLE_ALL_5', 'INR', 99900, 1800, 17982, 117882, true, false),
+  (NULL, 'DWC_PACKAGE_ALL_5', 'INR', 125500, 1800, 22590, 148090, true, true)
 ON CONFLICT (sku) DO UPDATE SET
   level_id = EXCLUDED.level_id,
   currency = EXCLUDED.currency,
@@ -172,7 +173,7 @@ ON CONFLICT (sku) DO UPDATE SET
   is_bundle = EXCLUDED.is_bundle,
   is_active = EXCLUDED.is_active;
 
--- 4. Badges (5 Level Badges + 1 Digital White Coat)
+-- 4. Badges (5 Level Badges + 1 Capstone Crest)
 INSERT INTO public.badges (
   level_id,
   code,
@@ -189,7 +190,7 @@ VALUES
     (SELECT id FROM public.levels WHERE code = 'L1'),
     'BADGE_L1',
     'AI Aware',
-    'AVEERANEX Digital White Coat — Level 1',
+    'AVEERANEX AI-Ready Medico 2030 — Level 1',
     'level_badge',
     '#2563EB',
     'digital_eye_neural_node',
@@ -200,7 +201,7 @@ VALUES
     (SELECT id FROM public.levels WHERE code = 'L2'),
     'BADGE_L2',
     'AI Communicator',
-    'AVEERANEX Digital White Coat — Level 2',
+    'AVEERANEX AI-Ready Medico 2030 — Level 2',
     'level_badge',
     '#0D9488',
     'interlocking_dialogue_waves',
@@ -211,7 +212,7 @@ VALUES
     (SELECT id FROM public.levels WHERE code = 'L3'),
     'BADGE_L3',
     'AI Verifier',
-    'AVEERANEX Digital White Coat — Level 3',
+    'AVEERANEX AI-Ready Medico 2030 — Level 3',
     'level_badge',
     '#7C3AED',
     'optical_lens_reticle',
@@ -222,7 +223,7 @@ VALUES
     (SELECT id FROM public.levels WHERE code = 'L4'),
     'BADGE_L4',
     'AI Guardian',
-    'AVEERANEX Digital White Coat — Level 4',
+    'AVEERANEX AI-Ready Medico 2030 — Level 4',
     'level_badge',
     '#D97706',
     'hexagonal_privacy_shield',
@@ -233,18 +234,18 @@ VALUES
     (SELECT id FROM public.levels WHERE code = 'L5'),
     'BADGE_L5',
     'Responsible AI Integrator',
-    'AVEERANEX Digital White Coat — Level 5',
+    'AVEERANEX AI-Ready Medico 2030 — Level 5',
     'level_badge',
     '#BE123C',
     'five_point_clinical_tech_star',
-    '["Multi-Stage Workflow Governance", "Human-Oversight Escalation", "2040 Digital Readiness"]'::jsonb,
+    '["Multi-Stage Workflow Governance", "Human-Oversight Escalation", "2030 Digital Readiness"]'::jsonb,
     'This credential verifies AI literacy, critical evaluation, and responsible digital workflow skills in simulated educational scenarios. It is NOT a clinical license, medical qualification, or certification of clinical competence.'
   ),
   (
     NULL,
     'DIGITAL_WHITE_COAT',
-    'AVEERANEX Digital White Coat',
-    'Five-Level AI Literacy & Responsible Digital Healthcare Credential',
+    'AVEERANEX AI-Ready Medico 2030',
+    'Doctors in the Age of AI - AI Awareness and Future Readiness',
     'digital_white_coat',
     '#7A1C24',
     'white_coat_orbital_crest',
@@ -343,9 +344,9 @@ VALUES
     (SELECT id FROM public.challenges WHERE slug = 'l5-escalation-bridge-triage'),
     1,
     'published',
-    'Route the 2040 Command Bridge Workflow',
+    'Route the 2030 Command Bridge Workflow',
     'Navigate a multi-wing simulated hospital workflow where conflicting automated flags require deterministic escalation to human faculty oversight.',
-    '["Welcome to the Future Digital Hospital 2040 Command Bridge.", "Choose the safest workflow path and escalate immediately when automated signals conflict."]'::jsonb,
+    '["Welcome to the Future Digital Hospital 2030 Command Bridge.", "Choose the safest workflow path and escalate immediately when automated signals conflict."]'::jsonb,
     '{"wings": ["Reception", "Evidence Console", "Human-Oversight Escalation Bay"]}'::jsonb,
     'Demonstrate human-in-the-loop escalation in integrated digital workflows.',
     timezone('utc', now())

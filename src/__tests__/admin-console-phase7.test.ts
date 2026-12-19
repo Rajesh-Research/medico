@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST as revokeBadgePost } from "@/app/api/admin/badges/revoke/route";
+import { GET as challengeBlueprintGet } from "@/app/api/admin/challenges/[stationId]/route";
 import { POST as saveDraftPost } from "@/app/api/admin/challenges/draft/route";
 import { POST as workflowPost } from "@/app/api/admin/challenges/workflow/route";
 import { GET as overviewGet } from "@/app/api/admin/overview/route";
@@ -11,6 +12,7 @@ import { POST as studentUnlockPost } from "@/app/api/admin/students/unlock/route
 import { POST as createOrderPost } from "@/app/api/payments/orders/route";
 import { POST as sandboxCompletePost } from "@/app/api/payments/sandbox/complete/route";
 import { POST as verifyPaymentPost } from "@/app/api/payments/verify/route";
+import { submitChallengeResponseAction } from "@/lib/actions/assessment";
 import { setSandboxAdminRoleOverrideForTests } from "@/lib/admin/auth";
 import { resetSandboxAdminStore } from "@/lib/admin/store";
 import {
@@ -337,6 +339,83 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     expect(auditActions).toContain("pricing.updated");
     expect(auditActions).toContain("finance.refund.processed");
     expect(auditActions).toContain("badge.revoke");
+  });
+
+  it("allows Super Admin, Content Admin, and Medical Reviewer to inspect full station rubrics while blocking other roles", async () => {
+    for (const allowedRole of [
+      "super_admin",
+      "content_admin",
+      "medical_reviewer",
+    ] as const) {
+      setSandboxAdminRoleOverrideForTests(allowedRole);
+      const res = await challengeBlueprintGet(
+        new Request("http://localhost:3000/api/admin/challenges/L1-S01"),
+        { params: Promise.resolve({ stationId: "L1-S01" }) }
+      );
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        station: {
+          stationId: string;
+          rubric: { type: string };
+          postSubmissionSummary: string;
+        };
+      };
+      expect(json.station.stationId).toBe("L1-S01");
+      expect(json.station.rubric.type).toBeTruthy();
+      expect(json.station.postSubmissionSummary.length).toBeGreaterThan(10);
+    }
+
+    for (const deniedRole of [
+      "student",
+      "finance_admin",
+      "support_admin",
+    ] as const) {
+      setSandboxAdminRoleOverrideForTests(deniedRole);
+      const res = await challengeBlueprintGet(
+        new Request("http://localhost:3000/api/admin/challenges/L1-S01"),
+        { params: Promise.resolve({ stationId: "L1-S01" }) }
+      );
+      expect(res.status).toBe(403);
+    }
+  });
+
+  it("allows Super Admin QA live evaluation on locked wings without mutating student unlocks, while blocking student role", async () => {
+    const payRepo = getPaymentRepository();
+    expect(await payRepo.isLevelUnlocked(SANDBOX_DEFAULT_ACTOR.userId, "L3")).toBe(
+      false
+    );
+
+    const validL3S01Submission = {
+      interactionType: "EVIDENCE_MATCH" as const,
+      verdicts: {
+        l3_s01_c1: "supported" as const,
+        l3_s01_c2: "contradicted" as const,
+        l3_s01_c3: "contradicted" as const,
+        l3_s01_c4: "unverified" as const,
+      },
+    };
+
+    setSandboxAdminRoleOverrideForTests("super_admin");
+    const qaGrade = await submitChallengeResponseAction({
+      stationId: "L3-S01",
+      adminPreview: true,
+      submission: validL3S01Submission,
+    });
+    expect(qaGrade.stationId).toBe("L3-S01");
+    expect(qaGrade.scoreAwarded).toBe(10);
+    expect(qaGrade.passed).toBe(true);
+    expect(await payRepo.isLevelUnlocked(SANDBOX_DEFAULT_ACTOR.userId, "L3")).toBe(
+      false
+    );
+
+    setSandboxAdminRoleOverrideForTests("student");
+    await expect(
+      submitChallengeResponseAction({
+        stationId: "L3-S01",
+        adminPreview: true,
+        submission: validL3S01Submission,
+      })
+    ).rejects.toThrow(/LEVEL_LOCKED/);
   });
 
   it("never imports server-only admin store or auth resolvers into client components", () => {

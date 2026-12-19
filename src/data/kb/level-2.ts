@@ -946,7 +946,7 @@ export const LEVEL_2_CHALLENGES: ServerChallengeDefinition[] = [
         terminalTitle: "Prompt Bias Inspector — L2-S09",
         documentHeader: "Peer Prompt Review Queue (5 Draft Queries)",
         documentBody:
-          "Inspect each student prompt and flag ONLY the queries that inject leading bias or ask the assistant to suppress counter-evidence.",
+          "Inspect each learner prompt and flag ONLY the queries that inject leading bias or ask the assistant to suppress counter-evidence.",
         hotspots: [
           {
             id: "l2_s09_hs1",

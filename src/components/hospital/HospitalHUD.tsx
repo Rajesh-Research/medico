@@ -9,11 +9,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Contrast,
   Lock,
+  Moon,
   Receipt,
   RotateCw,
   ShieldAlert,
   Sparkles,
+  Sun,
   Unlock,
   Volume2,
   VolumeX,
@@ -28,8 +31,12 @@ import {
 } from "@/data/hospital-layout";
 import type { PublicChallengePayload } from "@/data/kb/types";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
-import { useHospital3DStore } from "@/store/useHospital3DStore";
+import {
+  useHospital3DStore,
+  type HospitalSceneTheme,
+} from "@/store/useHospital3DStore";
 import { StationChallengePanel } from "@/components/assessment/StationChallengePanel";
+import type { HospitalAdminQaInfo } from "@/components/hospital/HospitalShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -48,15 +55,25 @@ const MOOD_TAG: Record<AivaMood, { label: string; className: string }> = {
   },
   celebrating: {
     label: "Celebrating",
-    className: "bg-emerald-500/25 text-emerald-200 border-emerald-400/50",
+    className: "bg-[#86C232]/20 text-[#86C232] border-[#86C232]/50",
   },
 };
 
 interface HospitalHUDProps {
   publicChallenges?: Record<string, PublicChallengePayload>;
+  adminQa?: HospitalAdminQaInfo;
+  renderEngine?: "webgl" | "software_3d";
+  webglDiagnostic?: string | null;
+  onRetryWebGL?: () => void;
 }
 
-export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
+export function HospitalHUD({
+  publicChallenges = {},
+  adminQa,
+  renderEngine = "webgl",
+  webglDiagnostic = null,
+  onRetryWebGL,
+}: HospitalHUDProps) {
   const activeRoom = useHospital3DStore((s) => s.activeRoom);
   const activeStationId = useHospital3DStore((s) => s.activeStationId);
   const aivaMood = useHospital3DStore((s) => s.aivaMood);
@@ -64,6 +81,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
   const visualAlertActive = useHospital3DStore((s) => s.visualAlertActive);
   const audioEnabled = useHospital3DStore((s) => s.audioEnabled);
   const graphicsMode = useHospital3DStore((s) => s.graphicsMode);
+  const sceneTheme = useHospital3DStore((s) => s.sceneTheme);
   const completedStations = useHospital3DStore((s) => s.completedStations);
   const stationGrades = useHospital3DStore((s) => s.stationGrades);
   const level5StoryFlags = useHospital3DStore((s) => s.level5StoryFlags);
@@ -74,6 +92,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
   const focusStation = useHospital3DStore((s) => s.focusStation);
   const clearStationFocus = useHospital3DStore((s) => s.clearStationFocus);
   const setGraphicsMode = useHospital3DStore((s) => s.setGraphicsMode);
+  const setSceneTheme = useHospital3DStore((s) => s.setSceneTheme);
   const toggleAudio = useHospital3DStore((s) => s.toggleAudio);
   const replayAivaSpeech = useHospital3DStore((s) => s.replayAivaSpeech);
 
@@ -117,16 +136,26 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
     { id: "accessible_2d", label: "2D Accessible" },
   ];
 
+  const themeOptions: {
+    id: HospitalSceneTheme;
+    label: string;
+    Icon: typeof Moon;
+  }[] = [
+    { id: "carbon_dark", label: "Dark", Icon: Moon },
+    { id: "mixed", label: "Mixed", Icon: Contrast },
+    { id: "clinical_white", label: "White", Icon: Sun },
+  ];
+
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between gap-2 p-3 sm:p-4">
       {/* Top Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-950/85 px-3.5 py-2 text-white shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 px-3.5 py-2 text-white shadow-lg">
           {activeRoom !== "lobby" ? (
             <button
               type="button"
               onClick={goToLobby}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-[#86C232] hover:text-[#86C232]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Lobby
@@ -140,18 +169,18 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                 style={{ backgroundColor: activeRoomSpec.accentHex }}
               />
             ) : (
-              <Sparkles className="h-4 w-4 text-rose-300" />
+              <Sparkles className="h-4 w-4 text-[#86C232]" />
             )}
-            <span className="text-xs font-extrabold tracking-wide sm:text-sm">
+            <span className="text-xs font-bold tracking-wide sm:text-sm">
               {activeRoomSpec
                 ? `${activeRoomSpec.roomId} · ${activeRoomSpec.roomName}`
                 : "Central Digital Hospital Lobby"}
             </span>
           </div>
 
-          <span className="hidden h-4 w-px bg-slate-700 sm:inline-block" />
+          <span className="hidden h-4 w-px bg-[#474B4F] sm:inline-block" />
 
-          <span className="rounded-full bg-[var(--brand-maroon)] px-2.5 py-0.5 text-[11px] font-bold text-white">
+          <span className="rounded-full bg-[#61892F] px-2.5 py-0.5 text-[11px] font-bold text-white">
             {completedStations.length} / {HOSPITAL_STATIONS.length} Inspected
           </span>
 
@@ -170,14 +199,14 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
 
           {activeRoom === "L5" ? (
             <span className="rounded-full border border-rose-300/40 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-bold text-rose-100">
-              2040 Bridge: {l5CleanCount}/10 Clean
+              2030 Bridge: {l5CleanCount}/10 Clean
               {l5AlertCount > 0 ? ` · ${l5AlertCount} Alert` : ""}
             </span>
           ) : null}
         </div>
 
-        {/* Graphics Mode + Audio Controls */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-950/85 p-1.5 text-white shadow-lg backdrop-blur-md">
+        {/* Graphics Mode + Background Theme Slicer + Audio Controls */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 p-1.5 text-white shadow-lg">
           <div
             role="group"
             aria-label="3D and 2D graphics mode"
@@ -191,13 +220,42 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                 onClick={() => setGraphicsMode(opt.id)}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   graphicsMode === opt.id
-                    ? "bg-[var(--brand-maroon)] text-white"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    ? "bg-[#86C232] text-[#181B1E] font-bold"
+                    : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
                 }`}
               >
                 {opt.label}
               </button>
             ))}
+          </div>
+
+          <span className="hidden h-5 w-px bg-[#474B4F] sm:inline-block" />
+
+          <div
+            role="group"
+            aria-label="3D hospital background theme"
+            data-testid="hospital-theme-slicer"
+            className="flex items-center gap-1 rounded-xl border border-[#474B4F] bg-[#222629] p-0.5"
+          >
+            {themeOptions.map(({ id, label, Icon }) => {
+              const active = sceneTheme === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSceneTheme(id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                    active
+                      ? "bg-[#86C232] text-[#181B1E]"
+                      : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-3 w-3" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -206,8 +264,8 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
             onClick={toggleAudio}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               audioEnabled
-                ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-100"
-                : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-white/10"
+                ? "border-[#86C232] bg-[#26321D] text-[#86C232]"
+                : "border-[#474B4F] bg-[#222629] text-[#D4D7D9] hover:bg-[#2A2E32]"
             }`}
           >
             {audioEnabled ? (
@@ -225,18 +283,72 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
 
           <Link
             href="/payments"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1.5 text-xs font-semibold text-[#D4D7D9] transition-colors hover:border-[#86C232] hover:text-white"
           >
             <Receipt className="h-3.5 w-3.5" />
             Payments
           </Link>
+
+          {renderEngine === "software_3d" ? (
+            <div
+              data-testid="software-3d-pill"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-100"
+              title={
+                webglDiagnostic
+                  ? `${webglDiagnostic} To restore GPU WebGL, restart all Chrome/Edge windows or enable Graphics Acceleration in browser settings.`
+                  : "Running on Zero-WebGL 3D Compatibility Engine. Restart all Chrome/Edge windows or enable Graphics Acceleration to restore GPU WebGL."
+              }
+            >
+              <span>3D Compatibility</span>
+              {onRetryWebGL ? (
+                <button
+                  type="button"
+                  onClick={onRetryWebGL}
+                  className="inline-flex items-center gap-1 rounded bg-sky-500/25 px-1.5 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-sky-500/40"
+                >
+                  <RotateCw className="h-3 w-3" />
+                  Retry GPU WebGL
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {adminQa?.active ? (
+            <>
+              <span
+                data-testid="hospital-qa-active-badge"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#86C232]/60 bg-[#26321D] px-2.5 py-1.5 text-xs font-bold text-[#86C232]"
+              >
+                {adminQa.roleLabel ?? "Super Admin"} QA · All 50 Unlocked
+              </span>
+              <Link
+                href={`/admin?tab=challenges${activeStationId ? `&station=${activeStationId}` : ""}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
+              >
+                Inspect in /admin
+              </Link>
+              <Link
+                href="/hospital"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1.5 text-xs font-semibold text-[#D4D7D9] transition-colors hover:bg-[#2A2E32]"
+              >
+                Exit QA
+              </Link>
+            </>
+          ) : adminQa?.allowed ? (
+            <Link
+              href="/hospital?adminPreview=1"
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25"
+            >
+              Super Admin QA
+            </Link>
+          ) : null}
         </div>
       </div>
 
       {/* Middle Row: Scrollable Interactive Station Panel */}
       <div className="flex min-h-0 flex-1 items-center justify-end">
         {focusedStation && activeRoomSpec ? (
-          <div className="pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 text-[var(--brand-slate)] shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/98 text-[var(--brand-slate)] shadow-2xl">
             {/* Fixed Drawer Header */}
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
               <div className="space-y-1">
@@ -318,6 +430,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                 station={focusedStation}
                 accentHex={activeRoomSpec.accentHex}
                 challenge={focusedChallenge}
+                adminPreview={Boolean(adminQa?.active)}
               />
             </div>
           </div>
@@ -327,16 +440,16 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
       {/* Bottom Area: AIVA Dialogue + Quick-Jump Rail */}
       <div className="flex shrink-0 flex-col gap-2.5">
         <div
-          className={`pointer-events-auto max-w-2xl rounded-2xl border p-3 text-white shadow-xl backdrop-blur-md transition-colors ${
+          className={`pointer-events-auto max-w-2xl rounded-2xl border p-3 text-white shadow-xl transition-colors duration-150 ${
             visualAlertActive
-              ? "border-rose-400/90 bg-rose-950/92"
-              : "border-slate-700/75 bg-slate-950/88"
+              ? "border-rose-400/90 bg-rose-950/94"
+              : "border-[#474B4F] bg-[#181B1E]/92"
           }`}
         >
           <div className="flex items-start gap-3">
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${
-                visualAlertActive ? "bg-rose-600" : "bg-[var(--brand-maroon)]"
+                visualAlertActive ? "bg-rose-600" : "bg-[#61892F]"
               }`}
             >
               {visualAlertActive ? (
@@ -348,7 +461,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
             <div aria-live="polite" className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-extrabold tracking-wider text-rose-200 uppercase">
+                  <span className="text-xs font-bold tracking-wider text-[#86C232] uppercase">
                     AIVA Co-Intern
                   </span>
                   <span
@@ -360,13 +473,13 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                 <button
                   type="button"
                   onClick={replayAivaSpeech}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-white/20"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#474B4F] bg-[#222629] px-2 py-0.5 text-[10px] font-semibold text-white hover:border-[#86C232] hover:text-[#86C232]"
                 >
                   <RotateCw className="h-3 w-3" />
                   Replay
                 </button>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-200 sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#E6E9EB] sm:text-sm">
                 {aivaMessage}
               </p>
             </div>
@@ -374,7 +487,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
         </div>
 
         {/* Bottom Quick-Jump Rail */}
-        <div className="pointer-events-auto overflow-x-auto rounded-2xl border border-slate-700/75 bg-slate-950/88 p-2 text-white shadow-xl backdrop-blur-md">
+        <div className="pointer-events-auto overflow-x-auto rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 p-2 text-white shadow-xl">
           {activeRoom === "lobby" ? (
             <div className="flex items-stretch gap-2">
               {LOBBY_PORTALS.map((portal) => {
@@ -384,11 +497,11 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                     key={portal.roomId}
                     type="button"
                     onClick={() => enterRoom(portal.roomId)}
-                    className="flex min-w-[180px] flex-1 items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-left transition-all hover:border-white/40 hover:bg-slate-800"
+                    className="flex min-w-[180px] flex-1 items-center justify-between gap-2.5 rounded-xl border border-[#474B4F] bg-[#222629] px-3 py-2 text-left transition-colors duration-150 hover:border-[#86C232] hover:bg-[#2A2E32]"
                   >
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold text-white"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
                         style={{ backgroundColor: portal.accentHex }}
                       >
                         {portal.roomId}
@@ -397,7 +510,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                         <p className="text-xs font-bold text-white">
                           {portal.roomName}
                         </p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-[#9FA3A6]">
                           {isUnlocked
                             ? `${portal.title} · Unlocked`
                             : `Locked · ${portal.priceLabel}`}
@@ -405,7 +518,7 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                       </div>
                     </div>
                     {isUnlocked ? (
-                      <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <Unlock className="h-3.5 w-3.5 shrink-0 text-[#86C232]" />
                     ) : (
                       <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                     )}
@@ -424,10 +537,10 @@ export function HospitalHUD({ publicChallenges = {} }: HospitalHUDProps) {
                     key={station.id}
                     type="button"
                     onClick={() => focusStation(station.id)}
-                    className={`flex min-w-[92px] flex-1 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition-all ${
+                    className={`flex min-w-[92px] flex-1 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition-colors duration-150 ${
                       isFocused
-                        ? "border-white bg-white text-slate-950"
-                        : "border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500 hover:bg-slate-800"
+                        ? "border-[#86C232] bg-[#86C232] text-[#181B1E]"
+                        : "border-[#474B4F] bg-[#222629] text-[#E6E9EB] hover:border-[#6B6E70] hover:bg-[#2A2E32]"
                     }`}
                   >
                     <div className="flex w-full items-center justify-between text-[10px] font-extrabold">

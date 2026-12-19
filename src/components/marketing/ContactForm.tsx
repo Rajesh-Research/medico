@@ -92,7 +92,7 @@ export function ContactForm() {
             id="contact-category"
             name="category"
             defaultValue="general"
-            className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[var(--brand-slate)] shadow-2xs focus:border-[var(--brand-maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-maroon)]/25"
+            className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3.5 py-2 text-sm text-[#FFFFFF] focus:border-[#86C232] focus:outline-none focus:ring-2 focus:ring-[#86C232]/25"
           >
             {CONTACT_CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
@@ -112,7 +112,7 @@ export function ContactForm() {
           required
         />
         {state.fieldErrors?.subject?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.subject[0]}
           </p>
         ) : null}
@@ -127,27 +127,27 @@ export function ContactForm() {
           required
         />
         {state.fieldErrors?.message?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.message[0]}
           </p>
         ) : null}
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-        <label className="flex items-start gap-3 text-xs leading-relaxed text-amber-950 cursor-pointer">
+      <div className="rounded-xl border border-[#474B4F] bg-[#1B1E21] p-3.5">
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#E6E9EB]">
           <input
             type="checkbox"
             name="syntheticConfirmation"
-            className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-[var(--brand-maroon)]"
+            className="mt-0.5 h-4 w-4 rounded border-[#6B6E70] accent-[#86C232]"
           />
           <span>
-            I confirm this message contains <strong>zero real patient data</strong>{" "}
+            I confirm this message contains <strong className="text-[#FFFFFF]">zero real patient data</strong>{" "}
             or clinical records and relates strictly to educational platform
             support.
           </span>
         </label>
         {state.fieldErrors?.syntheticConfirmation?.[0] ? (
-          <p className="mt-2 text-xs font-medium text-rose-700">
+          <p className="mt-2 text-xs font-medium text-rose-300">
             {state.fieldErrors.syntheticConfirmation[0]}
           </p>
         ) : null}

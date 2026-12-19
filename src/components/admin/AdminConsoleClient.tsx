@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { formatInrFromPaise } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
-import { hasAdminPermission } from "@/lib/admin/rbac";
+import { canInspectCurriculum, hasAdminPermission } from "@/lib/admin/rbac";
 import type {
   AdminChallengeWorkflowItem,
   AdminConsoleSnapshot,
@@ -30,6 +30,7 @@ import type {
 } from "@/lib/admin/types";
 import type { ChallengeStatus } from "@/lib/supabase/database.types";
 import { SandboxRoleSwitcher } from "@/components/admin/SandboxRoleSwitcher";
+import { StationBlueprintInspector } from "@/components/admin/StationBlueprintInspector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,14 @@ const STATUS_BADGE_CLASS: Record<ChallengeStatus, string> = {
 
 interface AdminConsoleClientProps {
   initialSnapshot: AdminConsoleSnapshot;
+  initialTab?: string;
+  initialStationId?: string;
 }
 
 export function AdminConsoleClient({
   initialSnapshot,
+  initialTab,
+  initialStationId,
 }: AdminConsoleClientProps) {
   const [snapshot, setSnapshot] =
     React.useState<AdminConsoleSnapshot>(initialSnapshot);
@@ -75,7 +80,29 @@ export function AdminConsoleClient({
       : can("manage_pricing")
         ? "pricing"
         : "students";
-  const [activeTab, setActiveTab] = React.useState(defaultTab);
+
+  const isValidInitialTab =
+    initialTab === "analytics"
+      ? can("view_analytics")
+      : initialTab === "students"
+        ? can("manage_students")
+        : initialTab === "pricing"
+          ? can("manage_pricing")
+          : initialTab === "challenges"
+            ? can("edit_content_draft") ||
+              can("review_content") ||
+              can("publish_content")
+            : initialTab === "transactions"
+              ? can("manage_transactions_refunds")
+              : initialTab === "badges"
+                ? can("revoke_badges")
+                : initialTab === "audit"
+                  ? can("view_audit_logs")
+                  : false;
+
+  const [activeTab, setActiveTab] = React.useState(
+    isValidInitialTab && initialTab ? initialTab : defaultTab
+  );
 
   // Students state
   const [studentSearch, setStudentSearch] = React.useState("");
@@ -109,8 +136,17 @@ export function AdminConsoleClient({
   const [statusFilter, setStatusFilter] = React.useState<
     "ALL" | ChallengeStatus
   >("ALL");
+  const normalizedInitialStation = initialStationId?.trim().toUpperCase();
+  const matchedInitialStation = normalizedInitialStation
+    ? initialSnapshot.challenges.find(
+        (c) => c.stationId === normalizedInitialStation
+      )?.stationId
+    : undefined;
+
   const [selectedStationId, setSelectedStationId] = React.useState(
-    initialSnapshot.challenges[0]?.stationId ?? "L1-S01"
+    matchedInitialStation ??
+      initialSnapshot.challenges[0]?.stationId ??
+      "L1-S01"
   );
   const selectedChallenge =
     snapshot.challenges.find((c) => c.stationId === selectedStationId) ??
@@ -261,12 +297,20 @@ export function AdminConsoleClient({
             </h1>
             <p className="text-xs text-slate-600">
               Signed in as <strong>{snapshot.actor.email}</strong> · Role-scoped
-              operations with append-only audit logs and zero student/college
+              operations with append-only audit logs and zero learner/college
               rankings.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {canInspectCurriculum(actorRole) ? (
+              <Button size="sm" asChild>
+                <Link href="/hospital?adminPreview=1">
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Launch Hospital QA (All 50 Stations)
+                </Link>
+              </Button>
+            ) : null}
             {snapshot.actor.isSandbox ? (
               <SandboxRoleSwitcher currentRole={snapshot.actor.role} />
             ) : null}
@@ -314,7 +358,7 @@ export function AdminConsoleClient({
             </TabsTrigger>
             <TabsTrigger value="students" disabled={!can("manage_students")}>
               <Users className="h-4 w-4" />
-              Students
+              Learners
             </TabsTrigger>
             <TabsTrigger value="pricing" disabled={!can("manage_pricing")}>
               <Tag className="h-4 w-4" />
@@ -353,7 +397,7 @@ export function AdminConsoleClient({
             <div className="rounded-xl border border-teal-200 bg-teal-50/75 px-4 py-3 text-xs text-teal-950">
               <strong className="font-bold">Privacy &amp; Parity Guard:</strong>{" "}
               Analytics are strictly aggregated by curriculum level. College
-              leaderboards and public student rankings are permanently disabled
+              leaderboards and public rankings are permanently disabled
               per <code>AGENTS.md</code>.
             </div>
 
@@ -399,7 +443,7 @@ export function AdminConsoleClient({
                       </p>
                       <p className="mt-1 text-2xl font-extrabold text-emerald-700">
                         {snapshot.analytics.totalBadgesIssued} Badges ·{" "}
-                        {snapshot.analytics.totalWhiteCoatsIssued} Coats
+                        {snapshot.analytics.totalWhiteCoatsIssued} Capstone Crests
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
                         Revoked: {snapshot.analytics.revokedBadgesCount}
@@ -469,14 +513,14 @@ export function AdminConsoleClient({
             ) : null}
           </TabsContent>
 
-          {/* 2. STUDENT MANAGEMENT */}
+          {/* 2. LEARNER MANAGEMENT */}
           <TabsContent value="students" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-12">
               <Card className="lg:col-span-8">
                 <CardHeader className="border-b border-slate-100 pb-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <CardTitle className="text-base">
-                      Student Roster &amp; Level Unlocks
+                      Learner Roster &amp; Level Unlocks
                     </CardTitle>
                     <Input
                       value={studentSearch}
@@ -540,7 +584,7 @@ export function AdminConsoleClient({
               <Card className="lg:col-span-4">
                 <CardHeader className="border-b border-slate-100 pb-4">
                   <CardTitle className="text-base">
-                    Grant or Revoke Student Unlock
+                    Grant or Revoke Level Unlock
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-5 text-xs">
@@ -838,33 +882,44 @@ export function AdminConsoleClient({
                 </CardContent>
               </Card>
 
-              {/* Right Editor & State Machine */}
-              <Card className="lg:col-span-7">
-                {selectedChallenge ? (
-                  <>
-                    <CardHeader className="border-b border-slate-100 pb-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="maroonSoft">
-                            {selectedChallenge.stationId}
-                          </Badge>
-                          <Badge variant="outline">
-                            {selectedChallenge.interactionType}
-                          </Badge>
-                          <span
-                            data-testid="admin-workflow-status-badge"
-                            className={`rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${STATUS_BADGE_CLASS[selectedChallenge.status]}`}
-                          >
-                            {selectedChallenge.status} (v
-                            {selectedChallenge.versionNumber})
-                          </span>
+              {/* Right Editor, State Machine & Complete Station Blueprint */}
+              <div className="space-y-6 lg:col-span-7">
+                <Card>
+                  {selectedChallenge ? (
+                    <>
+                      <CardHeader className="border-b border-slate-100 pb-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="maroonSoft">
+                              {selectedChallenge.stationId}
+                            </Badge>
+                            <Badge variant="outline">
+                              {selectedChallenge.interactionType}
+                            </Badge>
+                            <span
+                              data-testid="admin-workflow-status-badge"
+                              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${STATUS_BADGE_CLASS[selectedChallenge.status]}`}
+                            >
+                              {selectedChallenge.status} (v
+                              {selectedChallenge.versionNumber})
+                            </span>
+                          </div>
+                          {canInspectCurriculum(actorRole) ? (
+                            <Button size="sm" variant="outline" asChild>
+                              <Link
+                                href={`/hospital?adminPreview=1&station=${encodeURIComponent(selectedChallenge.stationId)}`}
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Test Live in Hospital
+                              </Link>
+                            </Button>
+                          ) : null}
                         </div>
-                      </div>
-                      <p className="pt-1 text-xs text-slate-500">
-                        Strict Governance Pipeline: Draft &rarr; Review &rarr;
-                        Approved &rarr; Published &rarr; Archived
-                      </p>
-                    </CardHeader>
+                        <p className="pt-1 text-xs text-slate-500">
+                          Strict Governance Pipeline: Draft &rarr; Review &rarr;
+                          Approved &rarr; Published &rarr; Archived
+                        </p>
+                      </CardHeader>
 
                     <CardContent className="space-y-4 pt-5 text-xs">
                       <div className="space-y-1.5">
@@ -1109,6 +1164,13 @@ export function AdminConsoleClient({
                   </>
                 ) : null}
               </Card>
+
+                {selectedChallenge && canInspectCurriculum(actorRole) ? (
+                  <StationBlueprintInspector
+                    stationId={selectedChallenge.stationId}
+                  />
+                ) : null}
+              </div>
             </div>
           </TabsContent>
 
@@ -1233,7 +1295,7 @@ export function AdminConsoleClient({
               <Card className="lg:col-span-7">
                 <CardHeader className="border-b border-slate-100 pb-4">
                   <CardTitle className="text-base">
-                    Issued Badges &amp; Digital White Coats
+                    Issued Badges &amp; AI-Ready Medico 2030 Crests
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">

@@ -14,9 +14,13 @@ import {
   Sparkles,
   Unlock,
 } from "lucide-react";
-import { LEVELS_CATALOG } from "@/data/catalog";
+import { FULL_PACKAGE_CATALOG, LEVELS_CATALOG } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
-import type { OrderRecord, PaymentActor } from "@/lib/payments/types";
+import type {
+  CheckoutLevelCode,
+  OrderRecord,
+  PaymentActor,
+} from "@/lib/payments/types";
 import { gstinRegex } from "@/lib/validators/payments";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -34,7 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface CheckoutClientProps {
-  initialLevelCode: LevelRoomId;
+  initialLevelCode: CheckoutLevelCode;
   initialUnlockedLevels: LevelRoomId[];
   actor: PaymentActor;
   isSandboxMode: boolean;
@@ -113,7 +117,7 @@ export function CheckoutClient({
   sacCode,
 }: CheckoutClientProps) {
   const [selectedLevelCode, setSelectedLevelCode] =
-    React.useState<LevelRoomId>(initialLevelCode);
+    React.useState<CheckoutLevelCode>(initialLevelCode);
   const [unlockedLevels, setUnlockedLevels] = React.useState<LevelRoomId[]>(
     initialUnlockedLevels
   );
@@ -135,16 +139,41 @@ export function CheckoutClient({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [verifiedResult, setVerifiedResult] = React.useState<{
     orderId: string;
-    levelCode: LevelRoomId;
+    levelCode: CheckoutLevelCode;
     receiptNumber: string;
     receiptUrl: string;
     paymentId: string;
   } | null>(null);
 
+  const allLevelsUnlocked = (["L1", "L2", "L3", "L4", "L5"] as const).every(
+    (code) => unlockedLevels.includes(code)
+  );
+
   const selectedLevel =
-    LEVELS_CATALOG.find((lvl) => lvl.code === selectedLevelCode) ??
-    LEVELS_CATALOG[0];
-  const isSelectedUnlocked = unlockedLevels.includes(selectedLevel.code);
+    selectedLevelCode === "ALL"
+      ? {
+          code: "ALL" as const,
+          title: FULL_PACKAGE_CATALOG.title,
+          roomName: FULL_PACKAGE_CATALOG.roomName,
+          accentHex: FULL_PACKAGE_CATALOG.accentHex,
+          price: FULL_PACKAGE_CATALOG.price,
+          stationSummary:
+            "All 50 Deterministic Assessment Stations (Levels 1–5 Complete Package)",
+        }
+      : (() => {
+          const found =
+            LEVELS_CATALOG.find((lvl) => lvl.code === selectedLevelCode) ??
+            LEVELS_CATALOG[0];
+          return {
+            ...found,
+            stationSummary: `${found.roomName} · 10 Deterministic Assessment Stations`,
+          };
+        })();
+
+  const isSelectedUnlocked =
+    selectedLevel.code === "ALL"
+      ? allLevelsUnlocked
+      : unlockedLevels.includes(selectedLevel.code);
 
   const verifyWithServer = async (params: {
     orderId: string;
@@ -166,6 +195,7 @@ export function CheckoutClient({
       order?: OrderRecord;
       payment?: { razorpayPaymentId: string };
       unlock?: { levelCode: LevelRoomId };
+      unlockedLevels?: LevelRoomId[];
       receiptUrl?: string;
     };
 
@@ -176,9 +206,14 @@ export function CheckoutClient({
       );
     }
 
-    const unlockedCode = data.unlock?.levelCode ?? data.order.levelCode;
+    const unlockedCode = data.order.levelCode;
+    const newlyUnlocked: LevelRoomId[] =
+      data.unlockedLevels ??
+      (unlockedCode === "ALL"
+        ? ["L1", "L2", "L3", "L4", "L5"]
+        : [data.unlock?.levelCode ?? unlockedCode]);
     setUnlockedLevels((prev) =>
-      prev.includes(unlockedCode) ? prev : [...prev, unlockedCode]
+      Array.from(new Set([...prev, ...newlyUnlocked]))
     );
     setVerifiedResult({
       orderId: data.order.id,
@@ -397,7 +432,9 @@ export function CheckoutClient({
           >
             <CheckCircle2 className="h-5 w-5 text-emerald-700" />
             <AlertTitle className="text-base font-extrabold text-emerald-950">
-              Payment Verified &amp; {verifiedResult.levelCode} Unlocked!
+              {verifiedResult.levelCode === "ALL"
+                ? "Payment Verified & All 5 Levels Unlocked!"
+                : `Payment Verified & ${verifiedResult.levelCode} Unlocked!`}
             </AlertTitle>
             <AlertDescription className="mt-2 space-y-3 text-emerald-900">
               <p>
@@ -407,8 +444,18 @@ export function CheckoutClient({
                 <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs">
                   {verifiedResult.paymentId}
                 </code>
-                ). All 10 deterministic stations in{" "}
-                <strong>{verifiedResult.levelCode}</strong> are now unlocked.
+                ).{" "}
+                {verifiedResult.levelCode === "ALL" ? (
+                  <>
+                    All <strong>50 deterministic stations across Levels 1–5</strong>{" "}
+                    are now unlocked.
+                  </>
+                ) : (
+                  <>
+                    All 10 deterministic stations in{" "}
+                    <strong>{verifiedResult.levelCode}</strong> are now unlocked.
+                  </>
+                )}
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <Button asChild size="sm">
@@ -447,61 +494,113 @@ export function CheckoutClient({
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">
-                  1. Select Digital White Coat Level
+                  1. Select AI-Ready Medico 2030 Level or Full Package
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-2">
-                {LEVELS_CATALOG.map((lvl) => {
-                  const unlocked = unlockedLevels.includes(lvl.code);
-                  const active = selectedLevel.code === lvl.code;
-                  return (
-                    <button
-                      key={lvl.code}
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevelCode(lvl.code);
-                        setErrorMessage(null);
-                      }}
-                      aria-pressed={active}
-                      className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition-all ${
-                        active
-                          ? "border-2 border-[var(--brand-maroon)] bg-[var(--brand-maroon-soft)]/50 shadow-2xs"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white"
-                          style={{ backgroundColor: lvl.accentHex }}
-                        >
-                          {lvl.code} · {lvl.title}
-                        </span>
-                        {unlocked ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                            <Unlock className="h-3.5 w-3.5" />
-                            Unlocked
+              <CardContent className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {LEVELS_CATALOG.map((lvl) => {
+                    const unlocked = unlockedLevels.includes(lvl.code);
+                    const active = selectedLevel.code === lvl.code;
+                    return (
+                      <button
+                        key={lvl.code}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLevelCode(lvl.code);
+                          setErrorMessage(null);
+                        }}
+                        aria-pressed={active}
+                        className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition-all ${
+                          active
+                            ? "border-2 border-[#86C232] bg-[#26321D] text-white shadow-2xs"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white"
+                            style={{ backgroundColor: lvl.accentHex }}
+                          >
+                            {lvl.code} · {lvl.title}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
-                            <Lock className="h-3.5 w-3.5" />
-                            Locked
+                          {unlocked ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#86C232]">
+                              <Unlock className="h-3.5 w-3.5" />
+                              Unlocked
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-500">
+                              <Lock className="h-3.5 w-3.5" />
+                              Locked
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-bold">
+                          {lvl.roomName}
+                        </p>
+                        <div className="flex items-baseline justify-between text-xs opacity-90">
+                          <span>
+                            {lvl.price.formattedBase} + {lvl.price.formattedGst} GST
                           </span>
-                        )}
-                      </div>
-                      <p className="text-xs font-bold text-[var(--brand-slate)]">
-                        {lvl.roomName}
-                      </p>
-                      <div className="flex items-baseline justify-between text-xs text-slate-600">
-                        <span>
-                          {lvl.price.formattedBase} + {lvl.price.formattedGst} GST
+                          <span className="text-sm font-extrabold text-[#86C232]">
+                            {lvl.price.formattedTotal}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Full 5-Level One-Time Package Option */}
+                <button
+                  type="button"
+                  data-testid="checkout-select-all-package"
+                  onClick={() => {
+                    setSelectedLevelCode("ALL");
+                    setErrorMessage(null);
+                  }}
+                  aria-pressed={selectedLevel.code === "ALL"}
+                  className={`flex w-full flex-col justify-between gap-2 rounded-xl border p-4 text-left transition-all sm:flex-row sm:items-center ${
+                    selectedLevel.code === "ALL"
+                      ? "border-2 border-[#86C232] bg-[#26321D] text-white shadow-2xs"
+                      : "border-[#61892F] bg-[#1B1E21] text-white hover:border-[#86C232]"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#61892F] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                        {FULL_PACKAGE_CATALOG.title}
+                      </span>
+                      {allLevelsUnlocked ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#86C232]">
+                          <Unlock className="h-3.5 w-3.5" />
+                          All 5 Unlocked
                         </span>
-                        <span className="text-sm font-extrabold text-[var(--brand-maroon)]">
-                          {lvl.price.formattedTotal}
+                      ) : (
+                        <span className="text-[11px] font-semibold text-[#86C232]">
+                          One-Time Full Package
                         </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                      )}
+                    </div>
+                    <p className="text-xs font-bold text-[#FFFFFF]">
+                      {FULL_PACKAGE_CATALOG.roomName}
+                    </p>
+                    <p className="text-[11px] text-[#D4D7D9]">
+                      {FULL_PACKAGE_CATALOG.price.formattedBase} +{" "}
+                      {FULL_PACKAGE_CATALOG.price.formattedGst} GST &middot; No
+                      subscriptions
+                    </p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <p className="text-lg font-extrabold text-[#86C232]">
+                      {FULL_PACKAGE_CATALOG.price.formattedTotal}
+                    </p>
+                    <p className="text-[11px] text-[#D4D7D9]">
+                      Unlock Entire Package
+                    </p>
+                  </div>
+                </button>
               </CardContent>
             </Card>
 
@@ -565,16 +664,22 @@ export function CheckoutClient({
                   <Badge variant="maroonSoft">Zero Subscription</Badge>
                 </div>
                 <CardTitle className="pt-2 text-lg">
-                  {selectedLevel.code}: {selectedLevel.title}
+                  {selectedLevel.code === "ALL"
+                    ? selectedLevel.title
+                    : `${selectedLevel.code}: ${selectedLevel.title}`}
                 </CardTitle>
                 <p className="text-xs text-slate-600">
-                  {selectedLevel.roomName} · 10 Deterministic Assessment Stations
+                  {selectedLevel.stationSummary}
                 </p>
               </CardHeader>
               <CardContent className="space-y-4 pt-5">
                 <div className="space-y-2.5 text-sm">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Level Unlock Base Fee (INR)</span>
+                    <span>
+                      {selectedLevel.code === "ALL"
+                        ? "Full 5-Level Package Fee (INR)"
+                        : "Level Unlock Base Fee (INR)"}
+                    </span>
                     <span
                       data-testid="checkout-base-inr"
                       className="font-bold text-[var(--brand-slate)]"
@@ -619,7 +724,9 @@ export function CheckoutClient({
                   <div className="space-y-2.5">
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">
                       <Unlock className="mr-1.5 inline h-4 w-4 text-emerald-700" />
-                      {selectedLevel.code} is already unlocked on your account!
+                      {selectedLevel.code === "ALL"
+                        ? "All 5 AI-Ready Medico 2030 levels are already unlocked on your account!"
+                        : `${selectedLevel.code} is already unlocked on your account!`}
                     </div>
                     <Button asChild className="w-full">
                       <Link href="/hospital">

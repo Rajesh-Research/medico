@@ -23,6 +23,7 @@ import type {
   AdminStudentRow,
   AdminTransactionRow,
 } from "@/lib/admin/types";
+import type { CheckoutLevelCode } from "@/lib/payments/types";
 import {
   adminSetSandboxBadgeStatus,
   getSandboxCredentialsSnapshotForAdmin,
@@ -218,7 +219,7 @@ class SandboxAdminRepository implements AdminRepository {
 
           return {
             userId: prof.userId,
-            email: "student.demo@aveeranex.com",
+            email: "learner.demo@aveeranex.com",
             fullName: prof.fullName,
             institutionName: prof.institutionName,
             studyYear: prof.studyYear,
@@ -852,6 +853,12 @@ class SupabaseAdminRepository implements AdminRepository {
       ? (orderRows ?? []).map((o) => {
           const prof = profileById.get(o.user_id);
           const lvl = o.level_id ? levelById.get(o.level_id) : null;
+          const notes =
+            o.notes && typeof o.notes === "object" && !Array.isArray(o.notes)
+              ? (o.notes as Record<string, unknown>)
+              : {};
+          const resolvedLevelCode: CheckoutLevelCode =
+            notes.level_code === "ALL" ? "ALL" : (lvl?.code ?? "L1");
           const pay = (paymentRows ?? []).find((p) => p.order_id === o.id) ?? null;
           const ref = (refundRows ?? []).find((r) => r.order_id === o.id) ?? null;
           return {
@@ -859,7 +866,7 @@ class SupabaseAdminRepository implements AdminRepository {
             userId: o.user_id,
             buyerName: prof?.full_name || "Learner",
             buyerEmail: prof?.email || "",
-            levelCode: lvl?.code ?? "L1",
+            levelCode: resolvedLevelCode,
             receiptNumber: o.receipt_number,
             razorpayOrderId: o.razorpay_order_id,
             razorpayPaymentId: pay?.razorpay_payment_id ?? null,
@@ -1364,6 +1371,12 @@ class SupabaseAdminRepository implements AdminRepository {
         .update({ revoked_at: now })
         .eq("user_id", order.user_id)
         .eq("level_id", order.level_id);
+    } else {
+      await this.admin
+        .from("level_unlocks")
+        .update({ revoked_at: now })
+        .eq("user_id", order.user_id)
+        .eq("order_id", order.id);
     }
 
     await this.logAudit(

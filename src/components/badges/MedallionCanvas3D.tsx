@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BADGE_SPECS, type BadgeCode, type LevelBadgeCode } from "@/lib/badges/specs";
@@ -58,7 +58,7 @@ function MedallionMesh({
       ? buildWhiteCoatSvgString({
           recipientName: credential?.recipientName ?? recipientName,
           institutionName: credential?.institutionName ?? institutionName,
-          credentialId: credential?.credentialId ?? "DIGITAL-WHITE-COAT-PREVIEW",
+          credentialId: credential?.credentialId ?? "AI-READY-MEDICO-2030-PREVIEW",
           issuedDate: issuedDate ?? "PREVIEW",
           averageScore: credential?.scoreSnapshot ?? null,
           qrDataUrl,
@@ -136,7 +136,7 @@ function MedallionMesh({
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     if (autoSpin) {
-      groupRef.current.rotation.y += delta * 0.45;
+      groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.4;
     }
   });
 
@@ -222,46 +222,34 @@ function MedallionMesh({
 }
 
 export default function MedallionCanvas3D(props: MedallionCanvas3DProps) {
+  const glConfig = React.useMemo(
+    () => ({
+      antialias: true,
+      alpha: true,
+      failIfMajorPerformanceCaveat: false,
+      powerPreference: "default" as const,
+    }),
+    []
+  );
+
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 0.15, 4.6], fov: 40 }}
-      gl={{ antialias: true, alpha: true }}
+      gl={glConfig}
     >
       <color attach="background" args={["#0F172A"]} />
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[4, 6, 5]} intensity={1.7} />
+      <ambientLight intensity={0.7} />
+      <hemisphereLight args={["#f8fafc", "#1e293b", 0.75]} />
+      <directionalLight position={[4, 6, 5]} intensity={1.7} color="#ffffff" />
+      <directionalLight position={[-4, 3, -5]} intensity={0.85} color="#cbd5e1" />
       <pointLight position={[-4, -3, 4]} intensity={1.2} color="#FDE68A" />
-
-      {/* Procedural environment with zero external HDRI network calls */}
-      <Environment resolution={256} frames={1}>
-        <Lightformer
-          form="ring"
-          intensity={2.1}
-          color="#FFFFFF"
-          position={[0, 6, 2]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={8}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.5}
-          color="#FDE68A"
-          position={[-5, 2, 4]}
-          scale={[6, 3, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.4}
-          color="#CBD5E1"
-          position={[5, -2, -4]}
-          scale={[6, 3, 1]}
-        />
-      </Environment>
 
       <MedallionMesh {...props} />
       <OrbitControls
         enablePan={false}
+        enableDamping
+        dampingFactor={0.08}
         minDistance={3.2}
         maxDistance={7.5}
       />

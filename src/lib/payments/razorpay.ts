@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import { LEVELS_CATALOG } from "@/data/catalog";
+import { FULL_PACKAGE_CATALOG, LEVELS_CATALOG } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import { getRazorpayServerSecrets } from "@/lib/payments/config";
-import type { ActiveLevelPrice } from "@/lib/payments/types";
+import type { ActiveLevelPrice, CheckoutLevelCode } from "@/lib/payments/types";
 
 export function getAuthoritativeLevelPrice(
   levelCode: LevelRoomId
@@ -26,10 +26,39 @@ export function getAuthoritativeLevelPrice(
     gstAmountPaise: item.price.gstPaise,
     totalAmountPaise: item.price.totalPaise,
     isBundle: false,
+    unlockLevelCodes: [item.code],
   };
 }
 
-export function generateReceiptNumber(levelCode: LevelRoomId): string {
+export function getAuthoritativePackagePrice(): ActiveLevelPrice {
+  return {
+    levelPriceId: "price_all_5_package",
+    levelId: null,
+    levelCode: "ALL",
+    levelNumber: 0,
+    title: FULL_PACKAGE_CATALOG.title,
+    roomName: FULL_PACKAGE_CATALOG.roomName,
+    sku: FULL_PACKAGE_CATALOG.sku,
+    currency: "INR",
+    baseAmountPaise: FULL_PACKAGE_CATALOG.price.basePaise,
+    gstRateBps: 1800,
+    gstAmountPaise: FULL_PACKAGE_CATALOG.price.gstPaise,
+    totalAmountPaise: FULL_PACKAGE_CATALOG.price.totalPaise,
+    isBundle: true,
+    unlockLevelCodes: ["L1", "L2", "L3", "L4", "L5"],
+  };
+}
+
+export function getAuthoritativeCheckoutPrice(
+  selectionCode: CheckoutLevelCode
+): ActiveLevelPrice {
+  if (selectionCode === "ALL") {
+    return getAuthoritativePackagePrice();
+  }
+  return getAuthoritativeLevelPrice(selectionCode);
+}
+
+export function generateReceiptNumber(levelCode: CheckoutLevelCode): string {
   const now = new Date();
   const y = now.getUTCFullYear();
   const m = String(now.getUTCMonth() + 1).padStart(2, "0");

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Digital Skills Passport Verification",
   description:
-    "Public Digital Skills Passport profile displaying verified AI literacy badges and Digital White Coat credentials.",
+    "Public Digital Skills Passport profile displaying verified AI literacy badges and AI-Ready Medico 2030 credentials.",
 };
 
 export default async function PublicPassportSlugPage({
@@ -104,7 +104,7 @@ export default async function PublicPassportSlugPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Award className="h-5 w-5 text-[var(--brand-maroon)]" />
-                AVEERANEX Digital White Coat Crest
+                AVEERANEX AI-Ready Medico 2030 Crest
               </CardTitle>
             </CardHeader>
             <CardContent className="grid items-center gap-6 lg:grid-cols-12">

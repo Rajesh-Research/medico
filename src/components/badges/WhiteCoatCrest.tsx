@@ -95,7 +95,7 @@ export function WhiteCoatCrest({
 
   const nameText = truncateText(recipientName, 34);
   const instText = truncateText(
-    institutionName?.trim() || "AVEERANEX Digital White Coat Cohort",
+    institutionName?.trim() || "AVEERANEX AI-Ready Medico 2030 Cohort",
     44
   );
   const scoreText =
@@ -108,7 +108,7 @@ export function WhiteCoatCrest({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 640 760"
       role="img"
-      aria-label={`AVEERANEX Digital White Coat Crest for ${recipientName}`}
+      aria-label={`AVEERANEX AI-Ready Medico 2030 Crest for ${recipientName}`}
       className={className}
     >
       <defs>
@@ -133,30 +133,42 @@ export function WhiteCoatCrest({
       <rect x="18" y="18" width="604" height="724" rx="22" fill={`url(#${silverId})`} />
       <rect x="24" y="24" width="592" height="712" rx="18" fill={`url(#${pearlId})`} />
 
-      <rect x="44" y="44" width="552" height="62" rx="14" fill={`url(#${maroonId})`} />
+      <rect x="44" y="40" width="552" height="72" rx="14" fill={`url(#${maroonId})`} />
       <text
         x="320"
-        y="69"
+        y="59"
         textAnchor="middle"
         fill="#FDE68A"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="10.5"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="9.5"
         fontWeight="bold"
-        letterSpacing="2.2"
+        letterSpacing="2"
       >
         AVEERANEX (OPC) PRIVATE LIMITED
       </text>
       <text
         x="320"
-        y="92"
+        y="83"
         textAnchor="middle"
         fill="#FFFFFF"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="20"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="19.5"
         fontWeight="bold"
         letterSpacing="1.2"
       >
-        AVEERANEX DIGITAL WHITE COAT
+        AVEERANEX AI-READY MEDICO 2030
+      </text>
+      <text
+        x="320"
+        y="101"
+        textAnchor="middle"
+        fill="#E2E8F0"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="9.2"
+        fontWeight="bold"
+        letterSpacing="0.4"
+      >
+        Doctors in the Age of AI - AI Awareness and Future Readiness
       </text>
 
       <circle cx="320" cy="272" r="124" fill="none" stroke={`url(#${silverId})`} strokeWidth="5" />
@@ -194,7 +206,7 @@ export function WhiteCoatCrest({
               y={cy + 31}
               textAnchor="middle"
               fill="#FFFFFF"
-              fontFamily="Helvetica, Arial, sans-serif"
+              fontFamily="Arial, Helvetica, sans-serif"
               fontSize="8.5"
               fontWeight="bold"
             >
@@ -210,7 +222,7 @@ export function WhiteCoatCrest({
         y="449"
         textAnchor="middle"
         fill="#64748B"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="10"
         fontWeight="bold"
         letterSpacing="1.8"
@@ -222,7 +234,7 @@ export function WhiteCoatCrest({
         y="479"
         textAnchor="middle"
         fill="#1E293B"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="22"
         fontWeight="bold"
       >
@@ -233,7 +245,7 @@ export function WhiteCoatCrest({
         y="501"
         textAnchor="middle"
         fill="#475569"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="12.5"
       >
         {instText}
@@ -243,7 +255,7 @@ export function WhiteCoatCrest({
         y="523"
         textAnchor="middle"
         fill="#7A1C24"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="11"
         fontWeight="bold"
       >
@@ -255,23 +267,23 @@ export function WhiteCoatCrest({
         x="60"
         y="570"
         fill="#7A1C24"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="10.5"
         fontWeight="bold"
         letterSpacing="1.2"
       >
         ASSESSED OUTCOMES (50 DETERMINISTIC STATIONS)
       </text>
-      <text x="60" y="590" fill="#334155" fontFamily="Helvetica, Arial, sans-serif" fontSize="11">
+      <text x="60" y="590" fill="#334155" fontFamily="Arial, Helvetica, sans-serif" fontSize="11">
         1. L1 AI Aware · Probabilistic Mechanics &amp; Hallucination Detection
       </text>
-      <text x="60" y="607" fill="#334155" fontFamily="Helvetica, Arial, sans-serif" fontSize="11">
+      <text x="60" y="607" fill="#334155" fontFamily="Arial, Helvetica, sans-serif" fontSize="11">
         2. L2 AI Communicator · Structured Prompting &amp; Clarity
       </text>
-      <text x="60" y="624" fill="#334155" fontFamily="Helvetica, Arial, sans-serif" fontSize="11">
+      <text x="60" y="624" fill="#334155" fontFamily="Arial, Helvetica, sans-serif" fontSize="11">
         3. L3 AI Verifier · Evidence &amp; Reference Cross-Auditing
       </text>
-      <text x="60" y="641" fill="#334155" fontFamily="Helvetica, Arial, sans-serif" fontSize="11">
+      <text x="60" y="641" fill="#334155" fontFamily="Arial, Helvetica, sans-serif" fontSize="11">
         4. L4 AI Guardian &amp; L5 Integrator · Privacy &amp; Human Oversight
       </text>
       <text x="60" y="658" fill="#64748B" fontFamily="monospace" fontSize="10">
@@ -304,7 +316,7 @@ export function WhiteCoatCrest({
         y="696"
         textAnchor="middle"
         fill="#7A1C24"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="9.5"
         fontWeight="bold"
       >
@@ -315,7 +327,7 @@ export function WhiteCoatCrest({
         y="711"
         textAnchor="middle"
         fill="#475569"
-        fontFamily="Helvetica, Arial, sans-serif"
+        fontFamily="Arial, Helvetica, sans-serif"
         fontSize="8.5"
       >
         Assesses AI literacy, verification &amp; privacy judgment in simulated workflows. Does NOT certify clinical competence or physician licensure.

@@ -1,10 +1,15 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { FULL_PACKAGE_CATALOG } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import { GST_SUPPLIER_INFO } from "@/lib/payments/config";
-import { getAuthoritativeLevelPrice } from "@/lib/payments/razorpay";
+import {
+  getAuthoritativeCheckoutPrice,
+  getAuthoritativeLevelPrice,
+} from "@/lib/payments/razorpay";
 import type {
   ActiveLevelPrice,
+  CheckoutLevelCode,
   LevelUnlockRecord,
   OrderRecord,
   OrderWithPayment,
@@ -17,10 +22,12 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+const ALL_LEVEL_CODES: readonly LevelRoomId[] = ["L1", "L2", "L3", "L4", "L5"];
+
 export const SANDBOX_DEFAULT_ACTOR: PaymentActor = {
   userId: "sandbox-student-001",
-  email: "student.demo@aveeranex.com",
-  fullName: "Aarav Sharma (Sandbox Student)",
+  email: "learner.demo@aveeranex.com",
+  fullName: "Dr. Tapaswi S",
   institutionName: "Demo Medical College (Synthetic)",
   state: "Karnataka",
   isSandbox: true,
@@ -28,8 +35,12 @@ export const SANDBOX_DEFAULT_ACTOR: PaymentActor = {
 
 export class AlreadyUnlockedError extends Error {
   readonly code = "ALREADY_UNLOCKED";
-  constructor(levelCode: LevelRoomId) {
-    super(`Level ${levelCode} is already unlocked for your account.`);
+  constructor(levelCode: CheckoutLevelCode) {
+    super(
+      levelCode === "ALL"
+        ? "All 5 AI-Ready Medico 2030 levels are already unlocked for your account."
+        : `Level ${levelCode} is already unlocked for your account.`
+    );
     this.name = "AlreadyUnlockedError";
   }
 }
@@ -88,9 +99,12 @@ export interface AuditEventParams {
 }
 
 export interface PaymentRepository {
-  getActiveLevelPrice(levelCode: LevelRoomId): Promise<ActiveLevelPrice>;
+  getActiveLevelPrice(levelCode: CheckoutLevelCode): Promise<ActiveLevelPrice>;
   getUnlockedLevelCodes(userId: string): Promise<LevelRoomId[]>;
-  isLevelUnlocked(userId: string, levelCode: LevelRoomId): Promise<boolean>;
+  isLevelUnlocked(
+    userId: string,
+    levelCode: CheckoutLevelCode
+  ): Promise<boolean>;
   createOrder(params: CreateOrderStoreParams): Promise<OrderRecord>;
   getOrderByIdForUser(
     userId: string,
@@ -102,6 +116,7 @@ export interface PaymentRepository {
     order: OrderRecord;
     payment: PaymentRecord;
     unlock: LevelUnlockRecord;
+    unlockedLevels: LevelRoomId[];
   }>;
   recordFailedPayment(params: RecordFailedPaymentParams): Promise<{
     order: OrderRecord;
@@ -147,8 +162,8 @@ export async function resolveCurrentPaymentActor(): Promise<PaymentActor | null>
 
   return {
     userId: user.id,
-    email: profile?.email || user.email || "student@aveeranex.com",
-    fullName: profile?.full_name || metaFullName || "Medical Student Learner",
+    email: profile?.email || user.email || "learner@aveeranex.com",
+    fullName: profile?.full_name || metaFullName || "Medical Learner",
     institutionName: profile?.institution_name || metaInstitution || "",
     state: profile?.state || "India",
     isSandbox: false,
@@ -215,7 +230,7 @@ export function grantSandboxLevelUnlockForTests(
   const record: LevelUnlockRecord = {
     id: `unlock_test_${crypto.randomBytes(4).toString("hex")}`,
     userId,
-    levelId: price.levelId,
+    levelId: price.levelId ?? `level_${levelCode.toLowerCase()}`,
     levelCode,
     unlockSource: "scholarship",
     orderId: null,
@@ -240,18 +255,25 @@ function buildOrderWithPayment(
     }
   }
 
-  let matchedUnlock: LevelUnlockRecord | null = null;
+  const matchedUnlocks: LevelUnlockRecord[] = [];
   for (const u of unlocks) {
-    if (u.userId === order.userId && u.levelCode === order.levelCode) {
-      matchedUnlock = u;
-      break;
+    if (
+      (order.levelCode === "ALL" &&
+        u.userId === order.userId &&
+        u.orderId === order.id) ||
+      (order.levelCode !== "ALL" &&
+        u.userId === order.userId &&
+        u.levelCode === order.levelCode)
+    ) {
+      matchedUnlocks.push(u);
     }
   }
 
   return {
     order,
     payment: matchedPayment,
-    unlock: matchedUnlock,
+    unlock: matchedUnlocks[0] ?? null,
+    unlocks: matchedUnlocks,
     buyerName: order.notes.buyer_name ?? SANDBOX_DEFAULT_ACTOR.fullName,
     buyerEmail: order.notes.buyer_email ?? SANDBOX_DEFAULT_ACTOR.email,
     buyerInstitution:
@@ -265,8 +287,10 @@ function buildOrderWithPayment(
 }
 
 class SandboxPaymentRepository implements PaymentRepository {
-  async getActiveLevelPrice(levelCode: LevelRoomId): Promise<ActiveLevelPrice> {
-    return getAuthoritativeLevelPrice(levelCode);
+  async getActiveLevelPrice(
+    levelCode: CheckoutLevelCode
+  ): Promise<ActiveLevelPrice> {
+    return getAuthoritativeCheckoutPrice(levelCode);
   }
 
   async getUnlockedLevelCodes(userId: string): Promise<LevelRoomId[]> {
@@ -282,9 +306,12 @@ class SandboxPaymentRepository implements PaymentRepository {
 
   async isLevelUnlocked(
     userId: string,
-    levelCode: LevelRoomId
+    levelCode: CheckoutLevelCode
   ): Promise<boolean> {
     const unlocked = await this.getUnlockedLevelCodes(userId);
+    if (levelCode === "ALL") {
+      return ALL_LEVEL_CODES.every((code) => unlocked.includes(code));
+    }
     return unlocked.includes(levelCode);
   }
 
@@ -374,6 +401,7 @@ class SandboxPaymentRepository implements PaymentRepository {
     order: OrderRecord;
     payment: PaymentRecord;
     unlock: LevelUnlockRecord;
+    unlockedLevels: LevelRoomId[];
   }> {
     const state = getSandboxState();
     const order = state.orders.get(params.orderId);
@@ -393,24 +421,28 @@ class SandboxPaymentRepository implements PaymentRepository {
       );
     }
 
+    const targetCodes: LevelRoomId[] =
+      order.levelCode === "ALL" ? [...ALL_LEVEL_CODES] : [order.levelCode];
+
     const existingByPaymentId = Array.from(state.payments.values()).find(
       (p) => p.razorpayPaymentId === params.razorpayPaymentId
     );
-    const unlockKey = `${order.userId}:${order.levelCode}`;
-    const existingUnlock = state.unlocks.get(unlockKey);
+    const existingTargetUnlocks = targetCodes
+      .map((code) => state.unlocks.get(`${order.userId}:${code}`))
+      .filter((u): u is LevelUnlockRecord => Boolean(u && u.revokedAt === null));
 
     if (
       order.status === "paid" &&
       existingByPaymentId &&
       existingByPaymentId.status === "captured" &&
-      existingUnlock &&
-      existingUnlock.revokedAt === null
+      existingTargetUnlocks.length === targetCodes.length
     ) {
       return {
         alreadyProcessed: true,
         order,
         payment: existingByPaymentId,
-        unlock: existingUnlock,
+        unlock: existingTargetUnlocks[0],
+        unlockedLevels: targetCodes,
       };
     }
 
@@ -441,17 +473,24 @@ class SandboxPaymentRepository implements PaymentRepository {
     };
     state.orders.set(order.id, updatedOrder);
 
-    const unlock: LevelUnlockRecord = {
-      id: existingUnlock?.id ?? crypto.randomUUID(),
-      userId: order.userId,
-      levelId: order.levelId,
-      levelCode: order.levelCode,
-      unlockSource: "payment",
-      orderId: order.id,
-      unlockedAt: now,
-      revokedAt: null,
-    };
-    state.unlocks.set(unlockKey, unlock);
+    const createdUnlocks: LevelUnlockRecord[] = [];
+    for (const code of targetCodes) {
+      const unlockKey = `${order.userId}:${code}`;
+      const existingUnlock = state.unlocks.get(unlockKey);
+      const levelMeta = getAuthoritativeCheckoutPrice(code);
+      const unlock: LevelUnlockRecord = {
+        id: existingUnlock?.id ?? crypto.randomUUID(),
+        userId: order.userId,
+        levelId: levelMeta.levelId ?? `level_${code.toLowerCase()}`,
+        levelCode: code,
+        unlockSource: "payment",
+        orderId: order.id,
+        unlockedAt: now,
+        revokedAt: null,
+      };
+      state.unlocks.set(unlockKey, unlock);
+      createdUnlocks.push(unlock);
+    }
 
     await this.recordAuditEvent({
       actorId: order.userId,
@@ -464,6 +503,7 @@ class SandboxPaymentRepository implements PaymentRepository {
       entityId: order.id,
       afterState: {
         levelCode: order.levelCode,
+        unlockedLevels: targetCodes,
         razorpayOrderId: order.razorpayOrderId,
         razorpayPaymentId: params.razorpayPaymentId,
         totalAmountPaise: order.totalAmountPaise,
@@ -474,7 +514,8 @@ class SandboxPaymentRepository implements PaymentRepository {
       alreadyProcessed: false,
       order: updatedOrder,
       payment,
-      unlock,
+      unlock: createdUnlocks[0],
+      unlockedLevels: targetCodes,
     };
   }
 
@@ -591,6 +632,7 @@ class SandboxPaymentRepository implements PaymentRepository {
           status: res.alreadyProcessed ? "already_captured" : "unlocked",
           orderId: order.id,
           unlockedLevel: order.levelCode,
+          unlockedLevels: res.unlockedLevels,
         };
       }
     } else if (params.eventType === "payment.failed") {
@@ -648,13 +690,16 @@ class SandboxPaymentRepository implements PaymentRepository {
             updatedAt: now,
           });
 
-          const unlockKey = `${order.userId}:${order.levelCode}`;
-          const existingUnlock = state.unlocks.get(unlockKey);
-          if (existingUnlock && existingUnlock.orderId === order.id) {
-            state.unlocks.set(unlockKey, {
-              ...existingUnlock,
-              revokedAt: now,
-            });
+          for (const [unlockKey, existingUnlock] of state.unlocks.entries()) {
+            if (
+              existingUnlock.userId === order.userId &&
+              existingUnlock.orderId === order.id
+            ) {
+              state.unlocks.set(unlockKey, {
+                ...existingUnlock,
+                revokedAt: now,
+              });
+            }
           }
 
           state.refunds.set(refundEntity.id, {
@@ -725,7 +770,12 @@ function getServiceRoleClient(): SupabaseClient<Database> | null {
 
 function mapSupabaseOrderRow(
   row: Database["public"]["Tables"]["orders"]["Row"],
-  levelMeta: { code: LevelRoomId; title: string; roomName: string; sku: string }
+  levelMeta: {
+    code: CheckoutLevelCode;
+    title: string;
+    roomName: string;
+    sku: string;
+  }
 ): OrderRecord {
   const notesRecord: Record<string, string> = {};
   if (row.notes && typeof row.notes === "object" && !Array.isArray(row.notes)) {
@@ -738,9 +788,12 @@ function mapSupabaseOrderRow(
     id: row.id,
     userId: row.user_id,
     levelPriceId: row.level_price_id,
-    levelId: row.level_id ?? "",
+    levelId: row.level_id,
     levelCode:
-      (notesRecord.level_code as LevelRoomId | undefined) ?? levelMeta.code,
+      notesRecord.level_code === "ALL"
+        ? "ALL"
+        : (notesRecord.level_code as CheckoutLevelCode | undefined) ??
+          levelMeta.code,
     levelTitle: notesRecord.level_title ?? levelMeta.title,
     roomName: notesRecord.room_name ?? levelMeta.roomName,
     sku: notesRecord.sku ?? levelMeta.sku,
@@ -781,7 +834,53 @@ function mapSupabasePaymentRow(
 class SupabasePaymentRepository implements PaymentRepository {
   constructor(private readonly admin: SupabaseClient<Database>) {}
 
-  async getActiveLevelPrice(levelCode: LevelRoomId): Promise<ActiveLevelPrice> {
+  async getActiveLevelPrice(
+    levelCode: CheckoutLevelCode
+  ): Promise<ActiveLevelPrice> {
+    if (levelCode === "ALL") {
+      const { data: priceRow, error: priceError } = await this.admin
+        .from("level_prices")
+        .select("*")
+        .eq("sku", FULL_PACKAGE_CATALOG.sku)
+        .eq("is_active", true)
+        .eq("is_bundle", true)
+        .order("effective_from", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (priceError || !priceRow) {
+        throw new PaymentValidationError(
+          "No active INR price found for AI-Ready Medico 2030 - 5 Levels package."
+        );
+      }
+
+      if (
+        priceRow.total_amount_paise !==
+        priceRow.base_amount_paise + priceRow.gst_amount_paise
+      ) {
+        throw new PaymentValidationError(
+          `Price GST invariant mismatch on SKU ${priceRow.sku}.`
+        );
+      }
+
+      return {
+        levelPriceId: priceRow.id,
+        levelId: null,
+        levelCode: "ALL",
+        levelNumber: 0,
+        title: FULL_PACKAGE_CATALOG.title,
+        roomName: FULL_PACKAGE_CATALOG.roomName,
+        sku: priceRow.sku,
+        currency: "INR",
+        baseAmountPaise: priceRow.base_amount_paise,
+        gstRateBps: priceRow.gst_rate_bps,
+        gstAmountPaise: priceRow.gst_amount_paise,
+        totalAmountPaise: priceRow.total_amount_paise,
+        isBundle: true,
+        unlockLevelCodes: [...ALL_LEVEL_CODES],
+      };
+    }
+
     const { data: levelRow, error: levelError } = await this.admin
       .from("levels")
       .select("id, level_number, code, title, room_name")
@@ -833,6 +932,7 @@ class SupabasePaymentRepository implements PaymentRepository {
       gstAmountPaise: priceRow.gst_amount_paise,
       totalAmountPaise: priceRow.total_amount_paise,
       isBundle: priceRow.is_bundle,
+      unlockLevelCodes: [levelRow.code],
     };
   }
 
@@ -858,9 +958,12 @@ class SupabasePaymentRepository implements PaymentRepository {
 
   async isLevelUnlocked(
     userId: string,
-    levelCode: LevelRoomId
+    levelCode: CheckoutLevelCode
   ): Promise<boolean> {
     const codes = await this.getUnlockedLevelCodes(userId);
+    if (levelCode === "ALL") {
+      return ALL_LEVEL_CODES.every((c) => codes.includes(c));
+    }
     return codes.includes(levelCode);
   }
 
@@ -939,6 +1042,41 @@ class SupabasePaymentRepository implements PaymentRepository {
     return map;
   }
 
+  private resolveOrderFallbackMeta(
+    row: Database["public"]["Tables"]["orders"]["Row"],
+    levelMetaMap: Map<
+      string,
+      { code: LevelRoomId; title: string; roomName: string; sku: string }
+    >
+  ): {
+    code: CheckoutLevelCode;
+    title: string;
+    roomName: string;
+    sku: string;
+  } {
+    if (row.level_id && levelMetaMap.has(row.level_id)) {
+      return levelMetaMap.get(row.level_id)!;
+    }
+    const notesObj =
+      row.notes && typeof row.notes === "object" && !Array.isArray(row.notes)
+        ? (row.notes as Record<string, unknown>)
+        : {};
+    if (notesObj.level_code === "ALL" || !row.level_id) {
+      return {
+        code: "ALL",
+        title: FULL_PACKAGE_CATALOG.title,
+        roomName: FULL_PACKAGE_CATALOG.roomName,
+        sku: FULL_PACKAGE_CATALOG.sku,
+      };
+    }
+    return {
+      code: "L1",
+      title: "AI Aware",
+      roomName: "AI Discovery Lab",
+      sku: "DWC_LEVEL_1",
+    };
+  }
+
   async getOrderByIdForUser(
     userId: string,
     orderId: string
@@ -955,13 +1093,7 @@ class SupabasePaymentRepository implements PaymentRepository {
     }
 
     const levelMetaMap = await this.resolveLevelMetaMap();
-    const meta = (orderRow.level_id && levelMetaMap.get(orderRow.level_id)) || {
-      code: "L1" as LevelRoomId,
-      title: "AI Aware",
-      roomName: "AI Discovery Lab",
-      sku: "DWC_LEVEL_1",
-    };
-
+    const meta = this.resolveOrderFallbackMeta(orderRow, levelMetaMap);
     const order = mapSupabaseOrderRow(orderRow, meta);
 
     const { data: paymentRows } = await this.admin
@@ -970,27 +1102,31 @@ class SupabasePaymentRepository implements PaymentRepository {
       .eq("order_id", order.id)
       .order("created_at", { ascending: false });
 
-    const { data: unlockRow } = orderRow.level_id
+    const { data: unlockRows } = orderRow.level_id
       ? await this.admin
           .from("level_unlocks")
           .select("*")
           .eq("user_id", userId)
           .eq("level_id", orderRow.level_id)
-          .maybeSingle()
-      : { data: null };
+      : await this.admin
+          .from("level_unlocks")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("order_id", orderRow.id);
 
-    const unlock: LevelUnlockRecord | null = unlockRow
-      ? {
-          id: unlockRow.id,
-          userId: unlockRow.user_id,
-          levelId: unlockRow.level_id,
-          levelCode: order.levelCode,
-          unlockSource: unlockRow.unlock_source,
-          orderId: unlockRow.order_id,
-          unlockedAt: unlockRow.unlocked_at,
-          revokedAt: unlockRow.revoked_at,
-        }
-      : null;
+    const unlocks: LevelUnlockRecord[] = (unlockRows ?? []).map((u) => {
+      const m = levelMetaMap.get(u.level_id);
+      return {
+        id: u.id,
+        userId: u.user_id,
+        levelId: u.level_id,
+        levelCode: m?.code ?? "L1",
+        unlockSource: u.unlock_source,
+        orderId: u.order_id,
+        unlockedAt: u.unlocked_at,
+        revokedAt: u.revoked_at,
+      };
+    });
 
     const payment =
       paymentRows && paymentRows.length > 0
@@ -1000,8 +1136,9 @@ class SupabasePaymentRepository implements PaymentRepository {
     return {
       order,
       payment,
-      unlock,
-      buyerName: order.notes.buyer_name ?? "Medical Student Learner",
+      unlock: unlocks[0] ?? null,
+      unlocks,
+      buyerName: order.notes.buyer_name ?? "Medical Learner",
       buyerEmail: order.notes.buyer_email ?? "",
       buyerInstitution: order.notes.buyer_institution ?? "",
       buyerState: order.notes.buyer_state ?? "India",
@@ -1049,12 +1186,7 @@ class SupabasePaymentRepository implements PaymentRepository {
     });
 
     return orderRows.map((row) => {
-      const meta = (row.level_id && levelMetaMap.get(row.level_id)) || {
-        code: "L1" as LevelRoomId,
-        title: "AI Aware",
-        roomName: "AI Discovery Lab",
-        sku: "DWC_LEVEL_1",
-      };
+      const meta = this.resolveOrderFallbackMeta(row, levelMetaMap);
       const order = mapSupabaseOrderRow(row, meta);
       return buildOrderWithPayment(order, mappedPayments, mappedUnlocks);
     });
@@ -1067,6 +1199,7 @@ class SupabasePaymentRepository implements PaymentRepository {
     order: OrderRecord;
     payment: PaymentRecord;
     unlock: LevelUnlockRecord;
+    unlockedLevels: LevelRoomId[];
   }> {
     const existingWithOrder = await this.getOrderByIdForUser(
       params.userId,
@@ -1088,23 +1221,29 @@ class SupabasePaymentRepository implements PaymentRepository {
       );
     }
 
+    const targetCodes: LevelRoomId[] =
+      order.levelCode === "ALL" ? [...ALL_LEVEL_CODES] : [order.levelCode];
+
     const { data: existingPaymentRow } = await this.admin
       .from("payments")
       .select("*")
       .eq("razorpay_payment_id", params.razorpayPaymentId)
       .maybeSingle();
 
+    const activeExistingUnlocks = (existingWithOrder.unlocks ?? []).filter(
+      (u) => u.revokedAt === null
+    );
     if (
       order.status === "paid" &&
       existingPaymentRow?.status === "captured" &&
-      existingWithOrder.unlock &&
-      existingWithOrder.unlock.revokedAt === null
+      activeExistingUnlocks.length >= targetCodes.length
     ) {
       return {
         alreadyProcessed: true,
         order,
         payment: mapSupabasePaymentRow(existingPaymentRow),
-        unlock: existingWithOrder.unlock,
+        unlock: activeExistingUnlocks[0],
+        unlockedLevels: targetCodes,
       };
     }
 
@@ -1143,44 +1282,69 @@ class SupabasePaymentRepository implements PaymentRepository {
       .update({ status: "paid" })
       .eq("id", order.id);
 
-    const { data: unlockRow, error: unlockErr } = await this.admin
-      .from("level_unlocks")
-      .upsert(
-        {
-          user_id: order.userId,
-          level_id: order.levelId,
-          unlock_source: "payment",
-          order_id: order.id,
-          unlocked_at: now,
-          revoked_at: null,
-        },
-        { onConflict: "user_id,level_id" }
-      )
-      .select("*")
-      .single();
+    const { data: targetLevelRows, error: targetLevelsErr } = await this.admin
+      .from("levels")
+      .select("id, code")
+      .in("code", targetCodes);
 
-    if (unlockErr || !unlockRow) {
+    if (targetLevelsErr || !targetLevelRows || targetLevelRows.length === 0) {
       throw new Error(
-        `Failed to grant level unlock: ${unlockErr?.message ?? "unknown"}`
+        `Failed to resolve target levels for unlock: ${targetLevelsErr?.message ?? "none found"}`
       );
     }
 
-    const { data: existingProgress } = await this.admin
-      .from("student_progress")
-      .select("id, status")
-      .eq("user_id", order.userId)
-      .eq("level_id", order.levelId)
-      .maybeSingle();
+    const createdUnlocks: LevelUnlockRecord[] = [];
+    for (const lvlRow of targetLevelRows) {
+      const { data: unlockRow, error: unlockErr } = await this.admin
+        .from("level_unlocks")
+        .upsert(
+          {
+            user_id: order.userId,
+            level_id: lvlRow.id,
+            unlock_source: "payment",
+            order_id: order.id,
+            unlocked_at: now,
+            revoked_at: null,
+          },
+          { onConflict: "user_id,level_id" }
+        )
+        .select("*")
+        .single();
 
-    if (!existingProgress || existingProgress.status === "locked") {
-      await this.admin.from("student_progress").upsert(
-        {
-          user_id: order.userId,
-          level_id: order.levelId,
-          status: "unlocked",
-        },
-        { onConflict: "user_id,level_id" }
-      );
+      if (unlockErr || !unlockRow) {
+        throw new Error(
+          `Failed to grant level unlock: ${unlockErr?.message ?? "unknown"}`
+        );
+      }
+
+      const { data: existingProgress } = await this.admin
+        .from("student_progress")
+        .select("id, status")
+        .eq("user_id", order.userId)
+        .eq("level_id", lvlRow.id)
+        .maybeSingle();
+
+      if (!existingProgress || existingProgress.status === "locked") {
+        await this.admin.from("student_progress").upsert(
+          {
+            user_id: order.userId,
+            level_id: lvlRow.id,
+            status: "unlocked",
+          },
+          { onConflict: "user_id,level_id" }
+        );
+      }
+
+      createdUnlocks.push({
+        id: unlockRow.id,
+        userId: unlockRow.user_id,
+        levelId: unlockRow.level_id,
+        levelCode: lvlRow.code,
+        unlockSource: unlockRow.unlock_source,
+        orderId: unlockRow.order_id,
+        unlockedAt: unlockRow.unlocked_at,
+        revokedAt: unlockRow.revoked_at,
+      });
     }
 
     await this.recordAuditEvent({
@@ -1194,6 +1358,7 @@ class SupabasePaymentRepository implements PaymentRepository {
       entityId: order.id,
       afterState: {
         levelCode: order.levelCode,
+        unlockedLevels: targetCodes,
         razorpayOrderId: order.razorpayOrderId,
         razorpayPaymentId: params.razorpayPaymentId,
         totalAmountPaise: order.totalAmountPaise,
@@ -1204,16 +1369,8 @@ class SupabasePaymentRepository implements PaymentRepository {
       alreadyProcessed: false,
       order: { ...order, status: "paid" as const, updatedAt: now },
       payment: mapSupabasePaymentRow(savedPayment),
-      unlock: {
-        id: unlockRow.id,
-        userId: unlockRow.user_id,
-        levelId: unlockRow.level_id,
-        levelCode: order.levelCode,
-        unlockSource: unlockRow.unlock_source,
-        orderId: unlockRow.order_id,
-        unlockedAt: unlockRow.unlocked_at,
-        revokedAt: unlockRow.revoked_at,
-      },
+      unlock: createdUnlocks[0],
+      unlockedLevels: targetCodes,
     };
   }
 
@@ -1353,6 +1510,7 @@ class SupabasePaymentRepository implements PaymentRepository {
           status: res.alreadyProcessed ? "already_captured" : "unlocked",
           orderId: orderRow.id,
           unlockedLevel: res.order.levelCode,
+          unlockedLevels: res.unlockedLevels,
         };
       }
     } else if (params.eventType === "payment.failed") {
@@ -1440,21 +1598,22 @@ class SupabasePaymentRepository implements PaymentRepository {
           .eq("id", paymentRow.order_id)
           .maybeSingle();
 
-        let revokedLevel: LevelRoomId | undefined;
-        if (orderRow?.level_id) {
-          await this.admin
-            .from("level_unlocks")
-            .update({ revoked_at: now })
-            .eq("user_id", paymentRow.user_id)
-            .eq("level_id", orderRow.level_id)
-            .eq("order_id", paymentRow.order_id);
+        let revokedLevel: CheckoutLevelCode | undefined;
+        await this.admin
+          .from("level_unlocks")
+          .update({ revoked_at: now })
+          .eq("user_id", paymentRow.user_id)
+          .eq("order_id", paymentRow.order_id);
 
+        if (orderRow?.level_id) {
           const { data: lvl } = await this.admin
             .from("levels")
             .select("code")
             .eq("id", orderRow.level_id)
             .maybeSingle();
           revokedLevel = lvl?.code;
+        } else {
+          revokedLevel = "ALL";
         }
 
         result = {
@@ -1535,7 +1694,7 @@ export function adminSetSandboxLevelUnlock(params: {
     const granted: LevelUnlockRecord = {
       id: existing?.id ?? `unlock_admin_${crypto.randomBytes(4).toString("hex")}`,
       userId: params.targetUserId,
-      levelId: price.levelId,
+      levelId: price.levelId ?? `level_${params.levelCode.toLowerCase()}`,
       levelCode: params.levelCode,
       unlockSource: "admin_grant",
       orderId: existing?.orderId ?? null,
@@ -1611,13 +1770,18 @@ export function adminProcessSandboxRefund(params: {
   };
   state.refunds.set(refundId, refund);
 
-  const unlockKey = `${order.userId}:${order.levelCode}`;
-  const existingUnlock = state.unlocks.get(unlockKey);
-  if (existingUnlock) {
-    state.unlocks.set(unlockKey, {
-      ...existingUnlock,
-      revokedAt: now,
-    });
+  for (const [unlockKey, existingUnlock] of state.unlocks.entries()) {
+    if (
+      existingUnlock.userId === order.userId &&
+      (existingUnlock.orderId === order.id ||
+        (order.levelCode !== "ALL" &&
+          existingUnlock.levelCode === order.levelCode))
+    ) {
+      state.unlocks.set(unlockKey, {
+        ...existingUnlock,
+        revokedAt: now,
+      });
+    }
   }
 
   return {

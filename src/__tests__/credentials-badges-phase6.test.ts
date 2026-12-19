@@ -60,6 +60,7 @@ describe("Phase 6 Parametric SVG Crests, Issuance, Exports & Public Verification
       expect(svg).toContain("#7A1C24");
       expect(svg).toContain(spec.accentHex);
       expect(svg).toContain(spec.title.toUpperCase());
+      expect(svg).toContain("AI-READY MEDICO 2030");
       expect(svg).toContain("AI LITERACY · NON-CLINICAL");
       expect(svg).not.toContain("<script>");
       expect(svg).toContain("&lt;script&gt;");
@@ -73,7 +74,7 @@ describe("Phase 6 Parametric SVG Crests, Issuance, Exports & Public Verification
     expect(qrUrl.startsWith("data:image/png;base64,")).toBe(true);
 
     const coatSvg = buildWhiteCoatSvgString({
-      recipientName: "Aarav Sharma",
+      recipientName: "Dr. Tapaswi S",
       institutionName: "Demo Medical College",
       credentialId: "AVNX-DWC-COAT-2026-DEMO00",
       issuedDate: "02 Dec 2026",
@@ -82,7 +83,10 @@ describe("Phase 6 Parametric SVG Crests, Issuance, Exports & Public Verification
     });
 
     expect(coatSvg).toContain('viewBox="0 0 640 760"');
-    expect(coatSvg).toContain("AVEERANEX DIGITAL WHITE COAT");
+    expect(coatSvg).toContain("AVEERANEX AI-READY MEDICO 2030");
+    expect(coatSvg).toContain(
+      "Doctors in the Age of AI - AI Awareness and Future Readiness"
+    );
     expect(coatSvg).toContain("#2563EB");
     expect(coatSvg).toContain("#0D9488");
     expect(coatSvg).toContain("#7C3AED");
@@ -323,7 +327,7 @@ describe("Phase 6 Parametric SVG Crests, Issuance, Exports & Public Verification
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", {
-        name: /AVEERANEX Digital White Coat Crest for Dr\. Synthetic Test/i,
+        name: /AVEERANEX AI-Ready Medico 2030 Crest for Dr\. Synthetic Test/i,
       })
     ).toBeInTheDocument();
     unmount();

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -27,6 +28,7 @@ import type { PublicChallengePayload } from "@/data/kb/types";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
 import { useHospital3DStore } from "@/store/useHospital3DStore";
 import { StationChallengePanel } from "@/components/assessment/StationChallengePanel";
+import type { HospitalAdminQaInfo } from "@/components/hospital/HospitalShell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,12 +50,18 @@ const MOOD_BADGE_STYLE: Record<AivaMood, string> = {
 
 interface Hospital2DAccessibleViewProps {
   webglFallbackNotice?: boolean;
+  webglErrorReason?: string | null;
+  onRetry3D?: (mode?: GraphicsPreference) => void;
   publicChallenges?: Record<string, PublicChallengePayload>;
+  adminQa?: HospitalAdminQaInfo;
 }
 
 export function Hospital2DAccessibleView({
   webglFallbackNotice = false,
+  webglErrorReason = null,
+  onRetry3D,
   publicChallenges = {},
+  adminQa,
 }: Hospital2DAccessibleViewProps) {
   const activeRoom = useHospital3DStore((s) => s.activeRoom);
   const activeStationId = useHospital3DStore((s) => s.activeStationId);
@@ -120,12 +128,33 @@ export function Hospital2DAccessibleView({
         {webglFallbackNotice ? (
           <Alert variant="warning">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Switched to 2D Accessible View</AlertTitle>
-            <AlertDescription>
-              WebGL 3D rendering is unavailable on this device or browser
-              context. You have full parity access to every room, AIVA briefing,
-              and all 50 workstations below.
-            </AlertDescription>
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <AlertTitle>Switched to 2D Accessible View</AlertTitle>
+                <AlertDescription>
+                  WebGL 3D rendering is unavailable on this device or browser
+                  context. You have full parity access to every room, AIVA
+                  briefing, and all 50 workstations below.
+                  {webglErrorReason ? (
+                    <span className="mt-1 block text-xs opacity-90">
+                      Details: {webglErrorReason}
+                    </span>
+                  ) : null}
+                </AlertDescription>
+              </div>
+              {onRetry3D ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onRetry3D("high_3d")}
+                  className="shrink-0"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  Retry 3D View
+                </Button>
+              ) : null}
+            </div>
           </Alert>
         ) : null}
 
@@ -164,7 +193,7 @@ export function Hospital2DAccessibleView({
                 variant="outline"
                 className="border-rose-300 bg-rose-50 text-rose-900"
               >
-                2040 Bridge: {l5CleanCount}/10 Clean
+                2030 Bridge: {l5CleanCount}/10 Clean
                 {l5AlertCount > 0 ? ` · ${l5AlertCount} Alert` : ""}
               </Badge>
             ) : null}
@@ -181,7 +210,13 @@ export function Hospital2DAccessibleView({
                   key={opt.id}
                   type="button"
                   aria-pressed={graphicsMode === opt.id}
-                  onClick={() => setGraphicsMode(opt.id)}
+                  onClick={() => {
+                    if (opt.id !== "accessible_2d" && onRetry3D) {
+                      onRetry3D(opt.id);
+                    } else {
+                      setGraphicsMode(opt.id);
+                    }
+                  }}
                   className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                     graphicsMode === opt.id
                       ? "bg-[var(--brand-maroon)] text-white shadow-2xs"
@@ -212,6 +247,32 @@ export function Hospital2DAccessibleView({
                 </>
               )}
             </Button>
+
+            {adminQa?.active ? (
+              <>
+                <Badge
+                  data-testid="hospital-qa-active-badge"
+                  variant="outline"
+                  className="border-emerald-300 bg-emerald-50 text-emerald-900"
+                >
+                  {adminQa.roleLabel ?? "Super Admin"} QA · All 50 Unlocked
+                </Badge>
+                <Button size="sm" variant="outline" asChild>
+                  <Link
+                    href={`/admin?tab=challenges${activeStationId ? `&station=${activeStationId}` : ""}`}
+                  >
+                    Inspect in /admin
+                  </Link>
+                </Button>
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href="/hospital">Exit QA</Link>
+                </Button>
+              </>
+            ) : adminQa?.allowed ? (
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/hospital?adminPreview=1">Super Admin QA</Link>
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -503,6 +564,7 @@ export function Hospital2DAccessibleView({
                       station={focusedStation}
                       accentHex={activeRoomSpec.accentHex}
                       challenge={focusedChallenge}
+                      adminPreview={Boolean(adminQa?.active)}
                     />
                   </CardContent>
                 </Card>

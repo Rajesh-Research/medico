@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, CreditCard, Info, ShieldCheck } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import {
   formatInrFromPaise,
+  FULL_PACKAGE_CATALOG,
   LEVELS_CATALOG,
 } from "@/data/catalog";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
@@ -11,148 +12,114 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Pricing & Itemized 18% GST",
+  title: "Pricing",
   description:
-    "Pay-per-level INR pricing for AVEERANEX Digital White Coat (₹9 to ₹799) with transparent 18% GST calculation and zero recurring subscriptions.",
+    "Pay-per-level or full 5-level package INR pricing for AVEERANEX AI-Ready Medico 2030 with zero subscriptions.",
 };
 
-const INCLUDED_WITH_EVERY_LEVEL = [
-  "10 deterministic scenario stations in 3D Hospital + 2D Accessible View",
-  "Deterministic AIVA co-intern state-machine dialogue and guidance",
-  "Server-side scoring against reviewer-approved rubrics",
-  "Parametric SVG & Retina PNG badge crest + QR verification upon passing",
-] as const;
-
 export default function PricingPage() {
-  const aggregateBasePaise = LEVELS_CATALOG.reduce(
-    (sum, item) => sum + item.price.basePaise,
-    0
-  );
-  const aggregateGstPaise = LEVELS_CATALOG.reduce(
-    (sum, item) => sum + item.price.gstPaise,
-    0
-  );
-  const aggregateTotalPaise = LEVELS_CATALOG.reduce(
-    (sum, item) => sum + item.price.totalPaise,
-    0
-  );
-
   return (
-    <div className="bg-white">
-      <section className="border-b border-slate-200 bg-[var(--brand-grey)]/60 py-14 sm:py-18">
-        <div className="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
+    <div className="bg-[#222629] text-[#FFFFFF]">
+      <section className="border-b border-[#474B4F] bg-[#1E2225] py-14 sm:py-16">
+        <div className="mx-auto max-w-5xl space-y-4 px-4 sm:px-6 lg:px-8">
           <Badge variant="maroonSoft">Pay-Per-Level INR Pricing</Badge>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--brand-slate)] sm:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[#FFFFFF] sm:text-5xl">
             Simple, One-Time Level Unlocks
           </h1>
-          <p className="max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            No subscriptions. No auto-renewals. Unlock each level individually in
-            INR via Razorpay as you advance, with transparent 18% GST itemized
-            before checkout.
+          <p className="max-w-2xl text-base leading-relaxed text-[#D4D7D9] sm:text-lg">
+            No subscriptions or auto-renewals. Unlock each level once in INR via
+            Razorpay as you progress.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
-        {/* Level Cards */}
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-5">
-          {LEVELS_CATALOG.map((level) => (
-            <Card
-              key={level.code}
-              className="flex flex-col overflow-hidden border-slate-200"
-            >
-              <div
-                className="h-2 w-full"
-                style={{ backgroundColor: level.accentHex }}
-              />
-              <CardHeader className="pb-3">
-                <span
-                  className="w-fit rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
-                  style={{ backgroundColor: level.accentHex }}
-                >
-                  {level.code}
-                </span>
-                <CardTitle className="pt-2 text-lg">{level.title}</CardTitle>
-                <p className="text-xs text-slate-500">{level.roomName}</p>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-3xl font-extrabold text-[var(--brand-slate)]">
-                    {level.price.formattedBase}
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    + 18% GST ({level.price.formattedGst})
-                  </p>
-                  <p className="text-sm font-bold text-[var(--brand-maroon)]">
-                    Total: {level.price.formattedTotal}
-                  </p>
-                </div>
-                <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                  <p>10 interactive stations</p>
-                  <p>Pass rule: &ge;80/100 + safety</p>
-                </div>
-                <Button size="sm" asChild className="w-full">
-                  <Link href={`/checkout?level=${level.code}`}>
-                    Unlock {level.code} ({level.price.formattedTotal})
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Itemized GST Table */}
-        <Card className="overflow-hidden border-slate-200">
-          <CardHeader className="border-b border-slate-100 bg-[var(--brand-grey)]/50">
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <CreditCard className="h-5 w-5 text-[var(--brand-maroon)]" />
-              Itemized INR &amp; 18% GST Schedule
-            </CardTitle>
+      <section className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+        <Card className="overflow-hidden border-[#474B4F] bg-[#2A2E32]">
+          <CardHeader className="border-b border-[#34383C] bg-[#262A2E]">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+              <CardTitle className="flex items-center gap-2 text-lg text-[#FFFFFF] sm:text-xl">
+                <CreditCard className="h-5 w-5 text-[#86C232]" />
+                Level Pricing
+              </CardTitle>
+              <span className="text-xs font-semibold text-[#9FA3A6]">
+                One-time unlocks &bull; Incl. 18% GST
+              </span>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold tracking-wider text-slate-500 uppercase">
-                    <th className="px-6 py-3.5">Level</th>
-                    <th className="px-6 py-3.5">Hospital Wing</th>
-                    <th className="px-6 py-3.5 text-right">Base Price (INR)</th>
-                    <th className="px-6 py-3.5 text-right">GST (18%)</th>
-                    <th className="px-6 py-3.5 text-right">Total Payable</th>
+                  <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-xs font-bold tracking-wide text-[#9FA3A6] uppercase">
+                    <th className="px-6 py-3.5">Level &amp; Room</th>
+                    <th className="px-5 py-3.5 text-right">Price</th>
+                    <th className="px-6 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-[#34383C]">
                   {LEVELS_CATALOG.map((level) => (
-                    <tr key={level.code} className="hover:bg-slate-50/70">
-                      <td className="px-6 py-4 font-bold text-[var(--brand-slate)]">
-                        {level.code}: {level.title}
+                    <tr
+                      key={level.code}
+                      className="transition-colors duration-150 hover:bg-[#31363B]/70"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+                            style={{ backgroundColor: level.accentHex }}
+                          >
+                            {level.code}
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#FFFFFF]">
+                              {level.title}
+                            </p>
+                            <p className="text-xs text-[#D4D7D9]">
+                              {level.roomName}, 10 stations
+                            </p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-6 py-4 text-slate-600">
-                        {level.roomName}
-                      </td>
-                      <td className="px-6 py-4 text-right font-medium">
-                        {level.price.formattedBase}
-                      </td>
-                      <td className="px-6 py-4 text-right text-slate-600">
-                        {level.price.formattedGst}
-                      </td>
-                      <td className="px-6 py-4 text-right font-bold text-[var(--brand-slate)]">
+                      <td className="px-5 py-4 text-right text-base font-bold text-[#FFFFFF]">
                         {level.price.formattedTotal}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Button size="sm" asChild>
+                          <Link href={`/checkout?level=${level.code}`}>
+                            Unlock {level.code}
+                          </Link>
+                        </Button>
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-[var(--brand-grey)] font-bold text-[var(--brand-slate)]">
-                    <td className="px-6 py-4" colSpan={2}>
-                      All 5 Levels (Individual Pay-As-You-Advance Sum)
+                  <tr className="bg-[#1B1E21] font-bold text-[#FFFFFF]">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#61892F] text-[10px] font-bold text-white">
+                          ALL
+                        </span>
+                        <div>
+                          <p className="font-bold text-[#FFFFFF]">
+                            {FULL_PACKAGE_CATALOG.title}
+                          </p>
+                          <p className="text-xs font-normal text-[#D4D7D9]">
+                            {FULL_PACKAGE_CATALOG.roomName} &middot; One-time
+                            payment
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-right text-base font-bold text-[#86C232]">
+                      {formatInrFromPaise(
+                        FULL_PACKAGE_CATALOG.price.totalPaise
+                      )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {formatInrFromPaise(aggregateBasePaise)}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      {formatInrFromPaise(aggregateGstPaise)}
-                    </td>
-                    <td className="px-6 py-4 text-right text-[var(--brand-maroon)]">
-                      {formatInrFromPaise(aggregateTotalPaise)}
+                      <Button size="sm" asChild>
+                        <Link href="/checkout?level=ALL">
+                          Unlock Entire Package
+                        </Link>
+                      </Button>
                     </td>
                   </tr>
                 </tbody>
@@ -160,69 +127,6 @@ export default function PricingPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Included & Policy Notes */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <ShieldCheck className="h-5 w-5 text-teal-600" />
-                Included in Every Unlocked Level
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3 text-sm text-slate-600">
-                {INCLUDED_WITH_EVERY_LEVEL.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Info className="h-5 w-5 text-[var(--brand-maroon)]" />
-                Billing, Bundle &amp; Refund Clarity
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-relaxed text-slate-600">
-              <p>
-                Payments are processed securely in INR via Razorpay with
-                server-side order creation and HMAC-SHA256 verification. We do
-                not offer recurring subscriptions, and multi-level bundles stay
-                disabled unless explicitly enabled by an administrator.
-              </p>
-              <p>
-                Need help with duplicate charges or GST invoices? Review your{" "}
-                <Link
-                  href="/payments"
-                  className="font-semibold text-[var(--brand-maroon)] underline"
-                >
-                  Payment History &amp; GST Receipts
-                </Link>
-                , read our{" "}
-                <Link
-                  href="/refund-policy"
-                  className="font-semibold text-[var(--brand-maroon)] underline"
-                >
-                  Refund Policy
-                </Link>
-                , or{" "}
-                <Link
-                  href="/contact"
-                  className="font-semibold text-[var(--brand-maroon)] underline"
-                >
-                  contact support
-                </Link>
-                .
-              </p>
-            </CardContent>
-          </Card>
-        </div>
 
         <NonClinicalNotice />
       </section>

@@ -8,7 +8,7 @@ import {
   getPaymentRepository,
   resolveCurrentPaymentActor,
 } from "@/lib/payments/store";
-import { BrandMark } from "@/components/layout/BrandMark";
+import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { PrintReceiptButton } from "@/components/payments/PrintReceiptButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "GST Tax Receipt",
   description:
-    "Itemized Indian GST tax receipt for AVEERANEX Digital White Coat level unlock.",
+    "Itemized Indian GST tax receipt for AVEERANEX AI-Ready Medico 2030 level unlock.",
 };
 
 export default async function GstReceiptPage({
@@ -53,7 +53,7 @@ export default async function GstReceiptPage({
   });
 
   return (
-    <section className="bg-[var(--brand-grey)]/55 py-10 sm:py-12 print:bg-white print:py-0">
+    <section className="bg-[#222629] py-10 sm:py-12 print:bg-white print:py-0">
       <div className="mx-auto max-w-3xl space-y-5 px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
           <Button variant="outline" size="sm" asChild>
@@ -70,13 +70,13 @@ export default async function GstReceiptPage({
           </div>
         </div>
 
-        <Card className="overflow-hidden border-2 border-slate-200 bg-white shadow-sm print:border print:shadow-none">
+        <Card className="keep-light overflow-hidden border-2 border-slate-200 bg-white text-slate-900 shadow-sm print:border print:shadow-none">
           <div className="h-2.5 w-full bg-[var(--brand-maroon)]" />
           <CardContent className="space-y-6 p-6 sm:p-8">
             {/* Supplier Header */}
             <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-start">
-              <div className="flex items-start gap-3">
-                <BrandMark className="h-10 w-10 shrink-0" />
+              <div className="flex flex-col items-start gap-3">
+                <AveeranexLogo className="h-9 w-auto" />
                 <div>
                   <p className="text-xs font-extrabold tracking-widest text-[var(--brand-maroon)] uppercase">
                     Tax Receipt · Digital Education Unlock
@@ -174,7 +174,9 @@ export default async function GstReceiptPage({
                   Unlock Status:{" "}
                   <strong>
                     {unlock && !unlock.revokedAt
-                      ? `Active (${order.levelCode})`
+                      ? order.levelCode === "ALL"
+                        ? "Active (All 5 Levels)"
+                        : `Active (${order.levelCode})`
                       : unlock?.revokedAt
                         ? "Revoked / Refunded"
                         : "Locked"}
@@ -196,7 +198,9 @@ export default async function GstReceiptPage({
                   <tr>
                     <td className="px-4 py-3.5">
                       <p className="font-bold text-[var(--brand-slate)]">
-                        {order.levelCode}: {order.levelTitle} — {order.roomName}
+                        {order.levelCode === "ALL"
+                          ? `${order.levelTitle} — ${order.roomName}`
+                          : `${order.levelCode}: ${order.levelTitle} — ${order.roomName}`}
                       </p>
                       <p className="text-xs text-slate-500">
                         SKU: {order.sku} · SAC: {supplier.sacCode} · One-Time

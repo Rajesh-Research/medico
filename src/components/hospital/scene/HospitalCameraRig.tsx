@@ -77,7 +77,8 @@ export function HospitalCameraRig() {
     <CameraControls
       ref={controlsRef}
       makeDefault
-      smoothTime={0.55}
+      smoothTime={0.3}
+      draggingSmoothTime={0.16}
       minDistance={2.2}
       maxDistance={26}
       minPolarAngle={0.25}

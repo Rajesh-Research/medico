@@ -11,7 +11,7 @@ const ROLE_OPTIONS: Array<{ slug: RoleSlug; label: string }> = [
   { slug: "medical_reviewer", label: "Medical Reviewer" },
   { slug: "finance_admin", label: "Finance Admin" },
   { slug: "support_admin", label: "Support Admin" },
-  { slug: "student", label: "Student (403 Test)" },
+  { slug: "student", label: "Learner (403 Test)" },
 ];
 
 export function SandboxRoleSwitcher({

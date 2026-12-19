@@ -1,6 +1,10 @@
 import type { LevelRoomId } from "@/data/hospital-layout";
 import type { BadgeCode } from "@/lib/badges/specs";
-import type { OrderStatus, PaymentStatus } from "@/lib/payments/types";
+import type {
+  CheckoutLevelCode,
+  OrderStatus,
+  PaymentStatus,
+} from "@/lib/payments/types";
 import type {
   ChallengeStatus,
   InteractionType,
@@ -100,7 +104,7 @@ export interface AdminTransactionRow {
   userId: string;
   buyerName: string;
   buyerEmail: string;
-  levelCode: LevelRoomId;
+  levelCode: CheckoutLevelCode;
   receiptNumber: string;
   razorpayOrderId: string;
   razorpayPaymentId: string | null;

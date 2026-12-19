@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COMPANY_INFO, NON_CLINICAL_DISCLAIMER } from "@/data/catalog";
-import { BrandMark } from "@/components/layout/BrandMark";
+import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 
 const PROGRAM_LINKS = [
   { href: "/", label: "Home" },
@@ -8,18 +8,17 @@ const PROGRAM_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
   { href: "/hospital", label: "3D Digital Hospital" },
   { href: "/levels", label: "Explore Five Levels" },
-  { href: "/pricing", label: "Pricing & GST" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/payments", label: "Payment History" },
   { href: "/faq", label: "FAQ" },
 ] as const;
 
 const ACCOUNT_AND_LEGAL_LINKS = [
-  { href: "/dashboard", label: "Student Dashboard" },
-  { href: "/passport", label: "Digital Skills Passport" },
+  { href: "/dashboard", label: "Dashboard & Passport" },
   { href: "/admin", label: "Admin Console" },
-  { href: "/register", label: "Student Registration" },
-  { href: "/login", label: "Student Sign In" },
-  { href: "/account", label: "Student Profile" },
+  { href: "/register", label: "Create Account" },
+  { href: "/login", label: "Sign In" },
+  { href: "/account", label: "Account Profile" },
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
   { href: "/refund-policy", label: "Refund Policy" },
@@ -28,33 +27,34 @@ const ACCOUNT_AND_LEGAL_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-slate-800 bg-[var(--brand-slate)] text-slate-200">
+    <footer className="border-t border-[#474B4F]/70 bg-[#181B1E] text-[#FFFFFF]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-5">
-            <div className="flex items-center gap-3">
-              <BrandMark className="h-10 w-10" />
-              <div>
-                <p className="text-xs font-bold tracking-[0.18em] text-rose-200 uppercase">
-                  {COMPANY_INFO.legalName}
-                </p>
-                <p className="text-lg font-extrabold text-white">
-                  {COMPANY_INFO.productName}
-                </p>
-              </div>
+            <AveeranexLogo variant="dark" className="h-10 w-auto" />
+            <div>
+              <p className="text-sm font-bold text-[#FFFFFF]">
+                {COMPANY_INFO.productName}
+              </p>
+              <p className="text-xs font-medium text-[#86C232]">
+                {COMPANY_INFO.taglines.caption}
+              </p>
+              <p className="mt-0.5 text-xs text-[#9FA3A6]">
+                {COMPANY_INFO.legalName}
+              </p>
             </div>
-            <p className="text-sm font-medium text-rose-100">
+            <p className="text-sm font-semibold text-[#86C232]">
               {COMPANY_INFO.taglines.supporting}
             </p>
-            <p className="text-sm leading-relaxed text-slate-300">
+            <p className="text-sm leading-relaxed text-[#D4D7D9]">
               {COMPANY_INFO.taglines.futureReadiness}
             </p>
           </div>
 
           {/* Program Sitemap */}
           <div className="md:col-span-3">
-            <h2 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            <h2 className="text-xs font-bold tracking-wider text-[#86C232] uppercase">
               Program
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
@@ -62,7 +62,7 @@ export function SiteFooter() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-slate-300 transition-colors hover:text-white"
+                    className="text-[#D4D7D9] transition-colors hover:text-[#FFFFFF]"
                   >
                     {item.label}
                   </Link>
@@ -73,7 +73,7 @@ export function SiteFooter() {
 
           {/* Account & Legal Sitemap */}
           <div className="md:col-span-4">
-            <h2 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            <h2 className="text-xs font-bold tracking-wider text-[#86C232] uppercase">
               Account, Legal &amp; Support
             </h2>
             <ul className="mt-4 grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
@@ -86,7 +86,7 @@ export function SiteFooter() {
                         ? false
                         : undefined
                     }
-                    className="text-slate-300 transition-colors hover:text-white"
+                    className="text-[#D4D7D9] transition-colors hover:text-[#FFFFFF]"
                   >
                     {item.label}
                   </Link>
@@ -97,21 +97,20 @@ export function SiteFooter() {
         </div>
 
         {/* Non-clinical Disclaimer Banner */}
-        <div className="mt-10 rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-xs leading-relaxed text-slate-300">
-          <p className="font-semibold text-white">
-            Non-Clinical Educational Scope &amp; Synthetic Data Policy
+        <div className="mt-10 rounded-xl border border-[#474B4F]/80 bg-[#222629] p-4 text-xs leading-relaxed text-[#D4D7D9]">
+          <p className="font-semibold text-[#FFFFFF]">
+            Educational Scope &amp; Synthetic Data Policy
           </p>
-          <p className="mt-1">{NON_CLINICAL_DISCLAIMER}</p>
+          <p className="mt-1 text-[#D4D7D9]">{NON_CLINICAL_DISCLAIMER}</p>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-[#34383C] pt-6 text-xs text-[#9FA3A6] sm:flex-row sm:items-center">
           <p>
             &copy; {new Date().getFullYear()} {COMPANY_INFO.legalName}. All rights
             reserved.
           </p>
           <p>
-            Deterministic Knowledge-Base Architecture &middot; Zero Runtime LLMs
-            &middot; Individual Progression Only
+            Rule-based simulation platform with private, individual progress.
           </p>
         </div>
       </div>

@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Student Sign In",
-  description: "Sign in to your AVEERANEX Digital White Coat student account.",
+  title: "Sign In",
+  description: "Sign in to your AVEERANEX AI-Ready Medico 2030 account.",
 };
 
 interface LoginPageProps {
@@ -24,9 +24,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const supabaseConfigured = isSupabaseConfigured();
 
   let noticeMessage: string | undefined;
+  let noticeVariant: "maroon" | "success" = "maroon";
   if (params.notice === "supabase_unconfigured") {
     noticeMessage =
       "Protected account pages require a connected Supabase project in .env.local.";
+  } else if (params.notice === "password_updated") {
+    noticeMessage =
+      "Your password has been updated. Sign in with your new password below.";
+    noticeVariant = "success";
   } else if (params.error === "auth_callback_failed") {
     noticeMessage =
       "Email verification could not be completed. Please try signing in or requesting a fresh link.";
@@ -35,23 +40,22 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <section className="hospital-grid-bg bg-[var(--brand-grey)]/55 py-12 sm:py-16">
+    <section className="hospital-grid-bg bg-[#222629] py-12 text-[#FFFFFF] sm:py-16">
       <div className="mx-auto max-w-md space-y-6 px-4 sm:px-6">
         <div className="space-y-2 text-center">
-          <Badge variant="maroonSoft">Student Access</Badge>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--brand-slate)]">
+          <Badge variant="maroonSoft">Account Access</Badge>
+          <h1 className="text-3xl font-bold tracking-tight text-[#FFFFFF]">
             Welcome Back
           </h1>
-          <p className="text-sm text-slate-600">
-            Sign in to view your Digital Skills Passport preferences and
-            learning profile.
+          <p className="text-sm text-[#D4D7D9]">
+            Sign in to view your Dashboard, Badges, and Digital Skills Passport.
           </p>
         </div>
 
-        <Card className="border-slate-200 shadow-md">
-          <CardHeader className="border-b border-slate-100 pb-4">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Lock className="h-4 w-4 text-[var(--brand-maroon)]" />
+        <Card className="border-[#474B4F] bg-[#2A2E32]">
+          <CardHeader className="border-b border-[#34383C] pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg text-[#FFFFFF]">
+              <Lock className="h-4 w-4 text-[#86C232]" />
               Sign In with Email
             </CardTitle>
           </CardHeader>
@@ -60,6 +64,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               supabaseConfigured={supabaseConfigured}
               nextPath={params.next ?? "/account"}
               noticeMessage={noticeMessage}
+              noticeVariant={noticeVariant}
             />
           </CardContent>
         </Card>

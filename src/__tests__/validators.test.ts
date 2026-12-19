@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   contactSchema,
+  forgotPasswordSchema,
   loginSchema,
   profileUpdateSchema,
   registerSchema,
+  resetPasswordSchema,
+  STUDY_YEAR_OPTIONS,
 } from "@/lib/validators/auth";
 
 describe("Auth & Support Form Zod Validators", () => {
@@ -11,8 +14,14 @@ describe("Auth & Support Form Zod Validators", () => {
     const result = registerSchema.safeParse({
       fullName: "Ananya Sharma",
       email: "ananya@example.edu",
+      phone: "+91 98765 43210",
       institutionName: "St. John's Medical College",
       studyYear: "MBBS Year 2",
+      address: "12 Residency Road, Ashok Nagar",
+      city: "Bengaluru",
+      state: "Karnataka",
+      country: "India",
+      pinCode: "560025",
       password: "Password123",
       confirmPassword: "Password123",
       acceptPolicies: true,
@@ -20,12 +29,28 @@ describe("Auth & Support Form Zod Validators", () => {
     expect(result.success).toBe(true);
   });
 
+  it("includes full 5-year MBBS course and Postgraduate (PG) study options", () => {
+    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 1");
+    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 2");
+    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 3");
+    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 4");
+    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 5");
+    expect(STUDY_YEAR_OPTIONS).toContain("MD / MS Resident (Year 1)");
+    expect(STUDY_YEAR_OPTIONS).toContain("DM / MCh Super-Specialty Fellow");
+  });
+
   it("rejects mismatched registration passwords and missing policy acceptance", () => {
     const result = registerSchema.safeParse({
       fullName: "Ananya Sharma",
       email: "ananya@example.edu",
+      phone: "+91 98765 43210",
       institutionName: "GMC",
       studyYear: "MBBS Year 1",
+      address: "45 Medical Enclave",
+      city: "Chennai",
+      state: "Tamil Nadu",
+      country: "India",
+      pinCode: "600003",
       password: "Password123",
       confirmPassword: "Different123",
       acceptPolicies: false,
@@ -36,6 +61,32 @@ describe("Auth & Support Form Zod Validators", () => {
       const errors = result.error.flatten().fieldErrors;
       expect(errors.confirmPassword).toBeDefined();
       expect(errors.acceptPolicies).toBeDefined();
+    }
+  });
+
+  it("rejects missing address, invalid contact number, and invalid pin code on registration", () => {
+    const result = registerSchema.safeParse({
+      fullName: "Ananya Sharma",
+      email: "ananya@example.edu",
+      phone: "abc",
+      institutionName: "GMC",
+      studyYear: "MD / MS Resident (Year 1)",
+      address: "123",
+      city: "Pune",
+      state: "Maharashtra",
+      country: "India",
+      pinCode: "@@",
+      password: "Password123",
+      confirmPassword: "Password123",
+      acceptPolicies: true,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const errors = result.error.flatten().fieldErrors;
+      expect(errors.phone).toBeDefined();
+      expect(errors.address).toBeDefined();
+      expect(errors.pinCode).toBeDefined();
     }
   });
 
@@ -91,5 +142,33 @@ describe("Auth & Support Form Zod Validators", () => {
       syntheticConfirmation: true,
     });
     expect(valid.success).toBe(true);
+  });
+
+  it("validates forgotPasswordSchema and resetPasswordSchema", () => {
+    expect(
+      forgotPasswordSchema.safeParse({ email: "medico@example.edu" }).success
+    ).toBe(true);
+    expect(
+      forgotPasswordSchema.safeParse({ email: "invalid-email" }).success
+    ).toBe(false);
+
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "Password123",
+        confirmPassword: "Password123",
+      }).success
+    ).toBe(true);
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "short",
+        confirmPassword: "short",
+      }).success
+    ).toBe(false);
+    expect(
+      resetPasswordSchema.safeParse({
+        password: "Password123",
+        confirmPassword: "Mismatch123",
+      }).success
+    ).toBe(false);
   });
 });

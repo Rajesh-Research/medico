@@ -18,7 +18,12 @@ export function FloorConduits({
   accentHex,
 }: FloorConduitsProps) {
   const completedStations = useHospital3DStore((s) => s.completedStations);
+  const completedSetRef = React.useRef<Set<string>>(new Set(completedStations));
   const pulseMatRefs = React.useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+
+  React.useEffect(() => {
+    completedSetRef.current = new Set(completedStations);
+  }, [completedStations]);
 
   const segments = React.useMemo(() => {
     const points: [number, number, number][] = [
@@ -37,7 +42,7 @@ export function FloorConduits({
       mid.y = 0.04;
 
       const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-      const geometry = new THREE.TubeGeometry(curve, 18, 0.045, 8, false);
+      const geometry = new THREE.TubeGeometry(curve, 28, 0.045, 12, false);
       return {
         stationId: station.id,
         geometry,
@@ -55,12 +60,12 @@ export function FloorConduits({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const completed = useHospital3DStore.getState().completedStations;
+    const completedSet = completedSetRef.current;
 
     segments.forEach((seg, idx) => {
       const mat = pulseMatRefs.current[idx];
       if (!mat) return;
-      const isLit = completed.includes(seg.stationId);
+      const isLit = completedSet.has(seg.stationId);
       mat.emissiveIntensity = isLit
         ? 1.55 + Math.sin(t * 3 + idx) * 0.25
         : 0.45 + Math.sin(t * 2 + idx * 0.5) * 0.1;

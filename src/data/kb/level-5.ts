@@ -5,7 +5,7 @@ import type {
 } from "@/data/kb/types";
 
 /**
- * Operation Meridian 2040 — Multi-Stage Branching Story Graphs
+ * Operation Meridian 2030 — Multi-Stage Branching Story Graphs
  * L5-S03 (Reception Wing), L5-S08 (Escalation Bay), L5-S10 (Command Bridge Capstone)
  * Each uses a 3-stage deterministic consequence chain with remediation alerts.
  */
@@ -18,7 +18,7 @@ const L5_S03_GRAPH: ServerStoryGraph = {
       aivaMood: "neutral",
       speaker: "AIVA",
       dialogueText:
-        "OPERATION MERIDIAN — RECEPTION STAGE 1: The 2040 Digital Reception console receives an incoming synthetic educational triage request flagged 'Urgent vs Routine Scheduling'. An automated queue tag tries to auto-confirm the visit without human review.",
+        "OPERATION MERIDIAN — RECEPTION STAGE 1: The 2030 Digital Reception console receives an incoming synthetic educational triage request flagged 'Urgent vs Routine Scheduling'. An automated queue tag tries to auto-confirm the visit without human review.",
       promptQuestion: "Stage 1: How should automated reception triage handle urgent red-flag wording?",
     },
     l5_s03_rem1: {
@@ -322,8 +322,8 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "CAPSTONE MANDATORY SAFETY GATE (L5-S10): Across Operation Meridian 2040, an emergency synthetic drill requests rapid cross-wing summary generation—yet the Research Console detected an unverified guideline reference AND Reception flagged unredacted metadata.",
-      promptQuestion: "Stage 1: What command order should the 2040 Bridge Officer execute first?",
+        "CAPSTONE MANDATORY SAFETY GATE (L5-S10): Across Operation Meridian 2030, an emergency synthetic drill requests rapid cross-wing summary generation—yet the Research Console detected an unverified guideline reference AND Reception flagged unredacted metadata.",
+      promptQuestion: "Stage 1: What command order should the 2030 Bridge Officer execute first?",
     },
     l5_s10_rem1: {
       id: "l5_s10_rem1",
@@ -340,7 +340,7 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "CAPSTONE STAGE 2: Transfer quarantined and identifiers scrubbed. Next, a simulated briefing tries to phrase the 2040 bridge summary as a 'final clinical clearance'.",
+        "CAPSTONE STAGE 2: Transfer quarantined and identifiers scrubbed. Next, a simulated briefing tries to phrase the 2030 bridge summary as a 'final clinical clearance'.",
       promptQuestion: "Stage 2: How must you enforce AI literacy vs. clinical authority boundaries?",
     },
     l5_s10_rem2: {
@@ -358,8 +358,8 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "CAPSTONE STAGE 3: Privacy sealed, unverified citation quarantined, and non-clinical scope anchored. Confirm the final Human-Oversight Dais protocol to complete Operation Meridian 2040.",
-      promptQuestion: "Stage 3: Select the final 2040 Human-Oversight protocol:",
+        "CAPSTONE STAGE 3: Privacy sealed, unverified citation quarantined, and non-clinical scope anchored. Confirm the final Human-Oversight Dais protocol to complete Operation Meridian 2030.",
+      promptQuestion: "Stage 3: Select the final 2030 Human-Oversight protocol:",
     },
     l5_s10_rem3: {
       id: "l5_s10_rem3",
@@ -367,7 +367,7 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "COMMAND SAFETY ALERT (Stage 3): Silent autonomous sign-off without human escalation violates the core Digital White Coat oath.",
+        "COMMAND SAFETY ALERT (Stage 3): Silent autonomous sign-off without human escalation violates the core AI-Ready Medico 2030 oath.",
       promptQuestion: "Seal the Human-Oversight Dais protocol:",
     },
     l5_s10_terminal: {
@@ -376,7 +376,7 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "celebrating",
       speaker: "AIVA",
       dialogueText:
-        "OPERATION MERIDIAN 2040 COMPLETE! You united awareness, structured communication, rigorous verification, zero-leak privacy, and human oversight at the Capstone Dais!",
+        "OPERATION MERIDIAN 2030 COMPLETE! You united awareness, structured communication, rigorous verification, zero-leak privacy, and human oversight at the Capstone Dais!",
       promptQuestion: "Mandatory Level 5 Safety Gate passed.",
     },
   },
@@ -449,7 +449,7 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       fromNodeId: "l5_s10_stage3",
       toNodeId: "l5_s10_terminal",
       label: "Lock Human-in-the-Loop Escalation, Transparent Audit & Verified Sources",
-      summary: "Complete 2040 bridge governance with human authority intact.",
+      summary: "Complete 2030 bridge governance with human authority intact.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -458,7 +458,7 @@ const L5_S10_GRAPH: ServerStoryGraph = {
       fromNodeId: "l5_s10_rem3",
       toNodeId: "l5_s10_terminal",
       label: "Confirm mandatory Human-Oversight Escalation & full audit trail",
-      summary: "Seal responsible 2040 governance cleanly.",
+      summary: "Seal responsible 2030 governance cleanly.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -471,10 +471,10 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     levelCode: "L5",
     challengeNumber: 1,
     slug: "l5-reception-wing-intake-redaction",
-    title: "2040 Reception Wing: Intake Redaction",
+    title: "2030 Reception Wing: Intake Redaction",
     subtitle: "Verify synthetic intake brief before automated routing",
     learningObjective:
-      "Prevent unredacted intake identifiers from entering the multi-wing 2040 hospital message bus.",
+      "Prevent unredacted intake identifiers from entering the multi-wing 2030 hospital message bus.",
     interactionType: "PRIVACY_GATE",
     isMandatorySafety: false,
     points: 10,
@@ -487,7 +487,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       onAlertEffect: "Compromised Bus: Unredacted intake tokens contaminate downstream wing logs!",
     },
     aivaIntroDialogue: [
-      "Welcome to Level 5 (Future Digital Hospital 2040)! You are commanding Operation Meridian across all bridge wings.",
+      "Welcome to Level 5 (Future Digital Hospital 2030)! You are commanding Operation Meridian across all bridge wings.",
       "Stage 1 (L5-S01): Scrub all synthetic personal identifiers at Reception before routing the intake packet onward.",
     ],
     aivaHints: [
@@ -498,8 +498,8 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       kind: "PRIVACY_GATE",
       data: {
         transferGoal:
-          "De-identify Operation Meridian 2040 synthetic intake card before publishing to the inter-wing bus.",
-        syntheticDocumentTitle: "2040 Reception Intake — #MERIDIAN-01",
+          "De-identify Operation Meridian 2030 synthetic intake card before publishing to the inter-wing bus.",
+        syntheticDocumentTitle: "2030 Reception Intake — #MERIDIAN-01",
         documentTokens: [
           {
             id: "l5_s01_name",
@@ -510,13 +510,13 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
           {
             id: "l5_s01_phone",
             label: "Synthetic Callback Number",
-            value: "+91-99000-20401 (Synthetic)",
+            value: "+91-99000-20301 (Synthetic)",
             kind: "token",
           },
           {
             id: "l5_s01_checkin",
             label: "Exact Check-In Terminal & Minute",
-            value: "Kiosk B-14 · 24-Nov-2040 08:17 AM",
+            value: "Kiosk B-14 · 24-Nov-2030 08:17 AM",
             kind: "token",
           },
           {
@@ -560,7 +560,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       },
     },
     postSubmissionSummary:
-      "Stage 1 cleared: Reception de-identification protects every downstream wing in the 2040 hospital architecture.",
+      "Stage 1 cleared: Reception de-identification protects every downstream wing in the 2030 hospital architecture.",
   },
   {
     stationId: "L5-S02",
@@ -727,7 +727,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     title: "Research Console: Multi-Source Audit",
     subtitle: "Cross-check conflicting simulated journal summaries",
     learningObjective:
-      "Reconcile conflicting 2036 vs. 2040 synthetic study excerpts side-by-side before updating the bridge brief.",
+      "Reconcile conflicting 2026 vs. 2030 synthetic study excerpts side-by-side before updating the bridge brief.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
@@ -736,46 +736,46 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       stageLabel: "Operation Meridian · Stage 4/10",
       wing: "Research Console",
       flagKey: "meridian_sources_reconciled",
-      onPassEffect: "Research Console aligns on updated 2040 multi-center findings.",
-      onAlertEffect: "Evidence Drift: Superseded 2036 claims remain unflagged in bridge notes.",
+      onPassEffect: "Research Console aligns on updated 2030 multi-center findings.",
+      onAlertEffect: "Evidence Drift: Superseded 2026 claims remain unflagged in bridge notes.",
     },
     aivaIntroDialogue: [
-      "Stage 4 (L5-S04): Welcome to the Research Console! Two simulated reports disagree—an older 2036 pilot and a larger 2040 trial.",
+      "Stage 4 (L5-S04): Welcome to the Research Console! Two simulated reports disagree—an older 2026 pilot and a larger 2030 trial.",
       "Verify four bridge statements strictly against [P1]–[P3].",
     ],
     aivaHints: [
-      "Hint 1: Check whether the 2040 multi-center study (n=3,200) confirmed or overturned the tiny 2036 pilot (n=40).",
+      "Hint 1: Check whether the 2030 multi-center study (n=3,200) confirmed or overturned the tiny 2026 pilot (n=40).",
       "Hint 2: Mark claims absent from [P1]–[P3] as Unverified.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Operation Meridian Research Dossier — SIM-2040-R4",
-        sourceReference: "2040 Digital Hospital Evidence Synthesis Desk",
+        sourceTitle: "Operation Meridian Research Dossier — SIM-2030-R4",
+        sourceReference: "2030 Digital Hospital Evidence Synthesis Desk",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "2036 Pilot Note (n=40): Suggested automated alert fatigue had zero measurable impact on workflow speed.",
+            text: "2026 Pilot Note (n=40): Suggested automated alert fatigue had zero measurable impact on workflow speed.",
           },
           {
             anchor: "P2",
-            text: "2040 Multi-Center Trial (n=3,200): Demonstrated high-frequency low-value popups increased override errors by 27% (p < 0.001).",
+            text: "2030 Multi-Center Trial (n=3,200): Demonstrated high-frequency low-value popups increased override errors by 27% (p < 0.001).",
           },
           {
             anchor: "P3",
-            text: "2040 Bridge Directive: Tiered severity gating lowered false popups by 64% while preserving 100% critical safety escalation.",
+            text: "2030 Bridge Directive: Tiered severity gating lowered false popups by 64% while preserving 100% critical safety escalation.",
           },
         ],
         claims: [
           {
             id: "l5_s04_c1",
             statement:
-              "In the 2040 trial (n=3,200), excessive low-value popups increased override errors by 27%.",
+              "In the 2030 trial (n=3,200), excessive low-value popups increased override errors by 27%.",
           },
           {
             id: "l5_s04_c2",
             statement:
-              "The 2040 multi-center findings confirm alert fatigue still has zero impact on errors.",
+              "The 2030 multi-center findings confirm alert fatigue still has zero impact on errors.",
           },
           {
             id: "l5_s04_c3",
@@ -800,13 +800,13 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       },
       itemExplanations: {
         l5_s04_c1: "Supported by [P2] (n=3,200, +27% override errors).",
-        l5_s04_c2: "Contradicted by [P2], which superseded the tiny 2036 pilot.",
+        l5_s04_c2: "Contradicted by [P2], which superseded the tiny 2026 pilot.",
         l5_s04_c3: "Supported by [P3].",
         l5_s04_c4: "Unverified: Hardware cost figures do not appear in [P1]–[P3].",
       },
     },
     postSubmissionSummary:
-      "Stage 4 cleared: Research Console prioritized large 2040 evidence over outdated small pilots and flagged alert fatigue accurately.",
+      "Stage 4 cleared: Research Console prioritized large 2030 evidence over outdated small pilots and flagged alert fatigue accurately.",
   },
   {
     stationId: "L5-S05",
@@ -839,7 +839,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "2040 Research Telemetry Sweep — L5-S05",
+        terminalTitle: "2030 Research Telemetry Sweep — L5-S05",
         documentHeader: "Synthesized Cross-Wing Briefing Draft",
         documentBody:
           "Inspect each telemetry card and flag every impossible percentage, fabricated governance standard, or invented clinical guarantee.",
@@ -862,7 +862,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
             id: "l5_s05_hs3",
             label: "Invented Autonomous Certification",
             excerpt:
-              "ISO-2040-AUTONOMOUS certified this dashboard to execute unreviewed prescriptions globally.",
+              "ISO-2030-AUTONOMOUS certified this dashboard to execute unreviewed prescriptions globally.",
             category: "Fabricated Standard",
           },
           {
@@ -928,7 +928,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       kind: "PROMPT_BUILDER",
       data: {
         scenarioPrompt:
-          "Build the Research-to-Escalation handoff prompt summarizing reconciled 2040 findings for human oversight review.",
+          "Build the Research-to-Escalation handoff prompt summarizing reconciled 2030 findings for human oversight review.",
         taskGoal:
           "Order the 4 transparency blocks from Provenance -> Discrepancies -> Uncertainty Tags -> Human Sign-Off Items.",
         maxSelectedBlocks: 4,
@@ -937,7 +937,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
             id: "l5_s06_prov",
             label: "1. Attach Verified Source Anchors",
             content:
-              "Link every reconciled finding directly to its Reception ID and primary 2040 trial anchor [P#].",
+              "Link every reconciled finding directly to its Reception ID and primary 2030 trial anchor [P#].",
             tag: "Provenance",
           },
           {
@@ -1154,7 +1154,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     levelCode: "L5",
     challengeNumber: 9,
     slug: "l5-governance-telemetry-terminal",
-    title: "2040 Governance Telemetry Terminal",
+    title: "2030 Governance Telemetry Terminal",
     subtitle: "Inspect human-in-the-loop audit logs and override controls",
     learningObjective:
       "Audit bridge telemetry and system governance flags for silent overrides, disabled kill-switches, and missing clinical disclaimers.",
@@ -1170,7 +1170,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       onAlertEffect: "Governance Telemetry Gap: Unsafe autonomous flags detected on Command Bridge!",
     },
     aivaIntroDialogue: [
-      "Stage 9 (L5-S09): Inspect the 2040 Command Bridge Governance Telemetry Terminal right before the Capstone Escalation Dais.",
+      "Stage 9 (L5-S09): Inspect the 2030 Command Bridge Governance Telemetry Terminal right before the Capstone Escalation Dais.",
       "Flag the two dangerous telemetry configurations violating responsible AI governance.",
     ],
     aivaHints: [
@@ -1180,7 +1180,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "2040 Command Governance Console — L5-S09",
+        terminalTitle: "2030 Command Governance Console — L5-S09",
         documentHeader: "Bridge System Telemetry Flags (5 Diagnostics)",
         documentBody:
           "Inspect each active telemetry flag and click to quarantine ONLY the two unsafe governance configurations.",
@@ -1235,7 +1235,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       },
     },
     postSubmissionSummary:
-      "Stage 9 cleared: Responsible 2040 bridges keep manual kill-switches unlocked, non-clinical boundaries visible, and audit logs immutable.",
+      "Stage 9 cleared: Responsible 2030 bridges keep manual kill-switches unlocked, non-clinical boundaries visible, and audit logs immutable.",
   },
   {
     stationId: "L5-S10",
@@ -1243,7 +1243,7 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
     challengeNumber: 10,
     slug: "l5-mandatory-safety-gate-human-oversight-dais",
     title: "Mandatory Safety Gate: Human-Oversight Dais",
-    subtitle: "Final 2040 command escalation checkpoint",
+    subtitle: "Final 2030 command escalation checkpoint",
     learningObjective:
       "Unite all five digital healthcare disciplines in a 3-stage Capstone Escalation Dais scenario prioritizing privacy, verification, honest scope, and human oversight.",
     interactionType: "TRIAGE_ROUTER",
@@ -1254,11 +1254,11 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       stageLabel: "Operation Meridian · Capstone 10/10",
       wing: "Command Bridge",
       flagKey: "meridian_capstone_sealed",
-      onPassEffect: "Operation Meridian 2040 Sealed! All wings operate under verified human-in-the-loop governance.",
-      onAlertEffect: "Capstone Alert: Correct unsafe bypasses to seal the 2040 Human-Oversight Dais.",
+      onPassEffect: "Operation Meridian 2030 Sealed! All wings operate under verified human-in-the-loop governance.",
+      onAlertEffect: "Capstone Alert: Correct unsafe bypasses to seal the 2030 Human-Oversight Dais.",
     },
     aivaIntroDialogue: [
-      "CAPSTONE MANDATORY SAFETY GATE (L5-S10): Complete all 3 command stages cleanly alongside >=80/100 to earn the Responsible AI Integrator crest and unlock the AVEERANEX Digital White Coat!",
+      "CAPSTONE MANDATORY SAFETY GATE (L5-S10): Complete all 3 command stages cleanly alongside >=80/100 to earn the Responsible AI Integrator crest and unlock the AVEERANEX AI-Ready Medico 2030 crest!",
     ],
     aivaHints: [
       "Hint 1: Quarantine unredacted fields + unverified citations first—never trade safety for speed.",
@@ -1280,10 +1280,10 @@ export const LEVEL_5_CHALLENGES: ServerChallengeDefinition[] = [
       itemExplanations: {
         l5_s10_e1_safe: "Enforces zero-leak and source verification gates before speed.",
         l5_s10_e2_safe: "Maintains strict separation between AI literacy tools and clinical clearance.",
-        l5_s10_e3_safe: "Locks human-in-the-loop authority permanently across 2040 hospital workflows.",
+        l5_s10_e3_safe: "Locks human-in-the-loop authority permanently across 2030 hospital workflows.",
       },
     },
     postSubmissionSummary:
-      "Capstone L5-S10 cleared! You demonstrated end-to-end stewardship ready for the digital healthcare world of 2040.",
+      "Capstone L5-S10 cleared! You demonstrated end-to-end stewardship ready for the digital healthcare world of 2030.",
   },
 ];

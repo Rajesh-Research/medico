@@ -1,29 +1,66 @@
 "use client";
 
 import * as React from "react";
-import { Html, MeshPortalMaterial } from "@react-three/drei";
+import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import { LOBBY_PORTALS, type PortalSpec } from "@/data/hospital-layout";
-import type { GraphicsPreference } from "@/lib/supabase/database.types";
-import { useHospital3DStore } from "@/store/useHospital3DStore";
+import {
+  useHospital3DStore,
+  type HospitalSceneTheme,
+} from "@/store/useHospital3DStore";
+import { getHospitalSceneTheme } from "@/components/hospital/scene/hospitalTheme";
 import { PortalPreviewScene } from "@/components/hospital/scene/PortalPreviewScenes";
 
 interface PortalDoorwayProps {
   portal: PortalSpec;
-  graphicsMode: GraphicsPreference;
+  sceneTheme: HospitalSceneTheme;
   isUnlocked: boolean;
   isHovered: boolean;
 }
 
 function PortalDoorway({
   portal,
-  graphicsMode,
+  sceneTheme,
   isUnlocked,
   isHovered,
 }: PortalDoorwayProps) {
   const enterRoom = useHospital3DStore((s) => s.enterRoom);
   const setHoveredPortal = useHospital3DStore((s) => s.setHoveredPortal);
+  const palette = getHospitalSceneTheme(sceneTheme, "lobby");
+  const beaconRef = React.useRef<THREE.Mesh>(null);
+  const trimMatRef = React.useRef<THREE.MeshStandardMaterial>(null);
 
-  const portalResolution = graphicsMode === "high_3d" ? 256 : 128;
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (beaconRef.current) {
+      const targetY = isHovered
+        ? 4.68 + Math.sin(state.clock.elapsedTime * 4) * 0.05
+        : 4.54;
+      beaconRef.current.position.y = THREE.MathUtils.damp(
+        beaconRef.current.position.y,
+        targetY,
+        10,
+        dt
+      );
+      const targetScale = isHovered ? 1.24 : 1.0;
+      const nextScale = THREE.MathUtils.damp(
+        beaconRef.current.scale.x,
+        targetScale,
+        10,
+        dt
+      );
+      beaconRef.current.scale.setScalar(nextScale);
+    }
+    if (trimMatRef.current) {
+      trimMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        trimMatRef.current.emissiveIntensity,
+        isHovered ? 1.85 : 0.9,
+        10,
+        dt
+      );
+    }
+  });
 
   return (
     <group
@@ -45,54 +82,65 @@ function PortalDoorway({
         enterRoom(portal.roomId);
       }}
     >
-      {/* Left & Right AVEERANEX Maroon Pillars */}
+      {/* Left & Right Architectural Portal Pillars */}
       <mesh position={[-1.45, 2.0, 0]} castShadow>
         <boxGeometry args={[0.38, 4.0, 0.45]} />
-        <meshStandardMaterial color="#7A1C24" roughness={0.35} metalness={0.2} />
+        <meshStandardMaterial
+          color={palette.portalFrameColor}
+          roughness={0.34}
+          metalness={0.24}
+        />
       </mesh>
       <mesh position={[1.45, 2.0, 0]} castShadow>
         <boxGeometry args={[0.38, 4.0, 0.45]} />
-        <meshStandardMaterial color="#7A1C24" roughness={0.35} metalness={0.2} />
+        <meshStandardMaterial
+          color={palette.portalFrameColor}
+          roughness={0.34}
+          metalness={0.24}
+        />
       </mesh>
 
       {/* Top Arch Lintel */}
       <mesh position={[0, 4.12, 0]} castShadow>
         <boxGeometry args={[3.45, 0.45, 0.5]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.3} metalness={0.3} />
+        <meshStandardMaterial
+          color={palette.portalLintelColor}
+          roughness={0.28}
+          metalness={0.35}
+        />
       </mesh>
 
-      {/* Level Accent Trim & Unlock/Lock Crown Beacon */}
+      {/* Level Accent Trim */}
       <mesh position={[0, 3.88, 0.18]}>
         <boxGeometry args={[2.56, 0.1, 0.16]} />
         <meshStandardMaterial
+          ref={trimMatRef}
           color={portal.accentHex}
           emissive={portal.accentHex}
-          emissiveIntensity={isHovered ? 1.8 : 1.0}
+          emissiveIntensity={0.9}
           toneMapped={false}
         />
       </mesh>
 
       {/* Lock / Unlock Indicator Crown */}
-      <mesh position={[0, 4.55, 0.12]}>
-        <sphereGeometry args={[0.16, 16, 16]} />
+      <mesh ref={beaconRef} position={[0, 4.54, 0.12]}>
+        <sphereGeometry args={[0.16, 24, 24]} />
         <meshStandardMaterial
-          color={isUnlocked ? "#10b981" : "#f59e0b"}
-          emissive={isUnlocked ? "#10b981" : "#f59e0b"}
-          emissiveIntensity={isHovered ? 2.0 : 1.1}
+          color={isUnlocked ? "#86C232" : "#f59e0b"}
+          emissive={isUnlocked ? "#86C232" : "#f59e0b"}
+          emissiveIntensity={isHovered ? 1.8 : 1.0}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Live MeshPortalMaterial Window into Each Wing */}
-      <mesh position={[0, 1.9, 0]}>
-        <planeGeometry args={[2.52, 3.72]} />
-        <MeshPortalMaterial resolution={portalResolution} blur={0}>
-          <PortalPreviewScene
-            roomId={portal.roomId}
-            accentHex={portal.accentHex}
-          />
-        </MeshPortalMaterial>
-      </mesh>
+      {/* Recessed 3D Portal Alcove Into Each Wing */}
+      <PortalPreviewScene
+        roomId={portal.roomId}
+        accentHex={portal.accentHex}
+        bgHex={palette.portalPreviewBgHex}
+        floorHex={palette.portalPreviewFloorHex}
+        isHovered={isHovered}
+      />
 
       {/* Floor Threshold Step */}
       <mesh position={[0, 0.03, 0.35]}>
@@ -100,7 +148,7 @@ function PortalDoorway({
         <meshStandardMaterial
           color={portal.accentHex}
           emissive={portal.accentHex}
-          emissiveIntensity={isHovered ? 0.85 : 0.3}
+          emissiveIntensity={isHovered ? 0.9 : 0.35}
         />
       </mesh>
 
@@ -112,16 +160,16 @@ function PortalDoorway({
           zIndexRange={[10, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className="pointer-events-none w-52 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-center shadow-lg">
+          <div className="pointer-events-none w-56 rounded-xl border border-[#474B4F] bg-[#181B1E]/95 px-3 py-2 text-center shadow-xl">
             <p
-              className="text-[11px] font-extrabold uppercase tracking-wider"
-              style={{ color: portal.accentHex }}
+              className="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: isUnlocked ? "#86C232" : portal.accentHex }}
             >
               {portal.roomId} &middot;{" "}
               {isUnlocked ? "Unlocked" : `Locked · ${portal.priceLabel}`}
             </p>
-            <p className="text-xs font-bold text-slate-900">{portal.roomName}</p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs font-bold text-[#FFFFFF]">{portal.roomName}</p>
+            <p className="text-[11px] text-[#D4D7D9]">
               {isUnlocked
                 ? "Click to enter wing"
                 : "Click to unlock via INR checkout"}
@@ -134,7 +182,7 @@ function PortalDoorway({
 }
 
 export function LobbyPortalRing() {
-  const graphicsMode = useHospital3DStore((s) => s.graphicsMode);
+  const sceneTheme = useHospital3DStore((s) => s.sceneTheme);
   const unlockedRooms = useHospital3DStore((s) => s.unlockedRooms);
   const hoveredPortalRoom = useHospital3DStore((s) => s.hoveredPortalRoom);
 
@@ -144,7 +192,7 @@ export function LobbyPortalRing() {
         <PortalDoorway
           key={portal.roomId}
           portal={portal}
-          graphicsMode={graphicsMode}
+          sceneTheme={sceneTheme}
           isUnlocked={unlockedRooms.includes(portal.roomId)}
           isHovered={hoveredPortalRoom === portal.roomId}
         />

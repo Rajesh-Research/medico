@@ -16,10 +16,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Admin Governance Console",
   description:
-    "Role-based administration for AVEERANEX Digital White Coat curriculum workflow, pricing, refunds, badge revocation, aggregated analytics, and audit logs.",
+    "Role-based administration for AVEERANEX AI-Ready Medico 2030 curriculum workflow, pricing, refunds, badge revocation, aggregated analytics, and audit logs.",
 };
 
-export default async function AdminConsolePage() {
+export default async function AdminConsolePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string; station?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const actor = await resolveCurrentAdminActor();
   if (!actor) {
     redirect("/login?next=/admin");
@@ -55,7 +60,7 @@ export default async function AdminConsolePage() {
               ) : null}
               <div className="pt-2">
                 <Button variant="outline" size="sm" asChild>
-                  <Link href="/dashboard">Return to Student Dashboard</Link>
+                  <Link href="/dashboard">Return to Dashboard</Link>
                 </Button>
               </div>
             </CardContent>
@@ -66,5 +71,11 @@ export default async function AdminConsolePage() {
   }
 
   const snapshot = await getAdminRepository().getConsoleSnapshot(actor);
-  return <AdminConsoleClient initialSnapshot={snapshot} />;
+  return (
+    <AdminConsoleClient
+      initialSnapshot={snapshot}
+      initialTab={resolvedSearchParams.tab}
+      initialStationId={resolvedSearchParams.station}
+    />
+  );
 }
