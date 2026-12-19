@@ -26,14 +26,13 @@ const INITIAL_STATE: AuthActionState = {
 };
 
 interface LoginFormProps {
-  supabaseConfigured: boolean;
+  supabaseConfigured?: boolean;
   nextPath?: string;
   noticeMessage?: string;
   noticeVariant?: "maroon" | "success";
 }
 
 export function LoginForm({
-  supabaseConfigured,
   nextPath = "/account",
   noticeMessage,
   noticeVariant = "maroon",
@@ -52,19 +51,6 @@ export function LoginForm({
   if (forgotMode) {
     return (
       <form action={resetFormAction} className="space-y-5" noValidate>
-        {!supabaseConfigured ? (
-          <Alert variant="warning">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Supabase Environment Not Connected</AlertTitle>
-            <AlertDescription>
-              Password reset emails activate once{" "}
-              <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are set in{" "}
-              <code>.env.local</code>.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
         {resetState.message ? (
           <Alert
             variant={resetState.ok ? "success" : "destructive"}
@@ -136,18 +122,6 @@ export function LoginForm({
   return (
     <form action={formAction} className="space-y-5" noValidate>
       <input type="hidden" name="next" value={nextPath} />
-
-      {!supabaseConfigured ? (
-        <Alert variant="warning">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Supabase Environment Not Connected</AlertTitle>
-          <AlertDescription>
-            Live sign-in activates once <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are set in{" "}
-            <code>.env.local</code>.
-          </AlertDescription>
-        </Alert>
-      ) : null}
 
       {noticeMessage ? (
         <Alert variant={noticeVariant}>

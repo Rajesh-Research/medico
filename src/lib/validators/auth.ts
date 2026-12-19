@@ -7,10 +7,8 @@ export interface StudyYearGroup {
 
 export const STUDY_YEAR_GROUPS: readonly StudyYearGroup[] = [
   {
-    label: "MBBS (5-Year Course)",
+    label: "MBBS (Year 3 Onwards)",
     options: [
-      "MBBS Year 1",
-      "MBBS Year 2",
       "MBBS Year 3",
       "MBBS Year 4",
       "MBBS Year 5",
@@ -74,7 +72,14 @@ export const registerSchema = z
       .trim()
       .min(2, "Enter your medical college or institution name.")
       .max(160, "Institution name must be 160 characters or fewer."),
-    studyYear: z.string().trim().min(2, "Select your current stage of study."),
+    studyYear: z
+      .string()
+      .trim()
+      .min(2, "Select your current stage of study.")
+      .refine(
+        (val) => STUDY_YEAR_OPTIONS.includes(val),
+        "Registration is open from MBBS Year 3 onwards and Postgraduate (PG) levels."
+      ),
     address: z
       .string()
       .trim()

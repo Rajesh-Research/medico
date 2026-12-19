@@ -20,10 +20,11 @@ const INITIAL_STATE: AuthActionState = {
 };
 
 interface RegisterFormProps {
-  supabaseConfigured: boolean;
+  supabaseConfigured?: boolean;
 }
 
-export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
+export function RegisterForm(props: RegisterFormProps) {
+  void props.supabaseConfigured;
   const [state, formAction, isPending] = useActionState(
     registerStudentAction,
     INITIAL_STATE
@@ -31,19 +32,6 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      {!supabaseConfigured ? (
-        <Alert variant="warning">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Local Supabase Setup Needed for Live Auth</AlertTitle>
-          <AlertDescription>
-            Environment keys in <code>.env.local</code> are not set yet. You
-            can test validation now; add{" "}
-            <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to save registrations in
-            Supabase Auth.
-          </AlertDescription>
-        </Alert>
-      ) : null}
 
       {state.message ? (
         <Alert variant={state.ok ? "success" : "destructive"}>
@@ -136,7 +124,7 @@ export function RegisterForm({ supabaseConfigured }: RegisterFormProps) {
           <select
             id="reg-studyYear"
             name="studyYear"
-            defaultValue="MBBS Year 1"
+            defaultValue="MBBS Year 3"
             required
             className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3.5 py-2 text-sm text-[#FFFFFF] focus:border-[#86C232] focus:outline-none focus:ring-2 focus:ring-[#86C232]/25"
           >

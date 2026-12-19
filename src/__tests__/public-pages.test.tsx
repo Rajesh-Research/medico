@@ -124,6 +124,19 @@ describe("Public Pages & Auth Form Rendering", () => {
     expect(screen.getByLabelText("Country")).toBeInTheDocument();
     expect(screen.getByLabelText("Pin Code")).toBeInTheDocument();
     expect(
+      screen.queryByText(/Local Supabase Setup Needed/i)
+    ).toBeNull();
+    expect(screen.queryByText(/\.env\.local/i)).toBeNull();
+    expect(
+      screen.queryByRole("option", { name: "MBBS Year 1" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("option", { name: "MBBS Year 2" })
+    ).toBeNull();
+    expect(
+      screen.getByRole("option", { name: "MBBS Year 3" })
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("option", { name: "MBBS Year 5" })
     ).toBeInTheDocument();
     expect(
@@ -135,6 +148,10 @@ describe("Public Pages & Auth Form Rendering", () => {
     unmount();
 
     render(<LoginForm supabaseConfigured={false} />);
+    expect(
+      screen.queryByText(/Supabase Environment Not Connected/i)
+    ).toBeNull();
+    expect(screen.queryByText(/\.env\.local/i)).toBeNull();
     expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sign In/i })).toBeInTheDocument();
 

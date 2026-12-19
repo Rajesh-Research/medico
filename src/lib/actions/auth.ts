@@ -67,7 +67,7 @@ export async function registerStudentAction(
     return {
       ok: false,
       message:
-        "Supabase authentication is not configured yet in this local environment. Copy .env.example to .env.local, add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, and apply the SQL migrations in supabase/migrations/.",
+        "Account registration is currently being finalized. Please try again shortly or contact AVEERANEX Support.",
     };
   }
 
@@ -192,7 +192,7 @@ export async function loginStudentAction(
     return {
       ok: false,
       message:
-        "Supabase authentication is not configured yet in this local environment. Copy .env.example to .env.local and add your Supabase URL and Anon Key to enable sign-in.",
+        "Account sign-in is currently unavailable. Please try again shortly or contact AVEERANEX Support.",
     };
   }
 
@@ -330,7 +330,7 @@ export async function requestPasswordResetAction(
     return {
       ok: false,
       message:
-        "Password reset emails activate once NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are configured in .env.local.",
+        "Password reset is currently unavailable. Please try again shortly or contact AVEERANEX Support.",
     };
   }
 
@@ -386,7 +386,7 @@ export async function updatePasswordAction(
     return {
       ok: false,
       message:
-        "Supabase authentication is not configured yet in this local environment.",
+        "Password update is currently unavailable. Please try again shortly or contact AVEERANEX Support.",
     };
   }
 

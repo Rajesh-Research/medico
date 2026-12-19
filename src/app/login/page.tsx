@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   let noticeVariant: "maroon" | "success" = "maroon";
   if (params.notice === "supabase_unconfigured") {
     noticeMessage =
-      "Protected account pages require a connected Supabase project in .env.local.";
+      "Account sign-in is currently unavailable. Please try again shortly or contact AVEERANEX Support.";
   } else if (params.notice === "password_updated") {
     noticeMessage =
       "Your password has been updated. Sign in with your new password below.";

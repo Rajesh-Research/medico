@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Create Account",
   description:
-    "Create your private AVEERANEX AI-Ready Medico 2030 learner account for MBBS (Years 1–5) and Postgraduate (PG) medical education.",
+    "Create your private AVEERANEX AI-Ready Medico 2030 learner account for MBBS (Year 3 onwards) and Postgraduate (PG) medical education.",
 };
 
 export default function RegisterPage() {
@@ -28,9 +28,9 @@ export default function RegisterPage() {
             {COMPANY_INFO.taglines.caption}
           </p>
           <p className="text-base leading-relaxed text-[#D4D7D9]">
-            Open to MBBS learners (Years 1 to 5), interns, and Postgraduate (PG)
-            residents. Create your private profile to explore all five hospital
-            rooms and earn verifiable AI skills badges.
+            Open to MBBS learners (Year 3 onwards), interns, and Postgraduate
+            (PG) residents. Create your private profile to explore all five
+            hospital rooms and earn verifiable AI skills badges.
           </p>
 
           <div className="space-y-3.5 rounded-xl border border-[#474B4F] bg-[#2A2E32] p-5">

@@ -109,7 +109,7 @@ export default async function AccountPage() {
                       profile?.study_year ??
                       (typeof metadataFields.study_year === "string"
                         ? metadataFields.study_year
-                        : "MBBS Year 1"),
+                        : "MBBS Year 3"),
                     address:
                       profile?.address ||
                       (typeof metadataFields.address === "string"

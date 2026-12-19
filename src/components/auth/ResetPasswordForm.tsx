@@ -18,11 +18,10 @@ const INITIAL_STATE: AuthActionState = {
   message: "",
 };
 
-export function ResetPasswordForm({
-  supabaseConfigured,
-}: {
-  supabaseConfigured: boolean;
+export function ResetPasswordForm(props: {
+  supabaseConfigured?: boolean;
 }) {
+  void props.supabaseConfigured;
   const [state, formAction, isPending] = useActionState(
     updatePasswordAction,
     INITIAL_STATE
@@ -30,18 +29,6 @@ export function ResetPasswordForm({
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      {!supabaseConfigured ? (
-        <Alert variant="warning">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Supabase Environment Not Connected</AlertTitle>
-          <AlertDescription>
-            Password updates require <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{" "}
-            <code>.env.local</code>.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
       {state.message ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />

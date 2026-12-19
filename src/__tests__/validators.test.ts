@@ -16,7 +16,7 @@ describe("Auth & Support Form Zod Validators", () => {
       email: "ananya@example.edu",
       phone: "+91 98765 43210",
       institutionName: "St. John's Medical College",
-      studyYear: "MBBS Year 2",
+      studyYear: "MBBS Year 3",
       address: "12 Residency Road, Ashok Nagar",
       city: "Bengaluru",
       state: "Karnataka",
@@ -29,14 +29,39 @@ describe("Auth & Support Form Zod Validators", () => {
     expect(result.success).toBe(true);
   });
 
-  it("includes full 5-year MBBS course and Postgraduate (PG) study options", () => {
-    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 1");
-    expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 2");
+  it("restricts MBBS study options to Year 3 onwards and includes Postgraduate (PG) options", () => {
+    expect(STUDY_YEAR_OPTIONS).not.toContain("MBBS Year 1");
+    expect(STUDY_YEAR_OPTIONS).not.toContain("MBBS Year 2");
     expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 3");
     expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 4");
     expect(STUDY_YEAR_OPTIONS).toContain("MBBS Year 5");
+    expect(STUDY_YEAR_OPTIONS).toContain("CRMI / Internship");
     expect(STUDY_YEAR_OPTIONS).toContain("MD / MS Resident (Year 1)");
     expect(STUDY_YEAR_OPTIONS).toContain("DM / MCh Super-Specialty Fellow");
+
+    const basePayload = {
+      fullName: "Ananya Sharma",
+      email: "ananya@example.edu",
+      phone: "+91 98765 43210",
+      institutionName: "GMC",
+      address: "45 Medical Enclave",
+      city: "Chennai",
+      state: "Tamil Nadu",
+      country: "India",
+      pinCode: "600003",
+      password: "Password123",
+      confirmPassword: "Password123",
+      acceptPolicies: true,
+    };
+
+    expect(
+      registerSchema.safeParse({ ...basePayload, studyYear: "MBBS Year 1" })
+        .success
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...basePayload, studyYear: "MBBS Year 2" })
+        .success
+    ).toBe(false);
   });
 
   it("rejects mismatched registration passwords and missing policy acceptance", () => {
@@ -45,7 +70,7 @@ describe("Auth & Support Form Zod Validators", () => {
       email: "ananya@example.edu",
       phone: "+91 98765 43210",
       institutionName: "GMC",
-      studyYear: "MBBS Year 1",
+      studyYear: "MBBS Year 3",
       address: "45 Medical Enclave",
       city: "Chennai",
       state: "Tamil Nadu",

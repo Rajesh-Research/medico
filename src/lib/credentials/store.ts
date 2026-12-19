@@ -616,7 +616,7 @@ class SupabaseCredentialRepository implements CredentialRepository {
       userId,
       fullName: profile?.full_name || "Medical Learner",
       institutionName: profile?.institution_name || "",
-      studyYear: profile?.study_year || "MBBS Year 1",
+      studyYear: profile?.study_year || "MBBS Year 3",
       city: profile?.city || "",
       state: profile?.state || "",
       passportVisibility: profile?.passport_visibility ?? "private",

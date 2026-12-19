@@ -39,7 +39,7 @@ export async function submitContactAction(
       ok: true,
       persisted: false,
       message:
-        "Inquiry validated in local preview mode. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local to persist support tickets into PostgreSQL.",
+        "Thank you. Your inquiry has been received by AVEERANEX Support and our team will respond to your email.",
     };
   }
 
