@@ -105,6 +105,21 @@ describe("Supabase Schema, RLS & Seed Verification", () => {
     );
     expect(revisedPricingSql).toContain("155500");
 
+    const grantsSql = fs.readFileSync(
+      path.join(
+        root,
+        "supabase",
+        "migrations",
+        "20260101000006_table_grants.sql"
+      ),
+      "utf8"
+    );
+    expect(grantsSql).toContain("TO service_role");
+    expect(grantsSql).toContain("public.profiles");
+    expect(grantsSql).toContain("TO authenticated");
+    expect(grantsSql).not.toMatch(/GRANT\s+[^;]*public\.profiles[^;]*TO\s+anon/i);
+    expect(grantsSql).not.toMatch(/GRANT\s+[^;]*public\.answer_rubrics[^;]*TO\s+anon/i);
+
     for (const badgeCode of [
       "BADGE_L1",
       "BADGE_L2",

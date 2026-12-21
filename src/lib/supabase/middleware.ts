@@ -35,8 +35,18 @@ function buildSameOriginLoginUrl(
 }
 
 export async function updateSupabaseSession(request: NextRequest) {
-  const env = getSupabaseEnv();
   const pathname = request.nextUrl.pathname;
+  if (
+    pathname === "/" &&
+    (request.nextUrl.searchParams.get("error_code") === "otp_expired" ||
+      request.nextUrl.searchParams.get("error") === "access_denied")
+  ) {
+    return NextResponse.redirect(
+      buildSameOriginLoginUrl(request, { notice: "email_link_used" })
+    );
+  }
+
+  const env = getSupabaseEnv();
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );

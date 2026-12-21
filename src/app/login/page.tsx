@@ -28,6 +28,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (params.notice === "supabase_unconfigured") {
     noticeMessage =
       "Account sign-in is currently unavailable. Please try again shortly or contact AVEERANEX Support.";
+  } else if (params.notice === "email_link_used") {
+    noticeMessage =
+      "Your verification link was already used or expired. If you just clicked your verification email, your account is likely already confirmed — try signing in below.";
+    noticeVariant = "success";
+  } else if (params.notice === "email_confirmed") {
+    noticeMessage =
+      "Your email address is verified. Sign in below to continue.";
+    noticeVariant = "success";
   } else if (params.notice === "password_updated") {
     noticeMessage =
       "Your password has been updated. Sign in with your new password below.";
