@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, CheckCircle2, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { COMPANY_INFO, LEVELS_CATALOG } from "@/data/catalog";
 import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
@@ -723,21 +723,6 @@ export function HomeCoatShowcase() {
           </div>
 
           <NonClinicalNotice includeSyntheticNotice />
-
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-[#D4D7D9]">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
-              Zero Runtime LLMs
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
-              No Public Leaderboards
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
-              100% Synthetic Cases
-            </span>
-          </div>
         </div>
       </section>
     </div>

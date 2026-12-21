@@ -63,6 +63,9 @@ describe("Public Pages & Auth Form Rendering", () => {
     expect(
       screen.getByText(/Non-Clinical Educational Scope Notice/i)
     ).toBeInTheDocument();
+    expect(screen.queryByText("Zero Runtime LLMs")).toBeNull();
+    expect(screen.queryByText("No Public Leaderboards")).toBeNull();
+    expect(screen.queryByText("100% Synthetic Cases")).toBeNull();
   });
 
   it("renders all five level tabs on LevelsPage", () => {

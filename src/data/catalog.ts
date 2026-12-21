@@ -3,8 +3,8 @@ import type { InteractionType } from "@/lib/supabase/database.types";
 export const COMPANY_INFO = {
   legalName: "AVEERANEX (OPC) PRIVATE LIMITED",
   productName: "AVEERANEX AI-READY MEDICO 2030",
-  supportEmail: "support@aveeranex.com",
-  privacyEmail: "privacy@aveeranex.com",
+  supportEmail: "info@aveeranex.com",
+  privacyEmail: "info@aveeranex.com",
   country: "India",
   currency: "INR",
   taglines: {
