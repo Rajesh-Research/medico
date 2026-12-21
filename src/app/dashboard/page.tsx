@@ -11,6 +11,8 @@ import {
   Sparkles,
   Unlock,
 } from "lucide-react";
+import { resolveCurrentAdminActor } from "@/lib/admin/auth";
+import { isSuperAdminRole } from "@/lib/admin/rbac";
 import { generateQrDataUrl } from "@/lib/badges/qr";
 import type { LevelBadgeCode } from "@/lib/badges/specs";
 import { getCredentialRepository } from "@/lib/credentials/store";
@@ -42,6 +44,8 @@ export default async function DashboardPage() {
   const summary = await getCredentialRepository().getDashboardSummary(
     actor.userId
   );
+  const adminActor = await resolveCurrentAdminActor();
+  const isSuperAdmin = Boolean(adminActor && isSuperAdminRole(adminActor.role));
 
   const qrPairs = await Promise.all(
     summary.credentials.map(async (cred) => [
@@ -96,6 +100,14 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {isSuperAdmin ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/admin">
+                  <ShieldCheck className="h-4 w-4 text-[#86C232]" />
+                  Super Admin
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild size="sm">
               <Link href="/hospital">
                 Enter 3D Hospital

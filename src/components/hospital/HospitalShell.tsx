@@ -28,6 +28,8 @@ const HospitalCanvas3D = dynamic(
   }
 );
 
+const GUEST_SEED_STORAGE_KEY = "aveeranex_guest_qseed";
+
 export interface HospitalAdminQaInfo {
   allowed: boolean;
   active: boolean;
@@ -41,12 +43,14 @@ export interface HospitalShellProps {
     unlockedRooms: LevelRoomId[];
   };
   publicChallenges?: Record<string, PublicChallengePayload>;
+  questionOrderSeed?: string | null;
   adminQa?: HospitalAdminQaInfo;
 }
 
 export function HospitalShell({
   initialPrefs,
   publicChallenges = {},
+  questionOrderSeed = null,
   adminQa,
 }: HospitalShellProps) {
   const graphicsMode = useHospital3DStore((s) => s.graphicsMode);
@@ -58,6 +62,9 @@ export function HospitalShell({
     null
   );
   const [canvasKey, setCanvasKey] = React.useState(0);
+  const [resolvedGuestSeed, setResolvedGuestSeed] = React.useState<
+    string | null
+  >(null);
 
   React.useEffect(() => {
     hydrateFromProfile(initialPrefs);
@@ -73,6 +80,30 @@ export function HospitalShell({
     adminQa?.active,
     adminQa?.initialStationId,
   ]);
+
+  React.useEffect(() => {
+    if (questionOrderSeed !== "visitor-session" || typeof window === "undefined") {
+      setResolvedGuestSeed(null);
+      return;
+    }
+    try {
+      const existing = window.sessionStorage.getItem(GUEST_SEED_STORAGE_KEY);
+      if (existing) {
+        setResolvedGuestSeed(existing);
+        return;
+      }
+      const nextSeed = `guest-${Math.random().toString(36).slice(2, 12)}`;
+      window.sessionStorage.setItem(GUEST_SEED_STORAGE_KEY, nextSeed);
+      setResolvedGuestSeed(nextSeed);
+    } catch {
+      setResolvedGuestSeed("guest-fallback");
+    }
+  }, [questionOrderSeed]);
+
+  const effectiveQuestionOrderSeed =
+    questionOrderSeed === "visitor-session"
+      ? (resolvedGuestSeed ?? "visitor-session")
+      : questionOrderSeed;
 
   const handleWebGLUnavailable = React.useCallback((reason: string) => {
     setWebglDiagnostic(
@@ -105,6 +136,7 @@ export function HospitalShell({
           webglFallbackNotice={false}
           onRetry3D={handleRetryWebGL}
           publicChallenges={publicChallenges}
+          questionOrderSeed={effectiveQuestionOrderSeed}
           adminQa={adminQa}
         />
       ) : (
@@ -119,6 +151,7 @@ export function HospitalShell({
           )}
           <HospitalHUD
             publicChallenges={publicChallenges}
+            questionOrderSeed={effectiveQuestionOrderSeed}
             adminQa={adminQa}
             renderEngine={renderEngine}
             webglDiagnostic={webglDiagnostic}

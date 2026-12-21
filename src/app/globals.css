@@ -268,22 +268,22 @@
   background-color: var(--hq-well);
 }
 
-.obsidian-site :is(.bg-amber-50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-amber-50\/80):not(.keep-light):not(.keep-light *) {
-  background-color: rgba(217, 119, 6, 0.14);
+.obsidian-site :is(.bg-amber-50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-amber-50\/75, .bg-amber-50\/80, .bg-amber-50\/85, .bg-amber-100):not(.keep-light):not(.keep-light *) {
+  background-color: rgba(217, 119, 6, 0.16);
   color: #fde68a;
 }
 
-.obsidian-site :is(.bg-emerald-50, .bg-emerald-100, .bg-teal-50):not(.keep-light):not(.keep-light *) {
-  background-color: rgba(134, 194, 50, 0.14);
+.obsidian-site :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/80, .bg-emerald-100, .bg-teal-50, .bg-teal-50\/75, .bg-teal-50\/80, .bg-teal-100):not(.keep-light):not(.keep-light *) {
+  background-color: rgba(134, 194, 50, 0.15);
   color: #d9f99d;
 }
 
-.obsidian-site :is(.bg-rose-50, .bg-rose-100):not(.keep-light):not(.keep-light *) {
-  background-color: rgba(190, 18, 60, 0.16);
+.obsidian-site :is(.bg-rose-50, .bg-rose-50\/50, .bg-rose-50\/60, .bg-rose-50\/70, .bg-rose-50\/80, .bg-rose-50\/90, .bg-rose-100):not(.keep-light):not(.keep-light *) {
+  background-color: rgba(190, 18, 60, 0.18);
   color: #fecdd3;
 }
 
-.obsidian-site :is(.bg-sky-50, .bg-sky-100, .bg-blue-50, .bg-violet-50):not(.keep-light):not(.keep-light *) {
+.obsidian-site :is(.bg-sky-50, .bg-sky-100, .bg-blue-50, .bg-blue-50\/60, .bg-violet-50):not(.keep-light):not(.keep-light *) {
   background-color: rgba(97, 137, 47, 0.18);
   color: #d9f99d;
 }
@@ -296,7 +296,7 @@
   border-color: var(--hq-line-soft);
 }
 
-.obsidian-site :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-amber-950, .text-emerald-900, .text-rose-900, .text-sky-900):not(.keep-light):not(.keep-light *) {
+.obsidian-site :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-amber-950, .text-amber-900, .text-emerald-950, .text-emerald-900, .text-teal-950, .text-teal-900, .text-rose-950, .text-rose-900, .text-sky-900):not(.keep-light):not(.keep-light *) {
   color: var(--hq-ink);
 }
 
@@ -316,7 +316,7 @@
   color: #bef264;
 }
 
-.obsidian-site .text-amber-700:not(.keep-light):not(.keep-light *) {
+.obsidian-site :is(.text-amber-700, .text-amber-800):not(.keep-light):not(.keep-light *) {
   color: #fcd34d;
 }
 

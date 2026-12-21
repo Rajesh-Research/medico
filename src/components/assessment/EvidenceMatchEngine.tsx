@@ -50,23 +50,25 @@ export function EvidenceMatchEngine({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5 text-[#FFFFFF]">
       {/* Supplied Reference Excerpts */}
-      <div className="rounded-xl border border-slate-200 bg-slate-950 p-3 text-slate-100 space-y-2">
+      <div className="space-y-2 rounded-xl border border-[#474B4F] bg-[#101316] p-3.5 text-[#E6E9EB]">
         <div className="flex items-center gap-2">
           <BookOpenCheck className="h-4 w-4 text-violet-300" />
-          <p className="text-xs font-bold text-white">{data.sourceTitle}</p>
+          <p className="text-[13px] font-bold text-[#FFFFFF]">
+            {data.sourceTitle}
+          </p>
         </div>
-        <p className="text-[10px] font-medium text-slate-400">
+        <p className="text-[11px] font-medium text-[#9FA3A6]">
           {data.sourceReference}
         </p>
         <div className="space-y-1.5">
           {data.sourceExcerpts.map((excerpt) => (
             <div
               key={excerpt.anchor}
-              className="rounded-lg border border-slate-800 bg-slate-900/90 p-2 text-[11px] leading-relaxed text-slate-200"
+              className="rounded-lg border border-[#34383C] bg-[#181B1E] p-2.5 text-xs leading-relaxed text-[#E2E8F0]"
             >
-              <span className="mr-1.5 font-extrabold text-violet-300">
+              <span className="mr-1.5 font-bold text-violet-300">
                 [{excerpt.anchor}]
               </span>
               {excerpt.text}
@@ -76,19 +78,19 @@ export function EvidenceMatchEngine({
       </div>
 
       {/* Claims to Classify */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {data.claims.map((claim, idx) => {
           const selected = verdicts[claim.id];
           return (
             <div
               key={claim.id}
-              className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
+              className="space-y-2.5 rounded-xl border border-[#5A6066] bg-[#222629] p-3.5"
             >
-              <p className="text-xs font-semibold leading-relaxed text-[var(--brand-slate)]">
+              <p className="text-[13px] font-semibold leading-relaxed text-[#FFFFFF]">
                 Claim {idx + 1}: {claim.statement}
               </p>
               <div
-                className="grid grid-cols-3 gap-1.5"
+                className="grid grid-cols-3 gap-2"
                 role="group"
                 aria-label={`Verdict for Claim ${idx + 1}`}
               >
@@ -100,10 +102,10 @@ export function EvidenceMatchEngine({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelect(claim.id, opt.value)}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                      className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
                         active
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-[var(--brand-grey)] text-slate-700 hover:bg-slate-200"
+                          ? "border-[#86C232] bg-[#86C232] text-[#181B1E]"
+                          : "border-[#5A6066] bg-[#14171A] text-[#E6E9EB] hover:border-[#86C232]/70 hover:text-[#FFFFFF]"
                       }`}
                     >
                       {opt.label}
@@ -117,7 +119,7 @@ export function EvidenceMatchEngine({
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs font-semibold text-slate-600">
+        <span className="text-xs font-semibold text-[#D4D7D9]">
           {Object.keys(verdicts).length} / {data.claims.length} classified
         </span>
         <Button
@@ -126,7 +128,7 @@ export function EvidenceMatchEngine({
           disabled={!allAnswered || isSubmitting}
           onClick={handleSubmit}
           style={{ backgroundColor: accentHex }}
-          className="text-white hover:opacity-95"
+          className="font-bold text-white hover:opacity-95"
         >
           {isSubmitting ? (
             <>

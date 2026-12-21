@@ -117,13 +117,13 @@ export function BadgeExportBar({
       {pngStatus ? (
         <p
           data-testid="png-export-status"
-          className="text-[11px] font-semibold text-emerald-700"
+          className="text-[11px] font-semibold text-[#86C232]"
         >
           {pngStatus}
         </p>
       ) : null}
       {exportError ? (
-        <p className="text-[11px] font-semibold text-rose-700">{exportError}</p>
+        <p className="text-[11px] font-semibold text-rose-300">{exportError}</p>
       ) : null}
     </div>
   );

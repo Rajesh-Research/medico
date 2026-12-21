@@ -2,14 +2,16 @@ import type { AdminPermission, AdminRoleSlug } from "@/lib/admin/types";
 import type { ChallengeStatus, RoleSlug } from "@/lib/supabase/database.types";
 
 export const ADMIN_ROLE_LABELS: Record<RoleSlug, string> = {
-  student: "Learner",
+  student: "User",
   super_admin: "Super Admin",
-  content_admin: "Content Admin",
-  medical_reviewer: "Medical Reviewer",
-  finance_admin: "Finance Admin",
-  support_admin: "Support Admin",
+  content_admin: "Admin",
+  medical_reviewer: "Admin (Reserved)",
+  finance_admin: "Admin (Reserved)",
+  support_admin: "Admin (Reserved)",
 };
 
+// Only Super Admin currently holds platform governance permissions.
+// Assigned Admin roles intentionally have no separate features yet.
 export const ADMIN_ROLE_PERMISSIONS: Record<
   AdminRoleSlug,
   readonly AdminPermission[]
@@ -28,34 +30,18 @@ export const ADMIN_ROLE_PERMISSIONS: Record<
     "view_audit_logs",
     "manage_support",
   ],
-  content_admin: [
-    "view_console",
-    "edit_content_draft",
-    "publish_content",
-    "view_analytics",
-  ],
-  medical_reviewer: ["view_console", "review_content", "view_analytics"],
-  finance_admin: [
-    "view_console",
-    "manage_students",
-    "manage_pricing",
-    "manage_transactions_refunds",
-    "view_analytics",
-    "view_audit_logs",
-  ],
-  support_admin: [
-    "view_console",
-    "manage_students",
-    "revoke_badges",
-    "view_analytics",
-    "view_audit_logs",
-    "manage_support",
-  ],
+  content_admin: [],
+  medical_reviewer: [],
+  finance_admin: [],
+  support_admin: [],
 };
 
-export function isAdminRole(slug: string): slug is AdminRoleSlug {
+export function isSuperAdminRole(slug: string): slug is "super_admin" {
+  return slug === "super_admin";
+}
+
+export function isAssignedAdminRole(slug: string): boolean {
   return (
-    slug === "super_admin" ||
     slug === "content_admin" ||
     slug === "medical_reviewer" ||
     slug === "finance_admin" ||
@@ -63,16 +49,16 @@ export function isAdminRole(slug: string): slug is AdminRoleSlug {
   );
 }
 
+export function isAdminRole(slug: string): slug is AdminRoleSlug {
+  return slug === "super_admin";
+}
+
 export function canInspectCurriculum(role: RoleSlug): boolean {
-  return (
-    role === "super_admin" ||
-    role === "content_admin" ||
-    role === "medical_reviewer"
-  );
+  return role === "super_admin";
 }
 
 export function getPermissionsForRole(role: RoleSlug): AdminPermission[] {
-  if (!isAdminRole(role)) {
+  if (!isSuperAdminRole(role)) {
     return [];
   }
   return [...ADMIN_ROLE_PERMISSIONS[role]];
@@ -82,7 +68,7 @@ export function hasAdminPermission(
   role: RoleSlug,
   permission: AdminPermission
 ): boolean {
-  if (!isAdminRole(role)) {
+  if (!isSuperAdminRole(role)) {
     return false;
   }
   return ADMIN_ROLE_PERMISSIONS[role].includes(permission);
@@ -116,8 +102,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "submitted" }
       : {
           allowed: false,
-          reason:
-            "Only Content Admin or Super Admin can submit drafts for Medical Review.",
+          reason: "Only Super Admin can submit drafts for Review.",
         };
   }
 
@@ -126,8 +111,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "approved" }
       : {
           allowed: false,
-          reason:
-            "Only Medical Reviewer or Super Admin can approve content in Review.",
+          reason: "Only Super Admin can approve content in Review.",
         };
   }
 
@@ -136,8 +120,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "changes_requested" }
       : {
           allowed: false,
-          reason:
-            "Only Medical Reviewer or Super Admin can return items for changes.",
+          reason: "Only Super Admin can return items for changes.",
         };
   }
 
@@ -146,8 +129,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "published" }
       : {
           allowed: false,
-          reason:
-            "Only Content Admin or Super Admin can publish Approved versions.",
+          reason: "Only Super Admin can publish Approved versions.",
         };
   }
 
@@ -156,8 +138,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "archived" }
       : {
           allowed: false,
-          reason:
-            "Only Content Admin or Super Admin can archive Published challenges.",
+          reason: "Only Super Admin can archive Published challenges.",
         };
   }
 
@@ -166,8 +147,7 @@ export function canTransitionChallengeStatus(
       ? { allowed: true, decision: "submitted" }
       : {
           allowed: false,
-          reason:
-            "Only Content Admin or Super Admin can reopen Archived items into Draft.",
+          reason: "Only Super Admin can reopen Archived items into Draft.",
         };
   }
 

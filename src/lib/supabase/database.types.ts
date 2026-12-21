@@ -1087,6 +1087,33 @@ export interface Database {
         };
         Relationships: [];
       };
+      admin_security_config: {
+        Row: {
+          id: string;
+          password_hash: string;
+          password_salt: string;
+          password_version: number;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          password_hash: string;
+          password_salt: string;
+          password_version?: number;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          password_hash?: string;
+          password_salt?: string;
+          password_version?: number;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

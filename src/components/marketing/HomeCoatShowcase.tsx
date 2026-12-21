@@ -72,10 +72,10 @@ const FEATURE_CARDS: readonly FeatureCardItem[] = [
   },
   {
     href: "/how-it-works",
-    tag: "ZERO RUNTIME LLMS",
+    tag: "GUIDED CO-INTERN",
     title: "Guided AIVA Co-Intern",
     description:
-      "Deterministic teaching rules authored by educators. Zero live generative chatbots or opaque grading.",
+      "Structured educator-authored teaching rules with clear step-by-step feedback and transparent grading.",
     linkText: "See How It Works",
     accent: "lime",
     graphic: "aiva",
@@ -264,8 +264,8 @@ export function HomeCoatShowcase() {
               </button>
             </div>
 
-            <p className="mt-6 text-xs text-[#9FA3A6]">
-              Self-paced &bull; 3D &amp; 2D accessible &bull; Zero runtime LLMs
+            <p className="mt-6 text-xs text-[#D4D7D9]">
+              Self-paced &bull; 3D &amp; 2D accessible &bull; Guided AIVA coaching
               &bull; Private progression
             </p>
           </div>
@@ -543,8 +543,8 @@ export function HomeCoatShowcase() {
                 Choose your learning path.
               </h2>
               <p className="text-sm leading-relaxed text-[#D4D7D9] sm:text-base">
-                No vague buzzwords. No live LLMs. Move step by step from AI
-                awareness to responsible hospital workflows.
+                Clear, practical scenarios. Move step by step from AI awareness
+                to responsible hospital workflows.
               </p>
             </div>
 

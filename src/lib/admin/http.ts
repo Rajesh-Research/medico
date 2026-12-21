@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   AdminForbiddenError,
+  AdminGateLockedError,
   AdminUnauthorizedError,
   AdminValidationError,
 } from "@/lib/admin/auth";
@@ -18,6 +19,12 @@ export function adminErrorResponse(error: unknown): NextResponse {
     return NextResponse.json(
       { error: error.code, message: error.message },
       { status: 401 }
+    );
+  }
+  if (error instanceof AdminGateLockedError) {
+    return NextResponse.json(
+      { error: error.code, message: error.message },
+      { status: 403 }
     );
   }
   if (error instanceof AdminForbiddenError) {

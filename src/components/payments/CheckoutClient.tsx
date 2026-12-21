@@ -432,20 +432,20 @@ export function CheckoutClient({
           <Alert
             variant="success"
             data-testid="checkout-verified-banner"
-            className="border-2 border-emerald-400 bg-emerald-50"
+            className="border-2 border-[#86C232] bg-[#1E2B18] text-[#ECFCCB]"
           >
-            <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-            <AlertTitle className="text-base font-extrabold text-emerald-950">
+            <CheckCircle2 className="h-5 w-5 text-[#86C232]" />
+            <AlertTitle className="text-base font-bold text-[#FFFFFF]">
               {verifiedResult.levelCode === "ALL"
                 ? "Payment Verified & All 5 Levels Unlocked!"
                 : `Payment Verified & ${verifiedResult.levelCode} Unlocked!`}
             </AlertTitle>
-            <AlertDescription className="mt-2 space-y-3 text-emerald-900">
+            <AlertDescription className="mt-2 space-y-3 text-[#E6E9EB]">
               <p>
                 HMAC-SHA256 payment verification succeeded for receipt{" "}
-                <strong className="font-mono">{verifiedResult.receiptNumber}</strong>{" "}
+                <strong className="font-mono text-[#FFFFFF]">{verifiedResult.receiptNumber}</strong>{" "}
                 (Payment ID:{" "}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs">
+                <code className="rounded border border-[#61892F] bg-[#14171A] px-1.5 py-0.5 text-xs text-[#BEF264]">
                   {verifiedResult.paymentId}
                 </code>
                 ).{" "}
@@ -484,10 +484,10 @@ export function CheckoutClient({
           <Alert
             variant="destructive"
             data-testid="checkout-error-banner"
-            className="border-rose-300 bg-rose-50"
+            className="border-rose-400/70 bg-[#3B1D24] text-rose-100"
           >
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Checkout Verification Notice</AlertTitle>
+            <AlertTriangle className="h-4 w-4 text-rose-300" />
+            <AlertTitle className="font-bold text-[#FFFFFF]">Checkout Verification Notice</AlertTitle>
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         ) : null}
@@ -886,17 +886,17 @@ export function CheckoutClient({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full border-amber-300 text-amber-900 hover:bg-amber-50"
+                  className="w-full border-amber-400/60 bg-[#2B2418] text-amber-100 hover:bg-[#3A301C] hover:text-white"
                   disabled={isProcessingModal}
                   onClick={() => handleSandboxOutcome("tampered_signature")}
                 >
-                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTriangle className="h-4 w-4 text-amber-300" />
                   Test Tampered Signature (Expect Rejection)
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="w-full text-rose-700 hover:bg-rose-50"
+                  className="w-full text-rose-300 hover:bg-[#3B1D24] hover:text-rose-100"
                   disabled={isProcessingModal}
                   onClick={() => handleSandboxOutcome("failed")}
                 >

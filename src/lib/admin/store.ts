@@ -11,6 +11,7 @@ import {
   canTransitionChallengeStatus,
   hasAdminPermission,
 } from "@/lib/admin/rbac";
+import { isSuperAdminAllowedEmail } from "@/lib/admin/security";
 import type {
   AdminActor,
   AdminAggregatedAnalytics,
@@ -38,6 +39,7 @@ import type {
   ChallengeStatus,
   Database,
   Json,
+  RoleSlug,
 } from "@/lib/supabase/database.types";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import { containsBannedClinicalPhrase } from "@/lib/validators/admin";
@@ -51,6 +53,12 @@ export interface AdminRepository {
     action: "grant" | "revoke";
     reason: string;
   }): Promise<void>;
+  updateUserRole(params: {
+    actor: AdminActor;
+    targetUserId: string;
+    targetRole: "student" | "content_admin";
+    reason: string;
+  }): Promise<{ targetUserId: string; roleSlug: RoleSlug }>;
   updateLevelPrice(params: {
     actor: AdminActor;
     sku: string;
@@ -86,6 +94,7 @@ export interface AdminRepository {
 interface SandboxAdminDbState {
   prices: Map<string, AdminPriceRow>;
   challenges: Map<string, AdminChallengeWorkflowItem>;
+  userRoles: Map<string, RoleSlug>;
   auditLogs: AdminAuditLogRow[];
 }
 
@@ -105,6 +114,7 @@ const VALID_STRUCTURAL_TRANSITIONS = new Set([
 function seedSandboxAdminState(state: SandboxAdminDbState): void {
   state.prices.clear();
   state.challenges.clear();
+  state.userRoles.clear();
   state.auditLogs.length = 0;
 
   for (const lvl of LEVELS_CATALOG) {
@@ -160,6 +170,7 @@ function getSandboxAdminState(): SandboxAdminDbState {
     globalThis.__aveeranexSandboxAdmin = {
       prices: new Map(),
       challenges: new Map(),
+      userRoles: new Map(),
       auditLogs: [],
     };
     seedSandboxAdminState(globalThis.__aveeranexSandboxAdmin);
@@ -170,6 +181,24 @@ function getSandboxAdminState(): SandboxAdminDbState {
 export function resetSandboxAdminStore(): void {
   const state = getSandboxAdminState();
   seedSandboxAdminState(state);
+}
+
+export function recordSandboxAdminAudit(params: {
+  actor: AdminActor;
+  action: string;
+  entityType: string;
+  entityId: string;
+  beforeState?: Record<string, unknown> | null;
+  afterState?: Record<string, unknown> | null;
+}): void {
+  appendSandboxAudit(
+    params.actor,
+    params.action,
+    params.entityType,
+    params.entityId,
+    params.beforeState ?? null,
+    params.afterState ?? null
+  );
 }
 
 function appendSandboxAudit(
@@ -223,7 +252,7 @@ class SandboxAdminRepository implements AdminRepository {
             fullName: prof.fullName,
             institutionName: prof.institutionName,
             studyYear: prof.studyYear,
-            roleSlug: "student",
+            roleSlug: adminState.userRoles.get(prof.userId) ?? "student",
             unlockedLevels: unlocked,
             masteredLevelsCount: masteredCount,
             passportVisibility: prof.passportVisibility,
@@ -422,6 +451,63 @@ class SandboxAdminRepository implements AdminRepository {
       null,
       { levelCode: params.levelCode, reason: params.reason, action: params.action }
     );
+  }
+
+  async updateUserRole(params: {
+    actor: AdminActor;
+    targetUserId: string;
+    targetRole: "student" | "content_admin";
+    reason: string;
+  }): Promise<{ targetUserId: string; roleSlug: RoleSlug }> {
+    if (!hasAdminPermission(params.actor.role, "manage_roles")) {
+      throw new AdminForbiddenError("manage_roles", params.actor.role);
+    }
+
+    if (params.targetUserId === params.actor.userId) {
+      throw new AdminValidationError(
+        "Super Admin cannot change their own active account role."
+      );
+    }
+
+    const credSnap = getSandboxCredentialsSnapshotForAdmin();
+    const targetProfile = credSnap.profiles.find(
+      (p) => p.userId === params.targetUserId
+    );
+    if (!targetProfile) {
+      throw new AdminValidationError(
+        `User "${params.targetUserId}" not found.`
+      );
+    }
+
+    const targetEmail = "learner.demo@aveeranex.com";
+    if (isSuperAdminAllowedEmail(targetEmail)) {
+      throw new AdminValidationError(
+        "Primary allowlisted Super Admin accounts cannot be reassigned."
+      );
+    }
+
+    const adminState = getSandboxAdminState();
+    const previousRole = adminState.userRoles.get(params.targetUserId) ?? "student";
+    adminState.userRoles.set(params.targetUserId, params.targetRole);
+
+    appendSandboxAudit(
+      params.actor,
+      "user.role.updated",
+      "profile",
+      params.targetUserId,
+      { roleSlug: previousRole },
+      {
+        email: targetEmail,
+        fromRole: previousRole,
+        toRole: params.targetRole,
+        reason: params.reason,
+      }
+    );
+
+    return {
+      targetUserId: params.targetUserId,
+      roleSlug: params.targetRole,
+    };
   }
 
   async updateLevelPrice(params: {
@@ -1057,6 +1143,85 @@ class SupabaseAdminRepository implements AdminRepository {
       null,
       { levelCode: params.levelCode, reason: params.reason }
     );
+  }
+
+  async updateUserRole(params: {
+    actor: AdminActor;
+    targetUserId: string;
+    targetRole: "student" | "content_admin";
+    reason: string;
+  }): Promise<{ targetUserId: string; roleSlug: RoleSlug }> {
+    if (!hasAdminPermission(params.actor.role, "manage_roles")) {
+      throw new AdminForbiddenError("manage_roles", params.actor.role);
+    }
+
+    if (params.targetUserId === params.actor.userId) {
+      throw new AdminValidationError(
+        "Super Admin cannot change their own active account role."
+      );
+    }
+
+    const { data: targetProfile } = await this.admin
+      .from("profiles")
+      .select("id, email, role_id")
+      .eq("id", params.targetUserId)
+      .maybeSingle();
+
+    if (!targetProfile) {
+      throw new AdminValidationError(
+        `User "${params.targetUserId}" not found.`
+      );
+    }
+
+    if (isSuperAdminAllowedEmail(targetProfile.email)) {
+      throw new AdminValidationError(
+        "Primary allowlisted Super Admin accounts cannot be reassigned."
+      );
+    }
+
+    const { data: previousRoleRow } = await this.admin
+      .from("roles")
+      .select("slug")
+      .eq("id", targetProfile.role_id)
+      .maybeSingle();
+
+    const { data: nextRoleRow } = await this.admin
+      .from("roles")
+      .select("id, slug")
+      .eq("slug", params.targetRole)
+      .maybeSingle();
+
+    if (!nextRoleRow) {
+      throw new AdminValidationError(`Role "${params.targetRole}" not found.`);
+    }
+
+    const { error } = await this.admin
+      .from("profiles")
+      .update({ role_id: nextRoleRow.id })
+      .eq("id", targetProfile.id);
+
+    if (error) {
+      throw new AdminValidationError(`Failed to update role: ${error.message}`);
+    }
+
+    await this.logAudit(
+      params.actor,
+      "user.role.updated",
+      "profile",
+      targetProfile.id,
+      { roleSlug: previousRoleRow?.slug ?? "student" },
+      {
+        email: targetProfile.email,
+        fromRole: previousRoleRow?.slug ?? "student",
+        toRole: params.targetRole,
+        reason: params.reason,
+      }
+    );
+
+    return {
+      targetUserId: targetProfile.id,
+      roleSlug: params.targetRole,
+    };
   }
 
   async updateLevelPrice(params: {

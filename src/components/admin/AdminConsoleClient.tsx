@@ -11,6 +11,7 @@ import {
   CreditCard,
   ExternalLink,
   FileClock,
+  KeyRound,
   Lock,
   RefreshCw,
   ShieldAlert,
@@ -21,7 +22,13 @@ import {
 } from "lucide-react";
 import { formatInrFromPaise } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
-import { canInspectCurriculum, hasAdminPermission } from "@/lib/admin/rbac";
+import {
+  ADMIN_ROLE_LABELS,
+  canInspectCurriculum,
+  hasAdminPermission,
+  isAssignedAdminRole,
+  isSuperAdminRole,
+} from "@/lib/admin/rbac";
 import type {
   AdminChallengeWorkflowItem,
   AdminConsoleSnapshot,
@@ -41,12 +48,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 const STATUS_BADGE_CLASS: Record<ChallengeStatus, string> = {
-  draft: "border-slate-300 bg-slate-100 text-slate-800",
-  review: "border-amber-300 bg-amber-100 text-amber-950",
-  approved: "border-sky-300 bg-sky-100 text-sky-900",
-  published: "border-emerald-300 bg-emerald-100 text-emerald-900",
-  archived: "border-rose-200 bg-rose-50 text-rose-900",
+  draft: "border-[#5A6066] bg-[#31363B] text-[#E6E9EB]",
+  review: "border-amber-400/50 bg-[#2E2616] text-amber-200",
+  approved: "border-sky-400/50 bg-[#162736] text-sky-200",
+  published: "border-[#61892F] bg-[#24301C] text-[#BEF264]",
+  archived: "border-rose-400/50 bg-[#3B1D24] text-rose-200",
 };
+
+const ROLE_BADGE_CLASS = (roleSlug: string) => {
+  if (isSuperAdminRole(roleSlug)) {
+    return "border-[#86C232]/70 bg-[#26321D] text-[#A3DA54]";
+  }
+  if (isAssignedAdminRole(roleSlug)) {
+    return "border-amber-400/60 bg-[#2E2616] text-amber-200";
+  }
+  return "border-[#5A6066] bg-[#1B1E21] text-[#D4D7D9]";
+};
+
+const ALLOWLISTED_SUPERADMIN_EMAILS = new Set([
+  "kvrkkumar@gmail.com",
+  "info@aveeranex.com",
+  "aveeranex@gmail.com",
+]);
 
 interface AdminConsoleClientProps {
   initialSnapshot: AdminConsoleSnapshot;
@@ -98,13 +121,15 @@ export function AdminConsoleClient({
                 ? can("revoke_badges")
                 : initialTab === "audit"
                   ? can("view_audit_logs")
-                  : false;
+                  : initialTab === "security"
+                    ? can("manage_roles")
+                    : false;
 
   const [activeTab, setActiveTab] = React.useState(
     isValidInitialTab && initialTab ? initialTab : defaultTab
   );
 
-  // Students state
+  // Users / Learners state
   const [studentSearch, setStudentSearch] = React.useState("");
   const [unlockTargetUserId, setUnlockTargetUserId] = React.useState(
     initialSnapshot.students[0]?.userId ?? ""
@@ -116,6 +141,28 @@ export function AdminConsoleClient({
   const [unlockReason, setUnlockReason] = React.useState(
     "Institutional grant verified"
   );
+
+  // User <-> Admin Role Management state
+  const manageableStudents = initialSnapshot.students.filter(
+    (st) =>
+      st.userId !== initialSnapshot.actor.userId &&
+      !ALLOWLISTED_SUPERADMIN_EMAILS.has(st.email.trim().toLowerCase())
+  );
+  const [roleTargetUserId, setRoleTargetUserId] = React.useState(
+    manageableStudents[0]?.userId ?? ""
+  );
+  const [roleTargetSlug, setRoleTargetSlug] = React.useState<
+    "student" | "content_admin"
+  >("content_admin");
+  const [roleReason, setRoleReason] = React.useState(
+    "Assigned by Super Admin"
+  );
+
+  // Super Admin Password Config state
+  const [currentAdminPassword, setCurrentAdminPassword] = React.useState("");
+  const [newAdminPassword, setNewAdminPassword] = React.useState("");
+  const [confirmAdminPassword, setConfirmAdminPassword] = React.useState("");
+  const [isUpdatingPassword, setIsUpdatingPassword] = React.useState(false);
 
   // Pricing edits map keyed by SKU
   const [priceEdits, setPriceEdits] = React.useState<
@@ -198,6 +245,16 @@ export function AdminConsoleClient({
     if (!unlockTargetUserId && nextSnap.students[0]) {
       setUnlockTargetUserId(nextSnap.students[0].userId);
     }
+    if (!roleTargetUserId) {
+      const firstManageable = nextSnap.students.find(
+        (st) =>
+          st.userId !== nextSnap.actor.userId &&
+          !ALLOWLISTED_SUPERADMIN_EMAILS.has(st.email.trim().toLowerCase())
+      );
+      if (firstManageable) {
+        setRoleTargetUserId(firstManageable.userId);
+      }
+    }
     if (!selectedCredId && nextSnap.badges[0]) {
       setSelectedCredId(nextSnap.badges[0].credentialId);
     }
@@ -270,35 +327,99 @@ export function AdminConsoleClient({
     return true;
   });
 
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusNotice(null);
+    setIsUpdatingPassword(true);
+    try {
+      const res = await fetch("/api/admin/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword: currentAdminPassword,
+          newPassword: newAdminPassword,
+          confirmNewPassword: confirmAdminPassword,
+        }),
+      });
+      const json = (await res.json()) as { message?: string };
+      if (!res.ok) {
+        throw new Error(json.message ?? "Failed to update password.");
+      }
+      setCurrentAdminPassword("");
+      setNewAdminPassword("");
+      setConfirmAdminPassword("");
+      await refreshSnapshot();
+      setStatusNotice({
+        type: "success",
+        text: json.message ?? "Super Admin password updated.",
+      });
+    } catch (err) {
+      setStatusNotice({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Unable to update Super Admin password.",
+      });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleLockConsole = async () => {
+    setStatusNotice(null);
+    setIsRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/lock", { method: "POST" });
+      if (!res.ok) {
+        throw new Error("Unable to lock console.");
+      }
+      if (typeof window !== "undefined") {
+        window.location.reload();
+      }
+    } catch (err) {
+      setStatusNotice({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to lock console.",
+      });
+      setIsRefreshing(false);
+    }
+  };
+
   const selectedBadge =
     snapshot.badges.find((b) => b.credentialId === selectedCredId) ??
     snapshot.badges[0] ??
     null;
 
+  const currentManageableUsers = snapshot.students.filter(
+    (st) =>
+      st.userId !== snapshot.actor.userId &&
+      !ALLOWLISTED_SUPERADMIN_EMAILS.has(st.email.trim().toLowerCase())
+  );
+
   return (
-    <section className="bg-[var(--brand-grey)]/55 py-10 sm:py-12">
+    <section className="bg-[#222629] py-10 text-[#FFFFFF] sm:py-12">
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         {/* Header Bar */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#474B4F] bg-[#2A2E32] p-6 shadow-2xs lg:flex-row lg:items-center">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="maroonSoft">AVEERANEX Admin Console</Badge>
               <Badge
                 variant="outline"
                 data-testid="admin-active-role-badge"
-                className="border-emerald-300 bg-emerald-50 font-bold text-emerald-900"
+                className="border-[#61892F] bg-[#24301C] font-bold text-[#BEF264]"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {snapshot.actor.roleLabel}
               </Badge>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--brand-slate)] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
               Platform Governance &amp; Curriculum Operations
             </h1>
-            <p className="text-xs text-slate-600">
-              Signed in as <strong>{snapshot.actor.email}</strong> · Role-scoped
-              operations with append-only audit logs and zero learner/college
-              rankings.
+            <p className="text-xs text-[#D4D7D9]">
+              Signed in as <strong className="text-[#FFFFFF]">{snapshot.actor.email}</strong> · Super Admin
+              governance with append-only audit logs and zero rankings.
             </p>
           </div>
 
@@ -314,6 +435,16 @@ export function AdminConsoleClient({
             {snapshot.actor.isSandbox ? (
               <SandboxRoleSwitcher currentRole={snapshot.actor.role} />
             ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isRefreshing}
+              onClick={handleLockConsole}
+            >
+              <Lock className="h-3.5 w-3.5" />
+              Lock Console
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -390,12 +521,16 @@ export function AdminConsoleClient({
               <FileClock className="h-4 w-4" />
               Audit Logs
             </TabsTrigger>
+            <TabsTrigger value="security" disabled={!can("manage_roles")}>
+              <KeyRound className="h-4 w-4" />
+              Security
+            </TabsTrigger>
           </TabsList>
 
           {/* 1. AGGREGATED ANALYTICS */}
           <TabsContent value="analytics" className="space-y-6">
-            <div className="rounded-xl border border-teal-200 bg-teal-50/75 px-4 py-3 text-xs text-teal-950">
-              <strong className="font-bold">Privacy &amp; Parity Guard:</strong>{" "}
+            <div className="rounded-xl border border-teal-400/40 bg-[#152829] px-4 py-3 text-xs text-teal-100">
+              <strong className="font-bold text-[#FFFFFF]">Privacy &amp; Parity Guard:</strong>{" "}
               Analytics are strictly aggregated by curriculum level. College
               leaderboards and public rankings are permanently disabled
               per <code>AGENTS.md</code>.
@@ -534,25 +669,34 @@ export function AdminConsoleClient({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
-                          <th className="px-4 py-3">Learner</th>
+                        <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                          <th className="px-4 py-3">User</th>
+                          <th className="px-4 py-3">Role</th>
                           <th className="px-4 py-3">Institution</th>
                           <th className="px-4 py-3">Unlocked Wings</th>
                           <th className="px-4 py-3">Passport</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody className="divide-y divide-[#34383C] bg-[#2A2E32]">
                         {filteredStudents.map((st) => (
                           <tr key={st.userId}>
                             <td className="px-4 py-3">
-                              <p className="font-bold text-[var(--brand-slate)]">
+                              <p className="font-bold text-[#FFFFFF]">
                                 {st.fullName}
                               </p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-[11px] text-[#9FA3A6]">
                                 {st.email}
                               </p>
                             </td>
-                            <td className="px-4 py-3 text-xs text-slate-600">
+                            <td className="px-4 py-3">
+                              <span
+                                data-testid={`user-role-badge-${st.userId}`}
+                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${ROLE_BADGE_CLASS(st.roleSlug)}`}
+                              >
+                                {ADMIN_ROLE_LABELS[st.roleSlug]}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs text-[#D4D7D9]">
                               {st.institutionName || "—"} ({st.studyYear})
                             </td>
                             <td className="px-4 py-3">
@@ -565,12 +709,12 @@ export function AdminConsoleClient({
                                   ))}
                                 </div>
                               ) : (
-                                <span className="text-xs text-slate-400">
+                                <span className="text-xs text-[#9FA3A6]">
                                   None unlocked
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-xs capitalize">
+                            <td className="px-4 py-3 text-xs text-[#D4D7D9] capitalize">
                               {st.passportVisibility}
                             </td>
                           </tr>
@@ -581,100 +725,188 @@ export function AdminConsoleClient({
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-4">
-                <CardHeader className="border-b border-slate-100 pb-4">
-                  <CardTitle className="text-base">
-                    Grant or Revoke Level Unlock
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-5 text-xs">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="admin-student-id">Learner Account</Label>
-                    <select
-                      id="admin-student-id"
-                      value={unlockTargetUserId}
-                      onChange={(e) => setUnlockTargetUserId(e.target.value)}
-                      className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium"
-                    >
-                      {snapshot.students.map((st) => (
-                        <option key={st.userId} value={st.userId}>
-                          {st.fullName} ({st.userId})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <div className="space-y-6 lg:col-span-4">
+                <Card>
+                  <CardHeader className="border-b border-[#34383C] pb-4">
+                    <CardTitle className="text-base">
+                      Change Role (User &harr; Admin)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pt-5 text-xs">
+                    <p className="rounded-lg border border-amber-400/40 bg-[#2B2418] p-2.5 leading-relaxed text-amber-100">
+                      Only the three allowlisted emails hold Super Admin access.
+                      Assigned Admin accounts currently share the standard User
+                      view until separate Admin features are enabled later.
+                    </p>
 
-                  <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="admin-unlock-level">Level</Label>
+                      <Label htmlFor="admin-role-user-id">User Account</Label>
                       <select
-                        id="admin-unlock-level"
-                        value={unlockLevel}
-                        onChange={(e) =>
-                          setUnlockLevel(e.target.value as LevelRoomId)
-                        }
-                        className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium"
+                        id="admin-role-user-id"
+                        value={roleTargetUserId}
+                        onChange={(e) => setRoleTargetUserId(e.target.value)}
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
                       >
-                        {(["L1", "L2", "L3", "L4", "L5"] as const).map((lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {lvl}
+                        {currentManageableUsers.length === 0 ? (
+                          <option value="">No reassignable users found</option>
+                        ) : (
+                          currentManageableUsers.map((st) => (
+                            <option key={st.userId} value={st.userId}>
+                              {st.fullName} — {ADMIN_ROLE_LABELS[st.roleSlug]}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-role-target">Assigned Role</Label>
+                      <select
+                        id="admin-role-target"
+                        value={roleTargetSlug}
+                        onChange={(e) =>
+                          setRoleTargetSlug(
+                            e.target.value as "student" | "content_admin"
+                          )
+                        }
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                      >
+                        <option value="content_admin">
+                          Admin (No Separate Features Yet)
+                        </option>
+                        <option value="student">User (Standard Learner)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-role-reason">Reason</Label>
+                      <Input
+                        id="admin-role-reason"
+                        value={roleReason}
+                        onChange={(e) => setRoleReason(e.target.value)}
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="w-full"
+                      data-testid="admin-role-update-btn"
+                      disabled={!roleTargetUserId || isRefreshing}
+                      onClick={() =>
+                        runMutation(
+                          "/api/admin/students/role",
+                          "POST",
+                          {
+                            targetUserId: roleTargetUserId,
+                            targetRole: roleTargetSlug,
+                            reason: roleReason,
+                          },
+                          `Updated user role to ${roleTargetSlug === "content_admin" ? "Admin" : "User"}.`
+                        )
+                      }
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Save Role Assignment
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="border-b border-[#34383C] pb-4">
+                    <CardTitle className="text-base">
+                      Grant or Revoke Level Unlock
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pt-5 text-xs">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-student-id">Learner Account</Label>
+                      <select
+                        id="admin-student-id"
+                        value={unlockTargetUserId}
+                        onChange={(e) => setUnlockTargetUserId(e.target.value)}
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                      >
+                        {snapshot.students.map((st) => (
+                          <option key={st.userId} value={st.userId}>
+                            {st.fullName} ({st.userId})
                           </option>
                         ))}
                       </select>
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="admin-unlock-action">Action</Label>
-                      <select
-                        id="admin-unlock-action"
-                        value={unlockAction}
-                        onChange={(e) =>
-                          setUnlockAction(e.target.value as "grant" | "revoke")
-                        }
-                        className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium"
-                      >
-                        <option value="grant">Grant Unlock</option>
-                        <option value="revoke">Revoke Unlock</option>
-                      </select>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="admin-unlock-level">Level</Label>
+                        <select
+                          id="admin-unlock-level"
+                          value={unlockLevel}
+                          onChange={(e) =>
+                            setUnlockLevel(e.target.value as LevelRoomId)
+                          }
+                          className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                        >
+                          {(["L1", "L2", "L3", "L4", "L5"] as const).map((lvl) => (
+                            <option key={lvl} value={lvl}>
+                              {lvl}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="admin-unlock-action">Action</Label>
+                        <select
+                          id="admin-unlock-action"
+                          value={unlockAction}
+                          onChange={(e) =>
+                            setUnlockAction(e.target.value as "grant" | "revoke")
+                          }
+                          className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                        >
+                          <option value="grant">Grant Unlock</option>
+                          <option value="revoke">Revoke Unlock</option>
+                        </select>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="admin-unlock-reason">Audit Reason</Label>
-                    <Input
-                      id="admin-unlock-reason"
-                      value={unlockReason}
-                      onChange={(e) => setUnlockReason(e.target.value)}
-                    />
-                  </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-unlock-reason">Audit Reason</Label>
+                      <Input
+                        id="admin-unlock-reason"
+                        value={unlockReason}
+                        onChange={(e) => setUnlockReason(e.target.value)}
+                      />
+                    </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="w-full"
-                    disabled={!unlockTargetUserId || isRefreshing}
-                    onClick={() =>
-                      runMutation(
-                        "/api/admin/students/unlock",
-                        "POST",
-                        {
-                          targetUserId: unlockTargetUserId,
-                          levelCode: unlockLevel,
-                          action: unlockAction,
-                          reason: unlockReason,
-                        },
-                        `${unlockAction === "grant" ? "Granted" : "Revoked"} ${unlockLevel} unlock.`
-                      )
-                    }
-                  >
-                    {unlockAction === "grant" ? (
-                      <Unlock className="h-3.5 w-3.5" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5" />
-                    )}
-                    Apply Level Access Update
-                  </Button>
-                </CardContent>
-              </Card>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="w-full"
+                      disabled={!unlockTargetUserId || isRefreshing}
+                      onClick={() =>
+                        runMutation(
+                          "/api/admin/students/unlock",
+                          "POST",
+                          {
+                            targetUserId: unlockTargetUserId,
+                            levelCode: unlockLevel,
+                            action: unlockAction,
+                            reason: unlockReason,
+                          },
+                          `${unlockAction === "grant" ? "Granted" : "Revoked"} ${unlockLevel} unlock.`
+                        )
+                      }
+                    >
+                      {unlockAction === "grant" ? (
+                        <Unlock className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
+                      Apply Level Access Update
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </TabsContent>
 
@@ -1266,7 +1498,7 @@ export function AdminConsoleClient({
             </Card>
 
             {refundOrderId ? (
-              <Card className="border-amber-300 bg-amber-50/50">
+              <Card className="border-amber-400/50 bg-[#2B2418]">
                 <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
                   <div className="flex-1 space-y-1">
                     <Label htmlFor="admin-refund-reason">
@@ -1506,6 +1738,124 @@ export function AdminConsoleClient({
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* 8. SUPER ADMIN SECURITY & PASSWORD CONFIG */}
+          <TabsContent value="security" className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-12">
+              <Card className="lg:col-span-7">
+                <CardHeader className="border-b border-[#34383C] pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base text-[#FFFFFF]">
+                    <KeyRound className="h-4 w-4 text-[#86C232]" />
+                    Configure Super Admin Console Password
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5">
+                  <form
+                    onSubmit={handlePasswordUpdate}
+                    className="space-y-4 text-xs"
+                  >
+                    <p className="leading-relaxed text-[#D4D7D9]">
+                      Changing the Super Admin password immediately invalidates
+                      previous unlock sessions across all browsers. Passwords
+                      are stored using salted <code>scrypt</code> hashes on the
+                      server.
+                    </p>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="sa-current-password">
+                        Current Super Admin Password
+                      </Label>
+                      <Input
+                        id="sa-current-password"
+                        type="password"
+                        value={currentAdminPassword}
+                        onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="sa-new-password">
+                          New Password (min. 8 characters)
+                        </Label>
+                        <Input
+                          id="sa-new-password"
+                          type="password"
+                          value={newAdminPassword}
+                          onChange={(e) => setNewAdminPassword(e.target.value)}
+                          autoComplete="new-password"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="sa-confirm-password">
+                          Confirm New Password
+                        </Label>
+                        <Input
+                          id="sa-confirm-password"
+                          type="password"
+                          value={confirmAdminPassword}
+                          onChange={(e) =>
+                            setConfirmAdminPassword(e.target.value)
+                          }
+                          autoComplete="new-password"
+                          required
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      data-testid="superadmin-password-save-btn"
+                      disabled={isUpdatingPassword}
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      {isUpdatingPassword
+                        ? "Updating Password..."
+                        : "Update Super Admin Password"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-5">
+                <CardHeader className="border-b border-[#34383C] pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base text-[#FFFFFF]">
+                    <ShieldCheck className="h-4 w-4 text-[#86C232]" />
+                    Authorized Super Admin Allowlist
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-5 text-xs">
+                  <p className="text-[#D4D7D9]">
+                    Only the three emails below can ever access Super Admin
+                    governance tools:
+                  </p>
+                  <ul className="space-y-2">
+                    {[
+                      "kvrkkumar@gmail.com",
+                      "info@aveeranex.com",
+                      "aveeranex@gmail.com",
+                    ].map((email) => (
+                      <li
+                        key={email}
+                        className="flex items-center justify-between rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 py-2 font-mono text-[12px] text-[#E6E9EB]"
+                      >
+                        <span>{email}</span>
+                        <span className="rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 font-sans text-[10px] font-bold text-[#BEF264]">
+                          Authorized
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="pt-1 leading-relaxed text-[#9FA3A6]">
+                    All other accounts register strictly as Users. Super Admin
+                    can promote a User to Admin or revert an Admin to User under
+                    the <strong>Learners</strong> tab.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

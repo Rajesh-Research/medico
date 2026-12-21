@@ -37,7 +37,7 @@ export function LevelUnlockGateModal() {
       }}
     >
       {levelItem ? (
-        <DialogContent className="max-w-lg overflow-hidden p-0">
+        <DialogContent className="max-w-lg overflow-hidden border-[#5A6066] bg-[#1E2226] p-0 text-[#FFFFFF]">
           <div
             className="h-2.5 w-full"
             style={{ backgroundColor: levelItem.accentHex }}
@@ -46,55 +46,60 @@ export function LevelUnlockGateModal() {
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold text-white"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
                   style={{ backgroundColor: levelItem.accentHex }}
                 >
                   <Lock className="h-3 w-3" />
                   {levelItem.code} Locked
                 </span>
-                <Badge variant="outline" className="text-[11px]">
+                <Badge
+                  variant="outline"
+                  className="border-[#5A6066] bg-[#262A2E] text-[11px] font-bold text-[#E6E9EB]"
+                >
                   One-Time Unlock · No Subscription
                 </Badge>
               </div>
-              <DialogTitle className="pt-2 text-xl">
+              <DialogTitle className="pt-2 text-xl text-[#FFFFFF]">
                 {levelItem.title} — {levelItem.roomName}
               </DialogTitle>
-              <DialogDescription>{levelItem.description}</DialogDescription>
+              <DialogDescription className="text-[#D4D7D9]">
+                {levelItem.description}
+              </DialogDescription>
             </DialogHeader>
 
-            <div className="rounded-xl border border-slate-200 bg-[var(--brand-grey)]/75 p-4 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between text-slate-600">
+            <div className="space-y-2.5 rounded-xl border border-[#474B4F] bg-[#14171A] p-4 text-xs">
+              <div className="flex items-center justify-between text-[#D4D7D9]">
                 <span>10 Interactive Stations (3D + 2D Accessible Parity)</span>
-                <span className="font-bold text-slate-800">
+                <span className="font-bold text-[#FFFFFF]">
                   {levelItem.price.formattedBase}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-[#D4D7D9]">
                 <span>18% GST (Itemized Indian Tax · SAC 999293)</span>
-                <span className="font-semibold text-slate-800">
+                <span className="font-semibold text-[#FFFFFF]">
                   {levelItem.price.formattedGst}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[var(--brand-slate)]">
+              <div className="flex items-center justify-between border-t border-[#34383C] pt-2.5 text-sm font-bold text-[#FFFFFF]">
                 <span>Total INR Payable</span>
-                <span className="text-[var(--brand-maroon)]">
+                <span className="text-[#86C232]">
                   {levelItem.price.formattedTotal}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-1.5 text-xs text-slate-600">
+            <div className="space-y-1.5 text-xs text-[#E6E9EB]">
               {levelItem.learningOutcomes.slice(0, 2).map((outcome) => (
                 <p key={outcome} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#86C232]" />
                   <span>{outcome}</span>
                 </p>
               ))}
             </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/75 p-3 text-[11px] leading-relaxed text-amber-950">
-              <span className="inline-flex items-center gap-1 font-bold">
-                <ShieldAlert className="h-3.5 w-3.5 text-amber-700" />
+            <div className="rounded-xl border border-amber-400/50 bg-[#2B2418] p-3 text-[11px] leading-relaxed text-amber-100">
+              <span className="inline-flex items-center gap-1 font-bold text-[#FDE68A]">
+                <ShieldAlert className="h-3.5 w-3.5 text-amber-300" />
                 Educational Scope:
               </span>{" "}
               {NON_CLINICAL_DISCLAIMER}
@@ -119,13 +124,14 @@ export function LevelUnlockGateModal() {
               </Button>
             </div>
 
-            <div className="border-t border-slate-200 pt-2 text-center">
+            <div className="border-t border-[#34383C] pt-2 text-center">
               <Link
                 href="/checkout?level=ALL"
                 onClick={() => closeLockedRoomPrompt()}
-                className="text-xs font-semibold text-[#61892F] hover:underline"
+                className="text-xs font-bold text-[#86C232] hover:text-[#A3DA54] hover:underline"
               >
-                Or unlock entire 5-level package ({FULL_PACKAGE_CATALOG.price.formattedTotal}) &rarr;
+                Or unlock entire 5-level package (
+                {FULL_PACKAGE_CATALOG.price.formattedTotal}) &rarr;
               </Link>
             </div>
           </div>

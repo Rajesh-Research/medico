@@ -69,7 +69,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             type="email"
             value={initialProfile.email}
             disabled
-            className="bg-slate-50 text-slate-500"
+            className="bg-[#181B1E] text-[#B6BCC2]"
           />
         </div>
 
@@ -84,7 +84,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             autoComplete="tel"
           />
           {state.fieldErrors?.phone?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.phone[0]}
             </p>
           ) : null}
@@ -101,7 +101,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             required
           />
           {state.fieldErrors?.fullName?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.fullName[0]}
             </p>
           ) : null}
@@ -126,7 +126,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             ))}
           </select>
           {state.fieldErrors?.studyYear?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.studyYear[0]}
             </p>
           ) : null}
@@ -144,7 +144,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           required
         />
         {state.fieldErrors?.institutionName?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.institutionName[0]}
           </p>
         ) : null}
@@ -160,7 +160,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           autoComplete="street-address"
         />
         {state.fieldErrors?.address?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.address[0]}
           </p>
         ) : null}
@@ -177,7 +177,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             autoComplete="address-level2"
           />
           {state.fieldErrors?.city?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.city[0]}
             </p>
           ) : null}
@@ -192,7 +192,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             autoComplete="address-level1"
           />
           {state.fieldErrors?.state?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.state[0]}
             </p>
           ) : null}
@@ -210,7 +210,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             autoComplete="country-name"
           />
           {state.fieldErrors?.country?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.country[0]}
             </p>
           ) : null}
@@ -225,7 +225,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             autoComplete="postal-code"
           />
           {state.fieldErrors?.pinCode?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.pinCode[0]}
             </p>
           ) : null}

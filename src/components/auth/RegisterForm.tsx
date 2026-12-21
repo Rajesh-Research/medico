@@ -58,7 +58,7 @@ export function RegisterForm(props: RegisterFormProps) {
           autoComplete="name"
         />
         {state.fieldErrors?.fullName?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.fullName[0]}
           </p>
         ) : null}
@@ -76,7 +76,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="email"
           />
           {state.fieldErrors?.email?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.email[0]}
             </p>
           ) : null}
@@ -93,7 +93,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="tel"
           />
           {state.fieldErrors?.phone?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.phone[0]}
             </p>
           ) : null}
@@ -113,7 +113,7 @@ export function RegisterForm(props: RegisterFormProps) {
             required
           />
           {state.fieldErrors?.institutionName?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.institutionName[0]}
             </p>
           ) : null}
@@ -139,7 +139,7 @@ export function RegisterForm(props: RegisterFormProps) {
             ))}
           </select>
           {state.fieldErrors?.studyYear?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.studyYear[0]}
             </p>
           ) : null}
@@ -157,7 +157,7 @@ export function RegisterForm(props: RegisterFormProps) {
           autoComplete="street-address"
         />
         {state.fieldErrors?.address?.[0] ? (
-          <p className="text-xs font-medium text-rose-700">
+          <p className="text-xs font-medium text-rose-300">
             {state.fieldErrors.address[0]}
           </p>
         ) : null}
@@ -175,7 +175,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="address-level2"
           />
           {state.fieldErrors?.city?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.city[0]}
             </p>
           ) : null}
@@ -192,7 +192,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="address-level1"
           />
           {state.fieldErrors?.state?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.state[0]}
             </p>
           ) : null}
@@ -212,7 +212,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="country-name"
           />
           {state.fieldErrors?.country?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.country[0]}
             </p>
           ) : null}
@@ -229,7 +229,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="postal-code"
           />
           {state.fieldErrors?.pinCode?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.pinCode[0]}
             </p>
           ) : null}
@@ -248,7 +248,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="new-password"
           />
           {state.fieldErrors?.password?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.password[0]}
             </p>
           ) : null}
@@ -265,7 +265,7 @@ export function RegisterForm(props: RegisterFormProps) {
             autoComplete="new-password"
           />
           {state.fieldErrors?.confirmPassword?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.confirmPassword[0]}
             </p>
           ) : null}

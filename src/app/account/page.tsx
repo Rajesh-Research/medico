@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LogOut, ShieldCheck, UserCircle2 } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth";
+import { resolveCurrentAdminActor } from "@/lib/admin/auth";
+import { isSuperAdminRole } from "@/lib/admin/rbac";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { ProfileForm } from "@/components/auth/ProfileForm";
@@ -43,6 +45,8 @@ export default async function AccountPage() {
     .maybeSingle();
 
   const metadataFields = user.user_metadata ?? {};
+  const adminActor = await resolveCurrentAdminActor();
+  const isSuperAdmin = Boolean(adminActor && isSuperAdminRole(adminActor.role));
 
   return (
     <section className="bg-[#222629] py-12 text-[#FFFFFF]">
@@ -57,7 +61,9 @@ export default async function AccountPage() {
                 <h1 className="text-xl font-bold text-[#FFFFFF]">
                   {profile?.full_name || "Medical Learner"}
                 </h1>
-                <Badge variant="maroonSoft">Individual Account</Badge>
+                <Badge variant="maroonSoft">
+                  {isSuperAdmin ? "Super Admin" : "Individual Account"}
+                </Badge>
               </div>
               <p className="text-sm text-[#D4D7D9]">
                 {profile?.email ?? user.email}, Passport:{" "}
@@ -159,10 +165,15 @@ export default async function AccountPage() {
                   Your profile is stored securely in Supabase PostgreSQL with
                   strict Row-Level Security isolating your records.
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#D4D7D9]">
                   Passport ID: <code>{profile?.passport_slug ?? "Pending"}</code>
                 </p>
-                <Button size="sm" asChild className="w-full">
+                {isSuperAdmin ? (
+                  <Button size="sm" asChild className="w-full">
+                    <Link href="/admin">Open Super Admin Console</Link>
+                  </Button>
+                ) : null}
+                <Button size="sm" variant={isSuperAdmin ? "outline" : "default"} asChild className="w-full">
                   <Link href="/dashboard">Dashboard &amp; Badges</Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild className="w-full">

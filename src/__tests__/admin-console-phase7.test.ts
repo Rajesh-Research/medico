@@ -5,15 +5,25 @@ import { POST as revokeBadgePost } from "@/app/api/admin/badges/revoke/route";
 import { GET as challengeBlueprintGet } from "@/app/api/admin/challenges/[stationId]/route";
 import { POST as saveDraftPost } from "@/app/api/admin/challenges/draft/route";
 import { POST as workflowPost } from "@/app/api/admin/challenges/workflow/route";
+import { POST as lockPost } from "@/app/api/admin/lock/route";
 import { GET as overviewGet } from "@/app/api/admin/overview/route";
+import { POST as passwordPost } from "@/app/api/admin/password/route";
 import { PATCH as pricingPatch } from "@/app/api/admin/pricing/route";
 import { POST as refundPost } from "@/app/api/admin/refunds/route";
+import { POST as userRolePost } from "@/app/api/admin/students/role/route";
 import { POST as studentUnlockPost } from "@/app/api/admin/students/unlock/route";
+import { POST as unlockPost } from "@/app/api/admin/unlock/route";
 import { POST as createOrderPost } from "@/app/api/payments/orders/route";
 import { POST as sandboxCompletePost } from "@/app/api/payments/sandbox/complete/route";
 import { POST as verifyPaymentPost } from "@/app/api/payments/verify/route";
 import { submitChallengeResponseAction } from "@/lib/actions/assessment";
 import { setSandboxAdminRoleOverrideForTests } from "@/lib/admin/auth";
+import {
+  isSuperAdminAllowedEmail,
+  resetSandboxAdminSecurityStore,
+  setSandboxSuperadminGateLockedForTests,
+  verifySuperadminPassword,
+} from "@/lib/admin/security";
 import { resetSandboxAdminStore } from "@/lib/admin/store";
 import {
   getCredentialRepository,
@@ -54,9 +64,10 @@ function collectTsFiles(dirPath: string): string[] {
   return files;
 }
 
-describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () => {
+describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governance", () => {
   beforeEach(() => {
     setSandboxAdminRoleOverrideForTests("super_admin");
+    resetSandboxAdminSecurityStore();
     resetSandboxPaymentStore();
     resetSandboxCredentialStore({ empty: false });
     resetSandboxAdminStore();
@@ -64,96 +75,206 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
 
   afterEach(() => {
     setSandboxAdminRoleOverrideForTests(null);
+    resetSandboxAdminSecurityStore();
   });
 
-  it("enforces strict RBAC across student, content_admin, medical_reviewer, finance_admin, support_admin, and super_admin", async () => {
-    // Student is completely denied from /api/admin/overview
-    setSandboxAdminRoleOverrideForTests("student");
-    expect((await overviewGet()).status).toBe(403);
+  it("restricts Super Admin allowlist strictly to the 3 authorized emails", () => {
+    expect(isSuperAdminAllowedEmail("kvrkkumar@gmail.com")).toBe(true);
+    expect(isSuperAdminAllowedEmail("  INFO@AVEERANEX.COM ")).toBe(true);
+    expect(isSuperAdminAllowedEmail("aveeranex@gmail.com")).toBe(true);
+    expect(isSuperAdminAllowedEmail("someone@example.com")).toBe(false);
+    expect(isSuperAdminAllowedEmail("admin@aveeranex.com")).toBe(false);
+    expect(isSuperAdminAllowedEmail("")).toBe(false);
+  });
 
-    // Content Admin cannot adjust pricing or process refunds or revoke badges
-    setSandboxAdminRoleOverrideForTests("content_admin");
+  it("denies /admin APIs to Users and non-superadmin Admin roles (no separate features yet)", async () => {
+    for (const deniedRole of [
+      "student",
+      "content_admin",
+      "medical_reviewer",
+      "finance_admin",
+      "support_admin",
+    ] as const) {
+      setSandboxAdminRoleOverrideForTests(deniedRole);
+      expect((await overviewGet()).status).toBe(403);
+      expect(
+        (
+          await pricingPatch(
+            jsonReq(
+              "http://localhost:3000/api/admin/pricing",
+              { sku: "DWC_LEVEL_1", baseRupees: 15, isActive: true },
+              "PATCH"
+            )
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await saveDraftPost(
+            jsonReq("http://localhost:3000/api/admin/challenges/draft", {
+              stationId: "L1-S01",
+              title: "Unauthorized Edit",
+              scenarioBrief: "Unauthorized draft attempt text.",
+              learningObjective: "Should fail with 403.",
+            })
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await studentUnlockPost(
+            jsonReq("http://localhost:3000/api/admin/students/unlock", {
+              targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+              levelCode: "L1",
+              action: "grant",
+              reason: "Unauthorized test",
+            })
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await userRolePost(
+            jsonReq("http://localhost:3000/api/admin/students/role", {
+              targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+              targetRole: "content_admin",
+              reason: "Unauthorized role change",
+            })
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await revokeBadgePost(
+            jsonReq("http://localhost:3000/api/admin/badges/revoke", {
+              credentialId: "AVNX-DWC-L1-2026-DEMO01",
+              action: "revoke",
+              reason: "Unauthorized test",
+            })
+          )
+        ).status
+      ).toBe(403);
+    }
+
+    setSandboxAdminRoleOverrideForTests("super_admin");
     expect((await overviewGet()).status).toBe(200);
+  });
+
+  it("enforces Super Admin password gate unlock, lock, and password configuration changes", async () => {
+    setSandboxAdminRoleOverrideForTests("super_admin");
+    expect((await verifySuperadminPassword("test@123")).valid).toBe(true);
+    expect((await verifySuperadminPassword("wrong-pass")).valid).toBe(false);
+
+    // Lock console -> protected APIs reject with 403 SUPERADMIN_LOCKED
+    expect((await lockPost()).status).toBe(200);
+    const lockedOverview = await overviewGet();
+    expect(lockedOverview.status).toBe(403);
+    const lockedJson = (await lockedOverview.json()) as { error: string };
+    expect(lockedJson.error).toBe("SUPERADMIN_LOCKED");
+
+    // Wrong password rejected with 401
+    const badUnlock = await unlockPost(
+      jsonReq("http://localhost:3000/api/admin/unlock", { password: "nope" })
+    );
+    expect(badUnlock.status).toBe(401);
+
+    // Correct initial password unlocks
+    const okUnlock = await unlockPost(
+      jsonReq("http://localhost:3000/api/admin/unlock", { password: "test@123" })
+    );
+    expect(okUnlock.status).toBe(200);
+    expect((await overviewGet()).status).toBe(200);
+
+    // Reject mismatched confirmation password
+    const mismatchRes = await passwordPost(
+      jsonReq("http://localhost:3000/api/admin/password", {
+        currentPassword: "test@123",
+        newPassword: "NewStrongPassword#2026",
+        confirmNewPassword: "MismatchPassword#2026",
+      })
+    );
+    expect(mismatchRes.status).toBe(400);
+
+    // Update password cleanly
+    const updateRes = await passwordPost(
+      jsonReq("http://localhost:3000/api/admin/password", {
+        currentPassword: "test@123",
+        newPassword: "NewStrongPassword#2026",
+        confirmNewPassword: "NewStrongPassword#2026",
+      })
+    );
+    expect(updateRes.status).toBe(200);
+
+    // Old password invalidated, new password accepted
+    setSandboxSuperadminGateLockedForTests(true);
     expect(
       (
-        await pricingPatch(
-          jsonReq(
-            "http://localhost:3000/api/admin/pricing",
-            { sku: "DWC_LEVEL_1", baseRupees: 15, isActive: true },
-            "PATCH"
-          )
-        )
-      ).status
-    ).toBe(403);
-    expect(
-      (
-        await revokeBadgePost(
-          jsonReq("http://localhost:3000/api/admin/badges/revoke", {
-            credentialId: "AVNX-DWC-L1-2026-DEMO01",
-            action: "revoke",
-            reason: "Unauthorized test",
+        await unlockPost(
+          jsonReq("http://localhost:3000/api/admin/unlock", {
+            password: "test@123",
           })
         )
       ).status
-    ).toBe(403);
-
-    // Finance Admin can manage pricing, cannot edit challenge drafts
-    setSandboxAdminRoleOverrideForTests("finance_admin");
-    const financeOverview = await overviewGet();
-    expect(financeOverview.status).toBe(200);
+    ).toBe(401);
     expect(
       (
-        await pricingPatch(
-          jsonReq(
-            "http://localhost:3000/api/admin/pricing",
-            { sku: "BUNDLE_ALL_5", baseRupees: 999, isActive: true },
-            "PATCH"
-          )
+        await unlockPost(
+          jsonReq("http://localhost:3000/api/admin/unlock", {
+            password: "NewStrongPassword#2026",
+          })
         )
       ).status
     ).toBe(200);
-    expect(
-      (
-        await saveDraftPost(
-          jsonReq("http://localhost:3000/api/admin/challenges/draft", {
-            stationId: "L1-S01",
-            title: "Updated Station",
-            scenarioBrief: "Updated synthetic educational brief text.",
-            learningObjective: "Verify outputs responsibly.",
-          })
-        )
-      ).status
-    ).toBe(403);
+  });
 
-    // Support Admin can revoke badges & grant unlocks, cannot change pricing
-    setSandboxAdminRoleOverrideForTests("support_admin");
-    expect(
-      (
-        await studentUnlockPost(
-          jsonReq("http://localhost:3000/api/admin/students/unlock", {
-            targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
-            levelCode: "L1",
-            action: "grant",
-            reason: "Support grant test",
-          })
-        )
-      ).status
-    ).toBe(200);
-    expect(
-      (
-        await pricingPatch(
-          jsonReq(
-            "http://localhost:3000/api/admin/pricing",
-            { sku: "DWC_LEVEL_1", baseRupees: 9, isActive: true },
-            "PATCH"
-          )
-        )
-      ).status
-    ).toBe(403);
+  it("allows Super Admin to promote/demote Users <-> Admin and blocks self-demotion", async () => {
+    setSandboxAdminRoleOverrideForTests("super_admin");
+
+    // Promote user -> Admin
+    const promoteRes = await userRolePost(
+      jsonReq("http://localhost:3000/api/admin/students/role", {
+        targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+        targetRole: "content_admin",
+        reason: "Temporary review delegate",
+      })
+    );
+    expect(promoteRes.status).toBe(200);
+
+    const afterPromote = (await (await overviewGet()).json()) as {
+      students: Array<{ userId: string; roleSlug: string }>;
+      auditLogs: Array<{ action: string }>;
+    };
+    const userRow = afterPromote.students.find(
+      (s) => s.userId === SANDBOX_DEFAULT_ACTOR.userId
+    );
+    expect(userRow?.roleSlug).toBe("content_admin");
+    expect(afterPromote.auditLogs.map((a) => a.action)).toContain(
+      "user.role.updated"
+    );
+
+    // Demote Admin -> User
+    const demoteRes = await userRolePost(
+      jsonReq("http://localhost:3000/api/admin/students/role", {
+        targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+        targetRole: "student",
+        reason: "Returning to standard user role",
+      })
+    );
+    expect(demoteRes.status).toBe(200);
+
+    // Self-demotion blocked
+    const selfRes = await userRolePost(
+      jsonReq("http://localhost:3000/api/admin/students/role", {
+        targetUserId: "sandbox-actor-super_admin",
+        targetRole: "student",
+        reason: "Attempt self demote",
+      })
+    );
+    expect(selfRes.status).toBe(400);
   });
 
   it("enforces Draft -> Review -> Approved -> Published -> Archived workflow and blocks banned clinical phrases", async () => {
-    setSandboxAdminRoleOverrideForTests("content_admin");
+    setSandboxAdminRoleOverrideForTests("super_admin");
 
     const bannedTitle = ["Certified", "Digital", "Doctor"].join(" ");
     const bannedRes = await saveDraftPost(
@@ -166,7 +287,6 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     );
     expect(bannedRes.status).toBe(400);
 
-    // Save clean Draft
     const draftRes = await saveDraftPost(
       jsonReq("http://localhost:3000/api/admin/challenges/draft", {
         stationId: "L1-S02",
@@ -192,39 +312,30 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     );
     expect(skipRes.status).toBe(400);
 
-    // Submit Draft -> Review
-    const submitRes = await workflowPost(
-      jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
-        stationId: "L1-S02",
-        targetStatus: "review",
-        reviewNotes: "Ready for medical reviewer audit.",
-      })
-    );
-    expect(submitRes.status).toBe(200);
+    expect(
+      (
+        await workflowPost(
+          jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
+            stationId: "L1-S02",
+            targetStatus: "review",
+            reviewNotes: "Ready for review.",
+          })
+        )
+      ).status
+    ).toBe(200);
 
-    // Content Admin cannot self-approve a Review item (403)
-    const selfApproveRes = await workflowPost(
-      jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
-        stationId: "L1-S02",
-        targetStatus: "approved",
-        reviewNotes: "Self approve attempt",
-      })
-    );
-    expect(selfApproveRes.status).toBe(403);
+    expect(
+      (
+        await workflowPost(
+          jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
+            stationId: "L1-S02",
+            targetStatus: "approved",
+            reviewNotes: "Non-clinical AI literacy framing verified.",
+          })
+        )
+      ).status
+    ).toBe(200);
 
-    // Medical Reviewer approves Review -> Approved
-    setSandboxAdminRoleOverrideForTests("medical_reviewer");
-    const approveRes = await workflowPost(
-      jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
-        stationId: "L1-S02",
-        targetStatus: "approved",
-        reviewNotes: "Non-clinical AI literacy framing verified.",
-      })
-    );
-    expect(approveRes.status).toBe(200);
-
-    // Content Admin publishes Approved -> Published, then Archives Published -> Archived
-    setSandboxAdminRoleOverrideForTests("content_admin");
     const publishRes = await workflowPost(
       jsonReq("http://localhost:3000/api/admin/challenges/workflow", {
         stationId: "L1-S02",
@@ -256,7 +367,6 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
   it("recalculates 18% GST on pricing updates, processes refunds revoking unlocks, and revokes badges with audit logs", async () => {
     setSandboxAdminRoleOverrideForTests("super_admin");
 
-    // 1. Pricing GST math update
     const priceRes = await pricingPatch(
       jsonReq(
         "http://localhost:3000/api/admin/pricing",
@@ -272,7 +382,6 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     expect(priceJson.price.gstAmountPaise).toBe(1800);
     expect(priceJson.price.totalAmountPaise).toBe(11800);
 
-    // 2. Payment + Refund -> Unlock Revocation
     const orderRes = await createOrderPost(
       jsonReq("http://localhost:3000/api/payments/orders", { levelCode: "L4" })
     );
@@ -295,7 +404,7 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     const refRes = await refundPost(
       jsonReq("http://localhost:3000/api/admin/refunds", {
         orderId: order.id,
-        reason: "Finance admin verified duplicate request",
+        reason: "Super Admin verified duplicate request",
       })
     );
     expect(refRes.status).toBe(200);
@@ -303,7 +412,6 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
       await payRepo.isLevelUnlocked(SANDBOX_DEFAULT_ACTOR.userId, "L4")
     ).toBe(false);
 
-    // 3. Badge Revocation -> immediately reflects on verifyCredentialPublic
     const revRes = await revokeBadgePost(
       jsonReq("http://localhost:3000/api/admin/badges/revoke", {
         credentialId: "AVNX-DWC-L2-2026-DEMO02",
@@ -319,7 +427,6 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     );
     expect(verifyAfterRevoke.result).toBe("revoked");
 
-    // 4. Aggregated analytics (no rankings/leaderboards) + audit logs
     const overviewRes = await overviewGet();
     expect(overviewRes.status).toBe(200);
     const snapshot = (await overviewRes.json()) as {
@@ -341,32 +448,28 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     expect(auditActions).toContain("badge.revoke");
   });
 
-  it("allows Super Admin, Content Admin, and Medical Reviewer to inspect full station rubrics while blocking other roles", async () => {
-    for (const allowedRole of [
-      "super_admin",
-      "content_admin",
-      "medical_reviewer",
-    ] as const) {
-      setSandboxAdminRoleOverrideForTests(allowedRole);
-      const res = await challengeBlueprintGet(
-        new Request("http://localhost:3000/api/admin/challenges/L1-S01"),
-        { params: Promise.resolve({ stationId: "L1-S01" }) }
-      );
-      expect(res.status).toBe(200);
-      const json = (await res.json()) as {
-        station: {
-          stationId: string;
-          rubric: { type: string };
-          postSubmissionSummary: string;
-        };
+  it("allows only Super Admin to inspect full station rubrics and blueprints", async () => {
+    setSandboxAdminRoleOverrideForTests("super_admin");
+    const okRes = await challengeBlueprintGet(
+      new Request("http://localhost:3000/api/admin/challenges/L1-S01"),
+      { params: Promise.resolve({ stationId: "L1-S01" }) }
+    );
+    expect(okRes.status).toBe(200);
+    const json = (await okRes.json()) as {
+      station: {
+        stationId: string;
+        rubric: { type: string };
+        postSubmissionSummary: string;
       };
-      expect(json.station.stationId).toBe("L1-S01");
-      expect(json.station.rubric.type).toBeTruthy();
-      expect(json.station.postSubmissionSummary.length).toBeGreaterThan(10);
-    }
+    };
+    expect(json.station.stationId).toBe("L1-S01");
+    expect(json.station.rubric.type).toBeTruthy();
+    expect(json.station.postSubmissionSummary.length).toBeGreaterThan(10);
 
     for (const deniedRole of [
       "student",
+      "content_admin",
+      "medical_reviewer",
       "finance_admin",
       "support_admin",
     ] as const) {
@@ -379,7 +482,7 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     }
   });
 
-  it("allows Super Admin QA live evaluation on locked wings without mutating student unlocks, while blocking student role", async () => {
+  it("allows Super Admin QA live evaluation on locked wings without mutating user unlocks", async () => {
     const payRepo = getPaymentRepository();
     expect(await payRepo.isLevelUnlocked(SANDBOX_DEFAULT_ACTOR.userId, "L3")).toBe(
       false
@@ -418,7 +521,7 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     ).rejects.toThrow(/LEVEL_LOCKED/);
   });
 
-  it("never imports server-only admin store or auth resolvers into client components", () => {
+  it("never imports server-only admin store, auth, or security modules into client components", () => {
     const root = process.cwd();
     const files = [
       ...collectTsFiles(path.join(root, "src", "components")),
@@ -428,7 +531,11 @@ describe("Phase 7 Role-Based Admin Console, Workflow Governance & Security", () 
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, "utf8");
       if (content.includes('"use client"') || content.includes("'use client'")) {
-        for (const forbidden of ["@/lib/admin/store", "@/lib/admin/auth"]) {
+        for (const forbidden of [
+          "@/lib/admin/store",
+          "@/lib/admin/auth",
+          "@/lib/admin/security",
+        ]) {
           expect(
             content,
             `Client file leaked admin server module (${forbidden}): ${filePath}`

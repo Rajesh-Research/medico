@@ -41,89 +41,83 @@ export default function PricingPage() {
                 <CreditCard className="h-5 w-5 text-[#86C232]" />
                 Level Pricing
               </CardTitle>
-              <span className="text-xs font-semibold text-[#9FA3A6]">
+              <span className="text-xs font-semibold text-[#D4D7D9]">
                 One-time unlocks &bull; Incl. 18% GST
               </span>
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-xs font-bold tracking-wide text-[#9FA3A6] uppercase">
-                    <th className="px-6 py-3.5">Level &amp; Room</th>
-                    <th className="px-5 py-3.5 text-right">Price</th>
-                    <th className="px-6 py-3.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#34383C]">
-                  {LEVELS_CATALOG.map((level) => (
-                    <tr
-                      key={level.code}
-                      className="transition-colors duration-150 hover:bg-[#31363B]/70"
+            {/* Desktop header row */}
+            <div className="hidden grid-cols-[1fr_110px_210px] items-center gap-4 border-b border-[#474B4F] bg-[#1B1E21] px-6 py-3.5 text-xs font-bold tracking-wide text-[#B6BCC2] uppercase sm:grid">
+              <span>Level &amp; Room</span>
+              <span className="text-right">Price</span>
+              <span className="text-right">Action</span>
+            </div>
+
+            <div className="divide-y divide-[#34383C]">
+              {LEVELS_CATALOG.map((level) => (
+                <div
+                  key={level.code}
+                  className="flex flex-col gap-3 px-4 py-4 transition-colors duration-150 hover:bg-[#31363B]/70 sm:grid sm:grid-cols-[1fr_110px_210px] sm:items-center sm:gap-4 sm:px-6"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+                      style={{ backgroundColor: level.accentHex }}
                     >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-                            style={{ backgroundColor: level.accentHex }}
-                          >
-                            {level.code}
-                          </span>
-                          <div>
-                            <p className="font-bold text-[#FFFFFF]">
-                              {level.title}
-                            </p>
-                            <p className="text-xs text-[#D4D7D9]">
-                              {level.roomName}, 10 stations
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-right text-base font-bold text-[#FFFFFF]">
-                        {level.price.formattedTotal}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <Button size="sm" asChild>
-                          <Link href={`/checkout?level=${level.code}`}>
-                            Unlock {level.code}
-                          </Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="bg-[#1B1E21] font-bold text-[#FFFFFF]">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#61892F] text-[10px] font-bold text-white">
-                          ALL
-                        </span>
-                        <div>
-                          <p className="font-bold text-[#FFFFFF]">
-                            {FULL_PACKAGE_CATALOG.title}
-                          </p>
-                          <p className="text-xs font-normal text-[#D4D7D9]">
-                            {FULL_PACKAGE_CATALOG.roomName} &middot; One-time
-                            payment
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-right text-base font-bold text-[#86C232]">
-                      {formatInrFromPaise(
-                        FULL_PACKAGE_CATALOG.price.totalPaise
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <Button size="sm" asChild>
-                        <Link href="/checkout?level=ALL">
-                          Unlock Entire Package
+                      {level.code}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#FFFFFF]">{level.title}</p>
+                      <p className="text-xs text-[#D4D7D9]">
+                        {level.roomName}, 10 stations
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 sm:contents">
+                    <span className="text-lg font-bold text-[#FFFFFF] sm:text-right sm:text-base">
+                      {level.price.formattedTotal}
+                    </span>
+                    <div className="sm:flex sm:justify-end">
+                      <Button size="sm" asChild className="w-auto">
+                        <Link href={`/checkout?level=${level.code}`}>
+                          Unlock {level.code}
                         </Link>
                       </Button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex flex-col gap-3 bg-[#1B1E21] px-4 py-5 font-bold text-[#FFFFFF] sm:grid sm:grid-cols-[1fr_110px_210px] sm:items-center sm:gap-4 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#61892F] text-[10px] font-bold text-white">
+                    ALL
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#FFFFFF]">
+                      {FULL_PACKAGE_CATALOG.title}
+                    </p>
+                    <p className="text-xs font-normal text-[#D4D7D9]">
+                      {FULL_PACKAGE_CATALOG.roomName} &middot; One-time payment
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 sm:contents">
+                  <span className="text-lg font-bold text-[#86C232] sm:text-right sm:text-base">
+                    {formatInrFromPaise(FULL_PACKAGE_CATALOG.price.totalPaise)}
+                  </span>
+                  <div className="sm:flex sm:justify-end">
+                    <Button size="sm" asChild className="w-auto">
+                      <Link href="/checkout?level=ALL">
+                        Unlock Entire Package
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>

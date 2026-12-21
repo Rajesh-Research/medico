@@ -37,18 +37,20 @@ export function NodeInspectEngine({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-slate-200 bg-slate-950 p-3 text-slate-100">
+    <div className="space-y-3.5 text-[#FFFFFF]">
+      <div className="rounded-xl border border-[#474B4F] bg-[#101316] p-3.5 text-[#E6E9EB]">
         <p className="text-[11px] font-bold tracking-wider text-sky-300 uppercase">
           {data.terminalTitle}
         </p>
-        <p className="mt-1 text-xs font-bold text-white">{data.documentHeader}</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+        <p className="mt-1 text-sm font-bold text-[#FFFFFF]">
+          {data.documentHeader}
+        </p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[#E2E8F0]">
           {data.documentBody}
         </p>
       </div>
 
-      <div className="space-y-2" role="group" aria-label="Terminal hotspots">
+      <div className="space-y-2.5" role="group" aria-label="Terminal hotspots">
         {data.hotspots.map((hotspot) => {
           const isFlagged = flaggedIds.includes(hotspot.id);
           return (
@@ -57,26 +59,26 @@ export function NodeInspectEngine({
               type="button"
               aria-pressed={isFlagged}
               onClick={() => toggleFlag(hotspot.id)}
-              className={`w-full rounded-xl border p-3 text-left transition-all ${
+              className={`w-full rounded-xl border p-3.5 text-left transition-all ${
                 isFlagged
-                  ? "border-rose-500 bg-rose-50/90 shadow-2xs"
-                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                  ? "border-rose-400 bg-[#3B1D24] text-[#FFFFFF] shadow-2xs"
+                  : "border-[#5A6066] bg-[#222629] text-[#FFFFFF] hover:border-[#86C232] hover:bg-[#2A2E32]"
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[var(--brand-slate)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[13px] font-bold text-[#FFFFFF]">
                     {hotspot.label}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2 py-0.5 text-[10px] font-bold text-[#D4D7D9]">
                     {hotspot.category}
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     isFlagged
-                      ? "bg-rose-600 text-white"
-                      : "bg-slate-100 text-slate-600"
+                      ? "bg-rose-500 text-white"
+                      : "border border-[#5A6066] bg-[#14171A] text-[#E6E9EB]"
                   }`}
                 >
                   {isFlagged ? (
@@ -92,7 +94,7 @@ export function NodeInspectEngine({
                   )}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+              <p className="mt-2 text-[13px] leading-relaxed text-[#E6E9EB]">
                 {hotspot.excerpt}
               </p>
             </button>
@@ -101,7 +103,7 @@ export function NodeInspectEngine({
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs font-semibold text-slate-600">
+        <span className="text-xs font-semibold text-[#D4D7D9]">
           {flaggedIds.length} hotspot(s) flagged
         </span>
         <Button
@@ -110,7 +112,7 @@ export function NodeInspectEngine({
           disabled={isSubmitting}
           onClick={handleSubmit}
           style={{ backgroundColor: accentHex }}
-          className="text-white hover:opacity-95"
+          className="font-bold text-white hover:opacity-95"
         >
           {isSubmitting ? (
             <>

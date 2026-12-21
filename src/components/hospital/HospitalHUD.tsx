@@ -15,6 +15,7 @@ import {
   Receipt,
   RotateCw,
   ShieldAlert,
+  Shuffle,
   Sparkles,
   Sun,
   Unlock,
@@ -30,6 +31,7 @@ import {
   LOBBY_PORTALS,
 } from "@/data/hospital-layout";
 import type { PublicChallengePayload } from "@/data/kb/types";
+import { getRandomizedRoomStations } from "@/lib/assessment/randomize";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
 import {
   useHospital3DStore,
@@ -43,24 +45,25 @@ import { Button } from "@/components/ui/button";
 const MOOD_TAG: Record<AivaMood, { label: string; className: string }> = {
   neutral: {
     label: "Neutral",
-    className: "bg-sky-500/20 text-sky-200 border-sky-400/40",
+    className: "bg-sky-500/25 text-sky-100 border-sky-400/50",
   },
   hinting: {
     label: "Hinting",
-    className: "bg-teal-500/20 text-teal-200 border-teal-400/40",
+    className: "bg-teal-500/25 text-teal-100 border-teal-400/50",
   },
   alert: {
     label: "Safety Alert",
-    className: "bg-amber-500/25 text-amber-200 border-amber-400/50",
+    className: "bg-amber-500/25 text-amber-100 border-amber-400/50",
   },
   celebrating: {
     label: "Celebrating",
-    className: "bg-[#86C232]/20 text-[#86C232] border-[#86C232]/50",
+    className: "bg-[#86C232]/25 text-[#D9F99D] border-[#86C232]/60",
   },
 };
 
 interface HospitalHUDProps {
   publicChallenges?: Record<string, PublicChallengePayload>;
+  questionOrderSeed?: string | null;
   adminQa?: HospitalAdminQaInfo;
   renderEngine?: "webgl" | "software_3d";
   webglDiagnostic?: string | null;
@@ -69,6 +72,7 @@ interface HospitalHUDProps {
 
 export function HospitalHUD({
   publicChallenges = {},
+  questionOrderSeed = null,
   adminQa,
   renderEngine = "webgl",
   webglDiagnostic = null,
@@ -98,8 +102,16 @@ export function HospitalHUD({
 
   const activeRoomSpec =
     activeRoom === "lobby" ? null : getRoomById(activeRoom);
-  const roomStations =
-    activeRoom === "lobby" ? [] : getStationsByRoom(activeRoom);
+
+  const orderedRoomStations = React.useMemo(() => {
+    if (activeRoom === "lobby") return [];
+    return getRandomizedRoomStations(
+      getStationsByRoom(activeRoom),
+      activeRoom,
+      questionOrderSeed
+    );
+  }, [activeRoom, questionOrderSeed]);
+
   const focusedStation = activeStationId
     ? getStationById(activeStationId) ?? null
     : null;
@@ -108,7 +120,7 @@ export function HospitalHUD({
     : undefined;
 
   const focusedIdx = focusedStation
-    ? roomStations.findIndex((s) => s.id === focusedStation.id)
+    ? orderedRoomStations.findIndex((s) => s.id === focusedStation.id)
     : -1;
 
   const roomEntries = activeRoomSpec
@@ -150,12 +162,12 @@ export function HospitalHUD({
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between gap-2 p-3 sm:p-4">
       {/* Top Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 px-3.5 py-2 text-white shadow-lg">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#5A6066] bg-[#16191D]/95 px-3.5 py-2 text-white shadow-lg">
           {activeRoom !== "lobby" ? (
             <button
               type="button"
               onClick={goToLobby}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-[#86C232] hover:text-[#86C232]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#5A6066] bg-[#222629] px-2.5 py-1 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#86C232]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Lobby
@@ -171,7 +183,7 @@ export function HospitalHUD({
             ) : (
               <Sparkles className="h-4 w-4 text-[#86C232]" />
             )}
-            <span className="text-xs font-bold tracking-wide sm:text-sm">
+            <span className="text-xs font-bold tracking-wide text-[#FFFFFF] sm:text-sm">
               {activeRoomSpec
                 ? `${activeRoomSpec.roomId} · ${activeRoomSpec.roomName}`
                 : "Central Digital Hospital Lobby"}
@@ -185,20 +197,26 @@ export function HospitalHUD({
           </span>
 
           {activeRoomSpec ? (
-            <span
-              className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-white"
-              style={{
-                borderColor: `${activeRoomSpec.accentHex}80`,
-                backgroundColor: `${activeRoomSpec.accentHex}33`,
-              }}
-            >
-              {activeRoomSpec.roomId} Score: {roomScore}/100 &middot; Safety:{" "}
-              {roomSafetyPassed ? "Passed" : "Pending"}
-            </span>
+            <>
+              <span
+                className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-white"
+                style={{
+                  borderColor: `${activeRoomSpec.accentHex}AA`,
+                  backgroundColor: `${activeRoomSpec.accentHex}40`,
+                }}
+              >
+                {activeRoomSpec.roomId} Score: {roomScore}/100 &middot; Safety:{" "}
+                {roomSafetyPassed ? "Passed" : "Pending"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#61892F] bg-[#24301C] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]">
+                <Shuffle className="h-3 w-3" />
+                {questionOrderSeed ? "Randomized Order" : "QA Canonical Order"}
+              </span>
+            </>
           ) : null}
 
           {activeRoom === "L5" ? (
-            <span className="rounded-full border border-rose-300/40 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-bold text-rose-100">
+            <span className="rounded-full border border-rose-400/50 bg-rose-900/50 px-2.5 py-0.5 text-[11px] font-bold text-rose-100">
               2030 Bridge: {l5CleanCount}/10 Clean
               {l5AlertCount > 0 ? ` · ${l5AlertCount} Alert` : ""}
             </span>
@@ -206,7 +224,7 @@ export function HospitalHUD({
         </div>
 
         {/* Graphics Mode + Background Theme Slicer + Audio Controls */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 p-1.5 text-white shadow-lg">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[#5A6066] bg-[#16191D]/95 p-1.5 text-white shadow-lg">
           <div
             role="group"
             aria-label="3D and 2D graphics mode"
@@ -218,10 +236,10 @@ export function HospitalHUD({
                 type="button"
                 aria-pressed={graphicsMode === opt.id}
                 onClick={() => setGraphicsMode(opt.id)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
                   graphicsMode === opt.id
-                    ? "bg-[#86C232] text-[#181B1E] font-bold"
-                    : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
+                    ? "bg-[#86C232] text-[#181B1E]"
+                    : "text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
                 }`}
               >
                 {opt.label}
@@ -248,7 +266,7 @@ export function HospitalHUD({
                   className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
                     active
                       ? "bg-[#86C232] text-[#181B1E]"
-                      : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
+                      : "text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
                   }`}
                 >
                   <Icon className="h-3 w-3" />
@@ -262,10 +280,10 @@ export function HospitalHUD({
             type="button"
             aria-pressed={audioEnabled}
             onClick={toggleAudio}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
               audioEnabled
-                ? "border-[#86C232] bg-[#26321D] text-[#86C232]"
-                : "border-[#474B4F] bg-[#222629] text-[#D4D7D9] hover:bg-[#2A2E32]"
+                ? "border-[#86C232] bg-[#26321D] text-[#BEF264]"
+                : "border-[#5A6066] bg-[#222629] text-[#E6E9EB] hover:bg-[#2A2E32]"
             }`}
           >
             {audioEnabled ? (
@@ -283,7 +301,7 @@ export function HospitalHUD({
 
           <Link
             href="/payments"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1.5 text-xs font-semibold text-[#D4D7D9] transition-colors hover:border-[#86C232] hover:text-white"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#5A6066] bg-[#222629] px-2.5 py-1.5 text-xs font-bold text-[#E6E9EB] transition-colors hover:border-[#86C232] hover:text-white"
           >
             <Receipt className="h-3.5 w-3.5" />
             Payments
@@ -292,7 +310,7 @@ export function HospitalHUD({
           {renderEngine === "software_3d" ? (
             <div
               data-testid="software-3d-pill"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-900/40 px-2.5 py-1 text-xs font-bold text-sky-100"
               title={
                 webglDiagnostic
                   ? `${webglDiagnostic} To restore GPU WebGL, restart all Chrome/Edge windows or enable Graphics Acceleration in browser settings.`
@@ -304,7 +322,7 @@ export function HospitalHUD({
                 <button
                   type="button"
                   onClick={onRetryWebGL}
-                  className="inline-flex items-center gap-1 rounded bg-sky-500/25 px-1.5 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-sky-500/40"
+                  className="inline-flex items-center gap-1 rounded bg-sky-500/30 px-1.5 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-sky-500/50"
                 >
                   <RotateCw className="h-3 w-3" />
                   Retry GPU WebGL
@@ -317,19 +335,19 @@ export function HospitalHUD({
             <>
               <span
                 data-testid="hospital-qa-active-badge"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#86C232]/60 bg-[#26321D] px-2.5 py-1.5 text-xs font-bold text-[#86C232]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#86C232]/70 bg-[#26321D] px-2.5 py-1.5 text-xs font-bold text-[#BEF264]"
               >
                 {adminQa.roleLabel ?? "Super Admin"} QA · All 50 Unlocked
               </span>
               <Link
                 href={`/admin?tab=challenges${activeStationId ? `&station=${activeStationId}` : ""}`}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-[#2E2616] px-2.5 py-1.5 text-xs font-bold text-amber-100 transition-colors hover:bg-[#3A301C]"
               >
                 Inspect in /admin
               </Link>
               <Link
                 href="/hospital"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#474B4F] bg-[#222629] px-2.5 py-1.5 text-xs font-semibold text-[#D4D7D9] transition-colors hover:bg-[#2A2E32]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#5A6066] bg-[#222629] px-2.5 py-1.5 text-xs font-bold text-[#E6E9EB] transition-colors hover:bg-[#2A2E32]"
               >
                 Exit QA
               </Link>
@@ -337,7 +355,7 @@ export function HospitalHUD({
           ) : adminQa?.allowed ? (
             <Link
               href="/hospital?adminPreview=1"
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25"
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-[#2E2616] px-2.5 py-1.5 text-xs font-bold text-amber-100 transition-colors hover:bg-[#3A301C]"
             >
               Super Admin QA
             </Link>
@@ -345,34 +363,42 @@ export function HospitalHUD({
         </div>
       </div>
 
-      {/* Middle Row: Scrollable Interactive Station Panel */}
+      {/* Middle Row: High-Contrast Dark Scrollable Interactive Station Drawer */}
       <div className="flex min-h-0 flex-1 items-center justify-end">
         {focusedStation && activeRoomSpec ? (
-          <div className="pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/98 text-[var(--brand-slate)] shadow-2xl">
+          <div className="pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#5A6066] bg-[#1C2024]/98 text-[#FFFFFF] shadow-2xl">
             {/* Fixed Drawer Header */}
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
-              <div className="space-y-1">
+            <div className="flex items-start justify-between gap-2 border-b border-[#34383C] bg-[#14171A] px-4 py-3">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {focusedIdx >= 0 ? (
+                    <span className="rounded-full bg-[#86C232] px-2.5 py-0.5 text-xs font-bold text-[#181B1E]">
+                      Q{focusedIdx + 1} of {orderedRoomStations.length}
+                    </span>
+                  ) : null}
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-xs font-extrabold text-white"
+                    className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
                     style={{ backgroundColor: activeRoomSpec.accentHex }}
                   >
                     {focusedStation.id}
                   </span>
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge
+                    variant="outline"
+                    className="border-[#5A6066] bg-[#222629] text-[11px] font-bold text-[#E6E9EB]"
+                  >
                     {focusedStation.interactionType}
                   </Badge>
                   {focusedStation.isMandatorySafety ? (
                     <Badge
                       variant="outline"
-                      className="border-amber-300 bg-amber-50 text-[11px] text-amber-900"
+                      className="border-amber-400/60 bg-[#2E2616] text-[11px] font-bold text-amber-200"
                     >
                       <ShieldAlert className="h-3 w-3" />
                       Safety Gate
                     </Badge>
                   ) : null}
                 </div>
-                <h2 className="text-sm font-extrabold leading-snug sm:text-base">
+                <h2 className="text-sm font-bold leading-snug text-[#FFFFFF] sm:text-base">
                   {focusedStation.title}
                 </h2>
               </div>
@@ -383,11 +409,11 @@ export function HospitalHUD({
                   size="sm"
                   variant="ghost"
                   disabled={focusedIdx <= 0}
-                  aria-label="Previous station"
-                  className="h-7 w-7 p-0"
+                  aria-label="Previous question"
+                  className="h-7 w-7 p-0 text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
                   onClick={() => {
                     if (focusedIdx > 0) {
-                      focusStation(roomStations[focusedIdx - 1].id);
+                      focusStation(orderedRoomStations[focusedIdx - 1].id);
                     }
                   }}
                 >
@@ -398,16 +424,17 @@ export function HospitalHUD({
                   size="sm"
                   variant="ghost"
                   disabled={
-                    focusedIdx < 0 || focusedIdx >= roomStations.length - 1
+                    focusedIdx < 0 ||
+                    focusedIdx >= orderedRoomStations.length - 1
                   }
-                  aria-label="Next station"
-                  className="h-7 w-7 p-0"
+                  aria-label="Next question"
+                  className="h-7 w-7 p-0 text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
                   onClick={() => {
                     if (
                       focusedIdx >= 0 &&
-                      focusedIdx < roomStations.length - 1
+                      focusedIdx < orderedRoomStations.length - 1
                     ) {
-                      focusStation(roomStations[focusedIdx + 1].id);
+                      focusStation(orderedRoomStations[focusedIdx + 1].id);
                     }
                   }}
                 >
@@ -417,7 +444,7 @@ export function HospitalHUD({
                   type="button"
                   onClick={clearStationFocus}
                   aria-label="Close station focus"
-                  className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  className="rounded-md p-1 text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -430,6 +457,7 @@ export function HospitalHUD({
                 station={focusedStation}
                 accentHex={activeRoomSpec.accentHex}
                 challenge={focusedChallenge}
+                questionOrderSeed={questionOrderSeed}
                 adminPreview={Boolean(adminQa?.active)}
               />
             </div>
@@ -442,8 +470,8 @@ export function HospitalHUD({
         <div
           className={`pointer-events-auto max-w-2xl rounded-2xl border p-3 text-white shadow-xl transition-colors duration-150 ${
             visualAlertActive
-              ? "border-rose-400/90 bg-rose-950/94"
-              : "border-[#474B4F] bg-[#181B1E]/92"
+              ? "border-rose-400/90 bg-rose-950/95"
+              : "border-[#5A6066] bg-[#16191D]/95"
           }`}
         >
           <div className="flex items-start gap-3">
@@ -461,7 +489,7 @@ export function HospitalHUD({
             <div aria-live="polite" className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold tracking-wider text-[#86C232] uppercase">
+                  <span className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
                     AIVA Co-Intern
                   </span>
                   <span
@@ -473,13 +501,13 @@ export function HospitalHUD({
                 <button
                   type="button"
                   onClick={replayAivaSpeech}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#474B4F] bg-[#222629] px-2 py-0.5 text-[10px] font-semibold text-white hover:border-[#86C232] hover:text-[#86C232]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#5A6066] bg-[#222629] px-2 py-0.5 text-[10px] font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
                 >
                   <RotateCw className="h-3 w-3" />
                   Replay
                 </button>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#E6E9EB] sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#F1F5F9] sm:text-sm">
                 {aivaMessage}
               </p>
             </div>
@@ -487,7 +515,7 @@ export function HospitalHUD({
         </div>
 
         {/* Bottom Quick-Jump Rail */}
-        <div className="pointer-events-auto overflow-x-auto rounded-2xl border border-[#474B4F] bg-[#181B1E]/92 p-2 text-white shadow-xl">
+        <div className="pointer-events-auto overflow-x-auto rounded-2xl border border-[#5A6066] bg-[#16191D]/95 p-2 text-white shadow-xl">
           {activeRoom === "lobby" ? (
             <div className="flex items-stretch gap-2">
               {LOBBY_PORTALS.map((portal) => {
@@ -497,7 +525,7 @@ export function HospitalHUD({
                     key={portal.roomId}
                     type="button"
                     onClick={() => enterRoom(portal.roomId)}
-                    className="flex min-w-[180px] flex-1 items-center justify-between gap-2.5 rounded-xl border border-[#474B4F] bg-[#222629] px-3 py-2 text-left transition-colors duration-150 hover:border-[#86C232] hover:bg-[#2A2E32]"
+                    className="flex min-w-[185px] flex-1 items-center justify-between gap-2.5 rounded-xl border border-[#5A6066] bg-[#222629] px-3 py-2 text-left transition-colors duration-150 hover:border-[#86C232] hover:bg-[#2A2E32]"
                   >
                     <div className="flex items-center gap-2.5">
                       <span
@@ -507,10 +535,10 @@ export function HospitalHUD({
                         {portal.roomId}
                       </span>
                       <div>
-                        <p className="text-xs font-bold text-white">
+                        <p className="text-xs font-bold text-[#FFFFFF]">
                           {portal.roomName}
                         </p>
-                        <p className="text-[10px] text-[#9FA3A6]">
+                        <p className="text-[11px] font-medium text-[#D4D7D9]">
                           {isUnlocked
                             ? `${portal.title} · Unlocked`
                             : `Locked · ${portal.priceLabel}`}
@@ -520,7 +548,7 @@ export function HospitalHUD({
                     {isUnlocked ? (
                       <Unlock className="h-3.5 w-3.5 shrink-0 text-[#86C232]" />
                     ) : (
-                      <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                     )}
                   </button>
                 );
@@ -528,7 +556,7 @@ export function HospitalHUD({
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
-              {roomStations.map((station) => {
+              {orderedRoomStations.map((station, idx) => {
                 const isFocused = activeStationId === station.id;
                 const isDone = completedStations.includes(station.id);
                 const grade = stationGrades[station.id];
@@ -537,25 +565,37 @@ export function HospitalHUD({
                     key={station.id}
                     type="button"
                     onClick={() => focusStation(station.id)}
-                    className={`flex min-w-[92px] flex-1 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition-colors duration-150 ${
+                    className={`flex min-w-[106px] flex-1 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition-colors duration-150 ${
                       isFocused
                         ? "border-[#86C232] bg-[#86C232] text-[#181B1E]"
-                        : "border-[#474B4F] bg-[#222629] text-[#E6E9EB] hover:border-[#6B6E70] hover:bg-[#2A2E32]"
+                        : "border-[#5A6066] bg-[#222629] text-[#FFFFFF] hover:border-[#86C232]/70 hover:bg-[#2A2E32]"
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between text-[10px] font-extrabold">
-                      <span>S{String(station.stationNumber).padStart(2, "0")}</span>
+                    <div className="flex w-full items-center justify-between text-[11px] font-bold">
+                      <span>
+                        Q{idx + 1} · {station.id}
+                      </span>
                       {isDone ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                        <CheckCircle2
+                          className={`h-3.5 w-3.5 ${isFocused ? "text-[#181B1E]" : "text-[#86C232]"}`}
+                        />
                       ) : grade ? (
-                        <span className="text-[9px] text-amber-400">
+                        <span
+                          className={`text-[10px] font-bold ${isFocused ? "text-[#181B1E]" : "text-amber-300"}`}
+                        >
                           {grade.scoreAwarded}/10
                         </span>
                       ) : station.isMandatorySafety ? (
-                        <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
+                        <ShieldAlert
+                          className={`h-3.5 w-3.5 ${isFocused ? "text-[#181B1E]" : "text-amber-300"}`}
+                        />
                       ) : null}
                     </div>
-                    <span className="mt-0.5 line-clamp-1 text-[11px] font-semibold">
+                    <span
+                      className={`mt-0.5 line-clamp-1 text-[11px] font-semibold ${
+                        isFocused ? "text-[#181B1E]" : "text-[#E6E9EB]"
+                      }`}
+                    >
                       {station.title}
                     </span>
                   </button>

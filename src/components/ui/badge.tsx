@@ -14,7 +14,7 @@ const badgeVariants = cva(
         secondary:
           "border-[#474B4F] bg-[#31363B] text-[#E6E9EB]",
         outline:
-          "border-[#474B4F] bg-transparent text-[#D4D7D9]",
+          "border-[#5A6066] bg-[#222629]/85 text-[#E6E9EB]",
       },
     },
     defaultVariants: {

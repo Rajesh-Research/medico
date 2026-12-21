@@ -313,10 +313,31 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       "Revoked credential AVNX-DWC-L2-2026-DEMO02"
     );
 
+    // User <-> Admin role toggle & Security password tab
+    await page.getByRole("tab", { name: /Learners/i }).click();
+    await page.getByTestId("admin-role-update-btn").click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "Updated user role to Admin"
+    );
+    await page.getByLabel("Assigned Role").selectOption("student");
+    await page.getByTestId("admin-role-update-btn").click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "Updated user role to User"
+    );
+
+    await page.getByRole("tab", { name: /Security/i }).click();
+    await expect(
+      page.getByTestId("superadmin-password-save-btn")
+    ).toBeVisible();
+    await expect(page.getByText("kvrkkumar@gmail.com").first()).toBeVisible();
+    await expect(page.getByText("info@aveeranex.com").first()).toBeVisible();
+    await expect(page.getByText("aveeranex@gmail.com").first()).toBeVisible();
+
     // Audit log check
     await page.getByRole("tab", { name: /Audit Logs/i }).click();
     await expect(page.getByText("challenge.workflow.published").first()).toBeVisible();
     await expect(page.getByText("badge.revoke").first()).toBeVisible();
+    await expect(page.getByText("user.role.updated").first()).toBeVisible();
 
     // Public verification reflects newly revoked credential
     await page.goto("/verify/AVNX-DWC-L2-2026-DEMO02");
@@ -324,8 +345,10 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       "Credential Revoked"
     );
 
-    // Switch role to Student -> 403 restricted UI, then restore Super Admin
+    // Switch role to Admin (no separate features) & User -> 403 restricted UI, then restore Super Admin
     await page.goto("/admin");
+    await page.getByLabel("Sandbox Role Preview").selectOption("content_admin");
+    await expect(page.getByTestId("admin-forbidden-card")).toBeVisible();
     await page.getByLabel("Sandbox Role Preview").selectOption("student");
     await expect(page.getByTestId("admin-forbidden-card")).toBeVisible();
     await page.getByLabel("Sandbox Role Preview").selectOption("super_admin");

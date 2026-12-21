@@ -34,12 +34,12 @@ export const metadata: Metadata = {
 };
 
 const ORDER_STATUS_STYLE: Record<string, string> = {
-  paid: "bg-emerald-100 text-emerald-900 border-emerald-200",
-  created: "bg-slate-100 text-slate-800 border-slate-200",
-  pending: "bg-sky-100 text-sky-900 border-sky-200",
-  failed: "bg-rose-100 text-rose-900 border-rose-200",
-  refunded: "bg-amber-100 text-amber-950 border-amber-300",
-  cancelled: "bg-slate-100 text-slate-600 border-slate-200",
+  paid: "bg-[#24301C] text-[#BEF264] border-[#61892F]",
+  created: "bg-[#31363B] text-[#E6E9EB] border-[#5A6066]",
+  pending: "bg-[#162736] text-sky-200 border-sky-400/50",
+  failed: "bg-[#3B1D24] text-rose-200 border-rose-400/50",
+  refunded: "bg-[#2E2616] text-amber-200 border-amber-400/50",
+  cancelled: "bg-[#222629] text-[#B6BCC2] border-[#474B4F]",
 };
 
 export default async function PaymentsHistoryPage() {
@@ -238,7 +238,7 @@ export default async function PaymentsHistoryPage() {
 
         {/* Chronological Order & GST Ledger */}
         <Card className="overflow-hidden">
-          <CardHeader className="border-b border-slate-100 bg-slate-50/70">
+          <CardHeader className="border-b border-[#34383C] bg-[#1B1E21]">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Receipt className="h-5 w-5 text-[var(--brand-maroon)]" />
               Order &amp; Razorpay Payment Ledger
@@ -283,7 +283,7 @@ export default async function PaymentsHistoryPage() {
                       });
 
                       return (
-                        <tr key={order.id} className="hover:bg-slate-50/70">
+                        <tr key={order.id} className="hover:bg-[#31363B]/60">
                           <td className="px-4 py-3.5 align-top">
                             <p className="font-mono text-xs font-bold text-[var(--brand-slate)]">
                               {order.receiptNumber}

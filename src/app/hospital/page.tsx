@@ -28,6 +28,7 @@ export default async function HospitalPage({
 }) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   let graphicsMode: GraphicsPreference = "high_3d";
+  let authenticatedUserId: string | null = null;
   const { unlockedLevels: studentUnlockedRooms } =
     await getUnlockedLevelsForCurrentUser();
 
@@ -52,6 +53,7 @@ export default async function HospitalPage({
       } = await supabase.auth.getUser();
 
       if (user) {
+        authenticatedUserId = user.id;
         const { data: profile } = await supabase
           .from("profiles")
           .select("graphics_preference")
@@ -63,7 +65,14 @@ export default async function HospitalPage({
         }
       }
     }
+  } else {
+    authenticatedUserId = "sandbox-learner";
   }
+
+  // Super Admin QA inspects canonical order; every learner receives a unique randomized order.
+  const questionOrderSeed = isAdminQaPreview
+    ? null
+    : (authenticatedUserId ?? "visitor-session");
 
   const effectiveUnlockedRooms = isAdminQaPreview
     ? ALL_LEVEL_CODES
@@ -87,6 +96,7 @@ export default async function HospitalPage({
           unlockedRooms: effectiveUnlockedRooms,
         }}
         publicChallenges={publicChallenges}
+        questionOrderSeed={questionOrderSeed}
         adminQa={{
           allowed: adminQaAllowed,
           active: isAdminQaPreview,
@@ -94,7 +104,7 @@ export default async function HospitalPage({
           initialStationId,
         }}
       />
-      <div className="border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-600">
+      <div className="border-t border-[#474B4F] bg-[#181B1E] px-4 py-3 text-center text-xs text-[#D4D7D9]">
         {NON_CLINICAL_DISCLAIMER}
       </div>
     </div>

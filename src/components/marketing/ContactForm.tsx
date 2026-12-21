@@ -51,7 +51,7 @@ export function ContactForm() {
             required
           />
           {state.fieldErrors?.fullName?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.fullName[0]}
             </p>
           ) : null}
@@ -67,7 +67,7 @@ export function ContactForm() {
             required
           />
           {state.fieldErrors?.email?.[0] ? (
-            <p className="text-xs font-medium text-rose-700">
+            <p className="text-xs font-medium text-rose-300">
               {state.fieldErrors.email[0]}
             </p>
           ) : null}

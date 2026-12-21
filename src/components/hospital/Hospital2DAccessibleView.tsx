@@ -11,6 +11,7 @@ import {
   Lock,
   Monitor,
   RotateCw,
+  Shuffle,
   Sparkles,
   Unlock,
   Volume2,
@@ -25,6 +26,7 @@ import {
   LOBBY_PORTALS,
 } from "@/data/hospital-layout";
 import type { PublicChallengePayload } from "@/data/kb/types";
+import { getRandomizedRoomStations } from "@/lib/assessment/randomize";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
 import { useHospital3DStore } from "@/store/useHospital3DStore";
 import { StationChallengePanel } from "@/components/assessment/StationChallengePanel";
@@ -42,10 +44,10 @@ const MOOD_LABEL: Record<AivaMood, string> = {
 };
 
 const MOOD_BADGE_STYLE: Record<AivaMood, string> = {
-  neutral: "bg-sky-100 text-sky-900 border-sky-200",
-  hinting: "bg-teal-100 text-teal-900 border-teal-200",
-  alert: "bg-amber-100 text-amber-950 border-amber-300",
-  celebrating: "bg-emerald-100 text-emerald-950 border-emerald-300",
+  neutral: "bg-sky-500/20 text-sky-100 border-sky-400/50",
+  hinting: "bg-teal-500/20 text-teal-100 border-teal-400/50",
+  alert: "bg-amber-500/25 text-amber-100 border-amber-400/50",
+  celebrating: "bg-[#86C232]/20 text-[#D9F99D] border-[#86C232]/60",
 };
 
 interface Hospital2DAccessibleViewProps {
@@ -53,6 +55,7 @@ interface Hospital2DAccessibleViewProps {
   webglErrorReason?: string | null;
   onRetry3D?: (mode?: GraphicsPreference) => void;
   publicChallenges?: Record<string, PublicChallengePayload>;
+  questionOrderSeed?: string | null;
   adminQa?: HospitalAdminQaInfo;
 }
 
@@ -61,6 +64,7 @@ export function Hospital2DAccessibleView({
   webglErrorReason = null,
   onRetry3D,
   publicChallenges = {},
+  questionOrderSeed = null,
   adminQa,
 }: Hospital2DAccessibleViewProps) {
   const activeRoom = useHospital3DStore((s) => s.activeRoom);
@@ -85,14 +89,25 @@ export function Hospital2DAccessibleView({
 
   const activeRoomSpec =
     activeRoom === "lobby" ? null : getRoomById(activeRoom);
-  const roomStations =
-    activeRoom === "lobby" ? [] : getStationsByRoom(activeRoom);
+
+  const orderedRoomStations = React.useMemo(() => {
+    if (activeRoom === "lobby") return [];
+    return getRandomizedRoomStations(
+      getStationsByRoom(activeRoom),
+      activeRoom,
+      questionOrderSeed
+    );
+  }, [activeRoom, questionOrderSeed]);
+
   const focusedStation = activeStationId
     ? getStationById(activeStationId) ?? null
     : null;
   const focusedChallenge = focusedStation
     ? publicChallenges[focusedStation.id]
     : undefined;
+  const focusedIdx = focusedStation
+    ? orderedRoomStations.findIndex((s) => s.id === focusedStation.id)
+    : -1;
 
   const roomEntries = activeRoomSpec
     ? Object.entries(stationGrades).filter(([id]) =>
@@ -122,7 +137,7 @@ export function Hospital2DAccessibleView({
   return (
     <section
       aria-label="2D Accessible Digital Hospital View"
-      className="min-h-[calc(100vh-4.5rem)] bg-[var(--brand-grey)]/75 py-6"
+      className="min-h-[calc(100vh-4.5rem)] bg-[#222629] py-6 text-[#FFFFFF]"
     >
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         {webglFallbackNotice ? (
@@ -159,8 +174,8 @@ export function Hospital2DAccessibleView({
         ) : null}
 
         {/* Top Control Bar */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs lg:flex-row lg:items-center">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#474B4F] bg-[#2A2E32] p-4 shadow-2xs lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
             {activeRoom !== "lobby" ? (
               <Button variant="outline" size="sm" onClick={goToLobby}>
                 <ArrowLeft className="h-4 w-4" />
@@ -172,26 +187,32 @@ export function Hospital2DAccessibleView({
                 Central Digital Hospital Lobby
               </Badge>
             )}
-            <span className="text-sm font-bold text-[var(--brand-slate)]">
+            <span className="text-sm font-bold text-[#FFFFFF]">
               {completedStations.length} / {HOSPITAL_STATIONS.length} Stations
               Inspected
             </span>
             {activeRoomSpec ? (
-              <Badge
-                variant="outline"
-                style={{
-                  borderColor: activeRoomSpec.accentHex,
-                  color: activeRoomSpec.accentHex,
-                }}
-              >
-                {activeRoomSpec.roomId} Score: {roomScore}/100 &middot; Safety:{" "}
-                {roomSafetyPassed ? "Passed" : "Pending"}
-              </Badge>
+              <>
+                <span
+                  className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold text-white"
+                  style={{
+                    borderColor: `${activeRoomSpec.accentHex}AA`,
+                    backgroundColor: `${activeRoomSpec.accentHex}38`,
+                  }}
+                >
+                  {activeRoomSpec.roomId} Score: {roomScore}/100 &middot; Safety:{" "}
+                  {roomSafetyPassed ? "Passed" : "Pending"}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#61892F] bg-[#24301C] px-2.5 py-0.5 text-xs font-bold text-[#BEF264]">
+                  <Shuffle className="h-3 w-3" />
+                  {questionOrderSeed ? "Randomized Order" : "QA Canonical Order"}
+                </span>
+              </>
             ) : null}
             {activeRoom === "L5" ? (
               <Badge
                 variant="outline"
-                className="border-rose-300 bg-rose-50 text-rose-900"
+                className="border-rose-400/50 bg-[#3B1D24] text-rose-100"
               >
                 2030 Bridge: {l5CleanCount}/10 Clean
                 {l5AlertCount > 0 ? ` · ${l5AlertCount} Alert` : ""}
@@ -203,7 +224,7 @@ export function Hospital2DAccessibleView({
             <div
               role="group"
               aria-label="Hospital display mode"
-              className="inline-flex rounded-lg border border-slate-200 bg-[var(--brand-grey)] p-1"
+              className="inline-flex rounded-lg border border-[#474B4F] bg-[#1B1E21] p-1"
             >
               {modeOptions.map((opt) => (
                 <button
@@ -217,10 +238,10 @@ export function Hospital2DAccessibleView({
                       setGraphicsMode(opt.id);
                     }
                   }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
                     graphicsMode === opt.id
-                      ? "bg-[var(--brand-maroon)] text-white shadow-2xs"
-                      : "text-slate-700 hover:bg-white"
+                      ? "bg-[#86C232] text-[#181B1E]"
+                      : "text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -253,7 +274,7 @@ export function Hospital2DAccessibleView({
                 <Badge
                   data-testid="hospital-qa-active-badge"
                   variant="outline"
-                  className="border-emerald-300 bg-emerald-50 text-emerald-900"
+                  className="border-[#61892F] bg-[#24301C] text-[#BEF264]"
                 >
                   {adminQa.roleLabel ?? "Super Admin"} QA · All 50 Unlocked
                 </Badge>
@@ -278,24 +299,24 @@ export function Hospital2DAccessibleView({
 
         {/* Deterministic AIVA Co-Intern Panel */}
         <Card
-          className={`border-l-4 ${
+          className={`border border-[#474B4F] border-l-4 ${
             visualAlertActive
-              ? "border-l-rose-600 bg-rose-50/70"
-              : "border-l-[var(--brand-maroon)]"
+              ? "border-l-rose-500 bg-[#2E1B1F]"
+              : "border-l-[#86C232] bg-[#262A2E]"
           }`}
         >
           <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
-                  visualAlertActive ? "bg-rose-600" : "bg-[var(--brand-maroon)]"
+                  visualAlertActive ? "bg-rose-600" : "bg-[#61892F]"
                 }`}
               >
                 <Bot className="h-5 w-5" />
               </div>
               <div aria-live="polite" className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-extrabold tracking-wider text-[var(--brand-maroon)] uppercase">
+                  <span className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
                     AIVA Co-Intern (Deterministic State Machine)
                   </span>
                   <span
@@ -304,7 +325,7 @@ export function Hospital2DAccessibleView({
                     {MOOD_LABEL[aivaMood]}
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed text-[var(--brand-slate)]">
+                <p className="text-sm leading-relaxed text-[#F1F5F9]">
                   {aivaMessage}
                 </p>
               </div>
@@ -324,10 +345,10 @@ export function Hospital2DAccessibleView({
 
         {activeRoom === "lobby" ? (
           <div className="space-y-6">
-            <Card>
+            <Card className="border-[#474B4F] bg-[#2A2E32]">
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Sparkles className="h-4 w-4 text-[var(--brand-maroon)]" />
+                <CardTitle className="flex items-center gap-2 text-base text-[#FFFFFF]">
+                  <Sparkles className="h-4 w-4 text-[#86C232]" />
                   Neural-DNA Progress Helix (50 Deterministic Stations)
                 </CardTitle>
               </CardHeader>
@@ -345,16 +366,17 @@ export function Hospital2DAccessibleView({
                         title={`${st.id}: ${st.title}`}
                         className="h-3 rounded-xs transition-opacity"
                         style={{
-                          backgroundColor: done ? "#10b981" : room.accentHex,
-                          opacity: done ? 1 : 0.28,
+                          backgroundColor: done ? "#86C232" : room.accentHex,
+                          opacity: done ? 1 : 0.4,
                         }}
                       />
                     );
                   })}
                 </div>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#D4D7D9]">
                   Every station across Levels 1–5 lights up as you pass
-                  assessments and inspect hospital wings.
+                  assessments and inspect hospital wings. Questions are shuffled
+                  uniquely for each learner.
                 </p>
               </CardContent>
             </Card>
@@ -372,7 +394,7 @@ export function Hospital2DAccessibleView({
                 return (
                   <Card
                     key={portal.roomId}
-                    className="flex flex-col justify-between overflow-hidden border-slate-200"
+                    className="flex flex-col justify-between overflow-hidden border-[#474B4F] bg-[#2A2E32]"
                   >
                     <div
                       className="h-2 w-full"
@@ -386,31 +408,33 @@ export function Hospital2DAccessibleView({
                         >
                           {portal.roomId} &middot; {portal.title}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#E6E9EB]">
                           {isUnlocked ? (
                             <>
-                              <Unlock className="h-3.5 w-3.5 text-emerald-600" />
+                              <Unlock className="h-3.5 w-3.5 text-[#86C232]" />
                               Unlocked
                             </>
                           ) : (
                             <>
-                              <Lock className="h-3.5 w-3.5 text-amber-600" />
+                              <Lock className="h-3.5 w-3.5 text-amber-300" />
                               Locked ({portal.priceLabel})
                             </>
                           )}
                         </span>
                       </div>
-                      <CardTitle className="pt-2 text-lg">
+                      <CardTitle className="pt-2 text-lg text-[#FFFFFF]">
                         {portal.roomName}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <p className="text-xs leading-relaxed text-slate-600">
+                      <p className="text-xs leading-relaxed text-[#D4D7D9]">
                         {getRoomById(portal.roomId).subtitle}
                       </p>
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                        <span>10 Interactive Stations</span>
-                        <span>{doneInWing} / 10 Passed</span>
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#E6E9EB]">
+                        <span>10 Interactive Questions</span>
+                        <span className="text-[#86C232]">
+                          {doneInWing} / 10 Passed
+                        </span>
                       </div>
                       <Button
                         type="button"
@@ -425,7 +449,7 @@ export function Hospital2DAccessibleView({
                           </>
                         ) : (
                           <>
-                            <Lock className="h-4 w-4 text-amber-600" />
+                            <Lock className="h-4 w-4 text-amber-300" />
                             Unlock {portal.roomName} (
                             {levelCatalog?.price.formattedTotal ??
                               portal.priceLabel}
@@ -442,8 +466,8 @@ export function Hospital2DAccessibleView({
         ) : activeRoomSpec ? (
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Connected Floor Conduit Station Map */}
-            <Card className="lg:col-span-6">
-              <CardHeader className="border-b border-slate-100 pb-4">
+            <Card className="border-[#474B4F] bg-[#2A2E32] lg:col-span-5">
+              <CardHeader className="border-b border-[#34383C] pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span
@@ -452,15 +476,15 @@ export function Hospital2DAccessibleView({
                     >
                       {activeRoomSpec.roomId} &middot; {activeRoomSpec.title}
                     </span>
-                    <CardTitle className="mt-2 text-xl">
+                    <CardTitle className="mt-2 text-lg text-[#FFFFFF] sm:text-xl">
                       {activeRoomSpec.roomName} — Connected Conduit Map
                     </CardTitle>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="pt-5">
-                <ol className="relative space-y-3 before:absolute before:bottom-4 before:left-4.5 before:top-4 before:w-0.5 before:bg-slate-200">
-                  {roomStations.map((station) => {
+                <ol className="relative space-y-3 before:absolute before:bottom-4 before:left-4.5 before:top-4 before:w-0.5 before:bg-[#474B4F]">
+                  {orderedRoomStations.map((station, idx) => {
                     const isSelected = activeStationId === station.id;
                     const isDone = completedStations.includes(station.id);
                     const grade = stationGrades[station.id];
@@ -468,17 +492,17 @@ export function Hospital2DAccessibleView({
                     return (
                       <li key={station.id} className="relative pl-11">
                         <span
-                          className="absolute left-2 top-3.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-[10px] font-extrabold text-white shadow-2xs"
+                          className="absolute left-1.5 top-3.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#181B1E] text-[10px] font-bold text-white shadow-2xs"
                           style={{
                             backgroundColor: isDone
-                              ? "#10b981"
+                              ? "#61892F"
                               : station.isMandatorySafety
-                                ? "#f59e0b"
+                                ? "#D97706"
                                 : activeRoomSpec.accentHex,
                           }}
                           aria-hidden="true"
                         >
-                          {station.stationNumber}
+                          {idx + 1}
                         </span>
                         <button
                           type="button"
@@ -486,39 +510,45 @@ export function Hospital2DAccessibleView({
                           aria-current={isSelected ? "step" : undefined}
                           className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all ${
                             isSelected
-                              ? "border-[var(--brand-maroon)] bg-[var(--brand-maroon-soft)]/70 shadow-2xs"
-                              : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                              ? "border-[#86C232] bg-[#24301C] shadow-2xs"
+                              : "border-[#474B4F] bg-[#1E2226] hover:border-[#86C232]/60 hover:bg-[#262A2E]"
                           }`}
                         >
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-extrabold text-slate-500">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded bg-[#31363B] px-1.5 py-0.5 text-[10px] font-bold text-[#BEF264]">
+                                Q{idx + 1}
+                              </span>
+                              <span className="text-xs font-bold text-[#D4D7D9]">
                                 {station.id}
                               </span>
-                              <span className="text-sm font-bold text-[var(--brand-slate)]">
+                              <span className="text-sm font-bold text-[#FFFFFF]">
                                 {station.title}
                               </span>
                               {station.isMandatorySafety ? (
                                 <Badge
                                   variant="outline"
-                                  className="border-amber-300 bg-amber-50 text-[10px] text-amber-900"
+                                  className="border-amber-400/60 bg-[#2E2616] text-[10px] font-bold text-amber-200"
                                 >
                                   Mandatory Safety
                                 </Badge>
                               ) : null}
                             </div>
-                            <p className="mt-0.5 text-xs text-slate-600">
+                            <p className="mt-1 text-xs leading-relaxed text-[#D4D7D9]">
                               {station.subtitle}
                             </p>
                           </div>
                           <div className="shrink-0">
                             {isDone ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#A3DA54]">
+                                <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
                                 {grade ? `${grade.scoreAwarded}/10` : ""}
                               </span>
                             ) : (
-                              <Badge variant="secondary" className="text-[10px]">
+                              <Badge
+                                variant="secondary"
+                                className="border-[#5A6066] bg-[#31363B] text-[10px] font-bold text-[#E6E9EB]"
+                              >
                                 {station.interactionType}
                               </Badge>
                             )}
@@ -532,30 +562,38 @@ export function Hospital2DAccessibleView({
             </Card>
 
             {/* Focused Workstation Details & Interactive Challenge */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-7">
               {focusedStation ? (
-                <Card className="border-2 border-[var(--brand-maroon)]/25">
-                  <CardHeader className="border-b border-slate-100 pb-4">
-                    <div className="flex items-center justify-between gap-2">
+                <Card className="border-2 border-[#61892F] bg-[#1C2024]">
+                  <CardHeader className="border-b border-[#34383C] bg-[#14171A] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
+                        {focusedIdx >= 0 ? (
+                          <span className="rounded-full bg-[#86C232] px-2.5 py-0.5 text-xs font-bold text-[#181B1E]">
+                            Q{focusedIdx + 1} of {orderedRoomStations.length}
+                          </span>
+                        ) : null}
                         <Badge variant="maroonSoft">{focusedStation.id}</Badge>
-                        <Badge variant="outline">
+                        <Badge
+                          variant="outline"
+                          className="border-[#5A6066] bg-[#222629] font-bold text-[#E6E9EB]"
+                        >
                           {focusedStation.interactionType}
                         </Badge>
                       </div>
                       <Button
                         type="button"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         onClick={clearStationFocus}
                       >
                         Room Overview
                       </Button>
                     </div>
-                    <CardTitle className="pt-2 text-lg">
+                    <CardTitle className="pt-2 text-lg text-[#FFFFFF]">
                       {focusedStation.title}
                     </CardTitle>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-[#D4D7D9]">
                       {focusedStation.subtitle}
                     </p>
                   </CardHeader>
@@ -564,21 +602,23 @@ export function Hospital2DAccessibleView({
                       station={focusedStation}
                       accentHex={activeRoomSpec.accentHex}
                       challenge={focusedChallenge}
+                      questionOrderSeed={questionOrderSeed}
                       adminPreview={Boolean(adminQa?.active)}
                     />
                   </CardContent>
                 </Card>
               ) : (
-                <Card>
+                <Card className="border-[#474B4F] bg-[#2A2E32]">
                   <CardHeader>
-                    <CardTitle className="text-base">
-                      Select Any Workstation
+                    <CardTitle className="text-base text-[#FFFFFF]">
+                      Select Any Question Station
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-sm leading-relaxed text-slate-600">
-                    Choose any of the 10 connected workstations on the left to
+                  <CardContent className="text-sm leading-relaxed text-[#D4D7D9]">
+                    Choose any of the 10 connected stations on the left to
                     launch its interactive deterministic challenge and receive
-                    server-verified scoring and AIVA feedback.
+                    server-verified scoring and AIVA feedback. Questions are
+                    randomized uniquely per learner inside each level.
                   </CardContent>
                 </Card>
               )}

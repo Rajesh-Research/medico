@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, ShieldCheck, UserCircle2, X } from "lucide-react";
 import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { cn } from "@/lib/utils";
 
@@ -23,16 +23,46 @@ const SECONDARY_MOBILE_LINKS = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
+interface SessionSummary {
+  authenticated: boolean;
+  displayName: string | null;
+  roleLabel: string | null;
+  isSuperAdmin: boolean;
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [session, setSession] = React.useState<SessionSummary>({
+    authenticated: false,
+    displayName: null,
+    roleLabel: null,
+    isSuperAdmin: false,
+  });
 
   React.useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: SessionSummary | null) => {
+        if (active && data && typeof data.authenticated === "boolean") {
+          setSession(data);
+        }
+      })
+      .catch(() => {
+        // Keep anonymous nav gracefully if endpoint cannot be reached
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#474B4F]/60 bg-[#181B1E]/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-40 w-full border-b border-[#474B4F] bg-[#16191D]/98 backdrop-blur-xs">
       <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -42,10 +72,10 @@ export function SiteHeader() {
             <AveeranexLogo showTagline={false} className="h-4 w-auto sm:h-5" />
           </span>
           <span className="hidden flex-col leading-tight sm:flex">
-            <span className="text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase">
+            <span className="text-xs font-bold tracking-[0.12em] text-[#FFFFFF] uppercase">
               AI-Ready Medico 2030
             </span>
-            <span className="text-[9px] font-semibold tracking-[0.16em] text-[#86C232] uppercase">
+            <span className="text-[10px] font-bold tracking-[0.14em] text-[#A3DA54] uppercase">
               Research &bull; Technology &bull; Innovation
             </span>
           </span>
@@ -67,10 +97,10 @@ export function SiteHeader() {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150",
+                  "whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-bold transition-colors duration-150",
                   active
-                    ? "border-[#61892F] bg-[#26321D] text-[#86C232]"
-                    : "border-transparent text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+                    ? "border-[#86C232]/80 bg-[#26321D] text-[#BEF264]"
+                    : "border-transparent text-[#E6E9EB] hover:border-[#474B4F] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
                 )}
               >
                 {link.label}
@@ -79,26 +109,49 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {/* Desktop Auth Actions */}
-        <div className="hidden items-center gap-2.5 lg:flex">
-          <Link
-            href="/login"
-            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#474B4F] bg-[#222629] px-4 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#86C232]"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-[#86C232] px-4 text-xs font-bold text-[#181B1E] transition-colors hover:bg-[#96D142]"
-          >
-            Register
-          </Link>
+        {/* Desktop Auth / Role Actions */}
+        <div className="hidden items-center gap-2 lg:flex">
+          {session.authenticated ? (
+            <>
+              {session.isSuperAdmin ? (
+                <Link
+                  href="/admin"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#86C232]/80 bg-[#26321D] px-3 text-xs font-bold text-[#BEF264] transition-colors hover:bg-[#314223] hover:text-[#FFFFFF]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Super Admin
+                </Link>
+              ) : null}
+              <Link
+                href="/account"
+                className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#5A6066] bg-[#222629] px-3.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#BEF264]"
+              >
+                <UserCircle2 className="h-3.5 w-3.5 text-[#86C232]" />
+                Account
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#5A6066] bg-[#222629] px-4 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#BEF264]"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-[#86C232] px-4 text-xs font-bold text-[#181B1E] transition-colors hover:bg-[#96D142]"
+              >
+                Register
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Toggle */}
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#474B4F] bg-[#222629] text-[#FFFFFF] transition-colors duration-150 hover:border-[#86C232] lg:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#5A6066] bg-[#222629] text-[#FFFFFF] transition-colors duration-150 hover:border-[#86C232] lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-drawer"
@@ -112,7 +165,7 @@ export function SiteHeader() {
       {mobileOpen ? (
         <div
           id="mobile-nav-drawer"
-          className="border-t border-[#474B4F]/60 bg-[#1B1E21] px-4 pb-6 pt-3 lg:hidden"
+          className="border-t border-[#474B4F] bg-[#181B1E] px-4 pb-6 pt-3 lg:hidden"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {PRIMARY_NAV_LINKS.map((link) => {
@@ -127,10 +180,10 @@ export function SiteHeader() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "rounded-lg px-3.5 py-2.5 text-sm font-semibold transition-colors duration-150",
+                    "rounded-lg px-3.5 py-2.5 text-sm font-bold transition-colors duration-150",
                     active
-                      ? "bg-[#26321D] text-[#86C232]"
-                      : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+                      ? "bg-[#26321D] text-[#BEF264]"
+                      : "text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
                   )}
                 >
                   {link.label}
@@ -138,7 +191,7 @@ export function SiteHeader() {
               );
             })}
             <div className="mt-2 border-t border-[#34383C] pt-2">
-              <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#9FA3A6] uppercase">
+              <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#B6BCC2] uppercase">
                 More
               </p>
               <div className="grid grid-cols-2 gap-1">
@@ -152,10 +205,10 @@ export function SiteHeader() {
                       key={link.href}
                       href={link.href}
                       className={cn(
-                        "rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150",
+                        "rounded-lg px-3.5 py-2 text-xs font-bold transition-colors duration-150",
                         active
-                          ? "bg-[#26321D] text-[#86C232]"
-                          : "text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+                          ? "bg-[#26321D] text-[#BEF264]"
+                          : "text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
                       )}
                     >
                       {link.label}
@@ -166,18 +219,48 @@ export function SiteHeader() {
             </div>
           </nav>
           <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#34383C] pt-4">
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#474B4F] bg-[#222629] text-sm font-bold text-[#FFFFFF]"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#86C232] text-sm font-bold text-[#181B1E]"
-            >
-              Register
-            </Link>
+            {session.authenticated ? (
+              <>
+                {session.isSuperAdmin ? (
+                  <Link
+                    href="/admin"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#86C232] bg-[#26321D] text-sm font-bold text-[#BEF264]"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    Super Admin
+                  </Link>
+                ) : (
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[#5A6066] bg-[#222629] text-sm font-bold text-[#FFFFFF]"
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                <Link
+                  href="/account"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#86C232] text-sm font-bold text-[#181B1E]"
+                >
+                  <UserCircle2 className="h-4 w-4" />
+                  Account
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-[#5A6066] bg-[#222629] text-sm font-bold text-[#FFFFFF]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-[#86C232] text-sm font-bold text-[#181B1E]"
+                >
+                  Register
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : null}

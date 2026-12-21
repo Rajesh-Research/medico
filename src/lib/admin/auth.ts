@@ -5,6 +5,10 @@ import {
   getPermissionsForRole,
   hasAdminPermission,
 } from "@/lib/admin/rbac";
+import {
+  isSuperAdminAllowedEmail,
+  isSuperadminGateUnlocked,
+} from "@/lib/admin/security";
 import type { AdminActor, AdminPermission } from "@/lib/admin/types";
 import type { Database, RoleSlug } from "@/lib/supabase/database.types";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
@@ -27,6 +31,16 @@ export class AdminForbiddenError extends Error {
       `Role "${ADMIN_ROLE_LABELS[role]}" lacks permission "${permission}".`
     );
     this.name = "AdminForbiddenError";
+  }
+}
+
+export class AdminGateLockedError extends Error {
+  readonly code = "SUPERADMIN_LOCKED";
+  constructor(
+    message = "Enter the Super Admin password to unlock this governance console."
+  ) {
+    super(message);
+    this.name = "AdminGateLockedError";
   }
 }
 
@@ -74,10 +88,7 @@ export async function resolveCurrentAdminActor(): Promise<AdminActor | null> {
       try {
         const cookieStore = await cookies();
         const cookieVal = cookieStore.get(SANDBOX_ADMIN_ROLE_COOKIE)?.value;
-        if (
-          cookieVal &&
-          VALID_ROLE_SLUGS.includes(cookieVal as RoleSlug)
-        ) {
+        if (cookieVal && VALID_ROLE_SLUGS.includes(cookieVal as RoleSlug)) {
           roleSlug = cookieVal as RoleSlug;
         }
       } catch {
@@ -85,9 +96,16 @@ export async function resolveCurrentAdminActor(): Promise<AdminActor | null> {
       }
     }
 
+    const sandboxEmail =
+      roleSlug === "super_admin"
+        ? "kvrkkumar@gmail.com"
+        : roleSlug === "student"
+          ? "user.demo@aveeranex.com"
+          : "admin.demo@aveeranex.com";
+
     return {
       userId: `sandbox-actor-${roleSlug}`,
-      email: `${roleSlug.replace(/_/g, ".")}@aveeranex.com`,
+      email: sandboxEmail,
       fullName: `Sandbox ${ADMIN_ROLE_LABELS[roleSlug]}`,
       role: roleSlug,
       roleLabel: ADMIN_ROLE_LABELS[roleSlug],
@@ -116,6 +134,9 @@ export async function resolveCurrentAdminActor(): Promise<AdminActor | null> {
     .eq("id", user.id)
     .maybeSingle();
 
+  const resolvedEmail = (profile?.email ?? user.email ?? "").trim();
+  const allowlistedSuperAdmin = isSuperAdminAllowedEmail(resolvedEmail);
+
   let roleSlug: RoleSlug = "student";
   if (profile?.role_id) {
     const { data: roleRow } = await admin
@@ -128,9 +149,38 @@ export async function resolveCurrentAdminActor(): Promise<AdminActor | null> {
     }
   }
 
+  // Enforce strict Super Admin email allowlist in both directions
+  if (allowlistedSuperAdmin && roleSlug !== "super_admin") {
+    const { data: superAdminRoleRow } = await admin
+      .from("roles")
+      .select("id")
+      .eq("slug", "super_admin")
+      .maybeSingle();
+    if (superAdminRoleRow?.id) {
+      await admin
+        .from("profiles")
+        .update({ role_id: superAdminRoleRow.id })
+        .eq("id", user.id);
+    }
+    roleSlug = "super_admin";
+  } else if (!allowlistedSuperAdmin && roleSlug === "super_admin") {
+    const { data: studentRoleRow } = await admin
+      .from("roles")
+      .select("id")
+      .eq("slug", "student")
+      .maybeSingle();
+    if (studentRoleRow?.id) {
+      await admin
+        .from("profiles")
+        .update({ role_id: studentRoleRow.id })
+        .eq("id", user.id);
+    }
+    roleSlug = "student";
+  }
+
   return {
     userId: user.id,
-    email: profile?.email ?? user.email ?? "",
+    email: resolvedEmail,
     fullName: profile?.full_name || ADMIN_ROLE_LABELS[roleSlug],
     role: roleSlug,
     roleLabel: ADMIN_ROLE_LABELS[roleSlug],
@@ -148,6 +198,10 @@ export async function requireAdminPermission(
   }
   if (!hasAdminPermission(actor.role, permission)) {
     throw new AdminForbiddenError(permission, actor.role);
+  }
+  const unlocked = await isSuperadminGateUnlocked(actor);
+  if (!unlocked) {
+    throw new AdminGateLockedError();
   }
   return actor;
 }

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerChallengeById } from "@/data/kb/registry";
-import { resolveCurrentAdminActor } from "@/lib/admin/auth";
+import { requireAdminPermission } from "@/lib/admin/auth";
 import { adminErrorResponse } from "@/lib/admin/http";
-import { canInspectCurriculum } from "@/lib/admin/rbac";
 
 const STATION_ID_REGEX = /^L[1-5]-S(0[1-9]|10)$/;
 
@@ -11,26 +10,7 @@ export async function GET(
   context: { params: Promise<{ stationId: string }> }
 ) {
   try {
-    const actor = await resolveCurrentAdminActor();
-    if (!actor) {
-      return NextResponse.json(
-        {
-          error: "ADMIN_UNAUTHORIZED",
-          message: "Authentication required for admin console.",
-        },
-        { status: 401 }
-      );
-    }
-
-    if (!canInspectCurriculum(actor.role)) {
-      return NextResponse.json(
-        {
-          error: "ADMIN_FORBIDDEN",
-          message: `Role "${actor.roleLabel}" does not have permission to inspect station rubrics and blueprints.`,
-        },
-        { status: 403 }
-      );
-    }
+    await requireAdminPermission("view_console");
 
     const { stationId: rawStationId } = await context.params;
     const stationId = rawStationId.trim().toUpperCase();

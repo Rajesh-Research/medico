@@ -102,3 +102,44 @@ export const sandboxAdminRoleSchema = z.object({
     "support_admin",
   ]),
 });
+
+export const adminUserRoleUpdateSchema = z.object({
+  targetUserId: z.string().trim().min(1, "User ID is required."),
+  targetRole: z.enum(["student", "content_admin"]),
+  reason: z
+    .string()
+    .trim()
+    .min(4, "Provide a brief reason (minimum 4 characters).")
+    .max(240),
+});
+
+export const superadminUnlockSchema = z.object({
+  password: z
+    .string()
+    .min(1, "Enter the Super Admin password.")
+    .max(128),
+});
+
+export const superadminPasswordUpdateSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, "Current Super Admin password is required.")
+      .max(128),
+    newPassword: z
+      .string()
+      .min(8, "New Super Admin password must be at least 8 characters.")
+      .max(128),
+    confirmNewPassword: z
+      .string()
+      .min(1, "Please confirm the new Super Admin password.")
+      .max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "New password and confirmation do not match.",
+    path: ["confirmNewPassword"],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "New password must differ from the current password.",
+    path: ["newPassword"],
+  });

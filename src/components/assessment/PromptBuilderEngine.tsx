@@ -66,44 +66,44 @@ export function PromptBuilderEngine({
   );
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-slate-200 bg-[var(--brand-grey)] p-3 text-xs">
-        <p className="font-bold text-[var(--brand-slate)]">Scenario</p>
-        <p className="mt-1 leading-relaxed text-slate-700">
+    <div className="space-y-3.5 text-[#FFFFFF]">
+      <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3.5 text-[13px]">
+        <p className="text-xs font-bold tracking-wider text-[#9FA3A6] uppercase">
+          Scenario
+        </p>
+        <p className="mt-1 leading-relaxed text-[#F1F5F9]">
           {data.scenarioPrompt}
         </p>
-        <p className="mt-1.5 font-semibold text-[var(--brand-maroon)]">
-          Goal: {data.taskGoal}
-        </p>
+        <p className="mt-2 font-bold text-[#A3DA54]">Goal: {data.taskGoal}</p>
       </div>
 
       {/* Selected Ordered Prompt Stack */}
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="space-y-2 rounded-xl border border-[#5A6066] bg-[#181B1E] p-3.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[var(--brand-slate)]">
+          <span className="text-xs font-bold text-[#FFFFFF]">
             Ordered Prompt Stack ({orderedIds.length}/{data.maxSelectedBlocks})
           </span>
         </div>
 
         {orderedIds.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+          <p className="rounded-lg border border-dashed border-[#5A6066] bg-[#222629] px-3 py-4 text-center text-xs text-[#D4D7D9]">
             Select up to {data.maxSelectedBlocks} blocks below in logical order.
           </p>
         ) : (
-          <ol className="space-y-1.5">
+          <ol className="space-y-2">
             {orderedIds.map((id, idx) => {
               const block = blockMap.get(id);
               if (!block) return null;
               return (
                 <li
                   key={id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50/60 px-2.5 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#61892F] bg-[#24301C] px-3 py-2.5 text-xs"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[var(--brand-slate)]">
+                    <p className="text-[13px] font-bold text-[#FFFFFF]">
                       #{idx + 1} · {block.label}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-600">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#E6E9EB]">
                       {block.content}
                     </p>
                   </div>
@@ -113,7 +113,7 @@ export function PromptBuilderEngine({
                       disabled={idx === 0}
                       onClick={() => moveBlock(idx, -1)}
                       aria-label={`Move ${block.label} up`}
-                      className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      className="rounded border border-[#5A6066] bg-[#14171A] p-1 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -122,7 +122,7 @@ export function PromptBuilderEngine({
                       disabled={idx === orderedIds.length - 1}
                       onClick={() => moveBlock(idx, 1)}
                       aria-label={`Move ${block.label} down`}
-                      className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      className="rounded border border-[#5A6066] bg-[#14171A] p-1 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -130,7 +130,7 @@ export function PromptBuilderEngine({
                       type="button"
                       onClick={() => removeBlock(id)}
                       aria-label={`Remove ${block.label}`}
-                      className="rounded border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
+                      className="rounded border border-rose-400/60 bg-[#3B1D24] p-1 text-rose-200 hover:bg-rose-900"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -143,26 +143,26 @@ export function PromptBuilderEngine({
       </div>
 
       {/* Available Prompt Blocks */}
-      <div className="space-y-1.5">
-        <p className="text-xs font-bold text-slate-600">
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-[#D4D7D9]">
           Available Prompt Blocks
         </p>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {unselectedBlocks.map((block) => (
             <div
               key={block.id}
-              className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-xs"
+              className="flex items-start justify-between gap-2.5 rounded-xl border border-[#5A6066] bg-[#222629] p-3 text-xs"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-bold text-[var(--brand-slate)]">
+                  <span className="text-[13px] font-bold text-[#FFFFFF]">
                     {block.label}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
                     {block.tag}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-[#E6E9EB]">
                   {block.content}
                 </p>
               </div>
@@ -172,7 +172,7 @@ export function PromptBuilderEngine({
                 variant="outline"
                 disabled={orderedIds.length >= data.maxSelectedBlocks}
                 onClick={() => addBlock(block.id)}
-                className="h-8 shrink-0 px-2.5 text-xs"
+                className="h-8 shrink-0 border-[#61892F] bg-[#14171A] px-2.5 text-xs font-bold text-[#BEF264] hover:bg-[#24301C] hover:text-[#FFFFFF]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -189,7 +189,7 @@ export function PromptBuilderEngine({
           disabled={orderedIds.length === 0 || isSubmitting}
           onClick={handleSubmit}
           style={{ backgroundColor: accentHex }}
-          className="text-white hover:opacity-95"
+          className="font-bold text-white hover:opacity-95"
         >
           {isSubmitting ? (
             <>

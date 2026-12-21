@@ -18,6 +18,7 @@ import type {
   PublicChallengePayload,
 } from "@/data/kb/types";
 import { submitChallengeResponseAction } from "@/lib/actions/assessment";
+import { randomizeChallengePayloadForUser } from "@/lib/assessment/randomize";
 import { useHospital3DStore } from "@/store/useHospital3DStore";
 import { EvidenceMatchEngine } from "@/components/assessment/EvidenceMatchEngine";
 import { NodeInspectEngine } from "@/components/assessment/NodeInspectEngine";
@@ -31,6 +32,7 @@ interface StationChallengePanelProps {
   station: StationSpec;
   accentHex: string;
   challenge?: PublicChallengePayload;
+  questionOrderSeed?: string | null;
   adminPreview?: boolean;
 }
 
@@ -38,6 +40,7 @@ export function StationChallengePanel({
   station,
   accentHex,
   challenge,
+  questionOrderSeed = null,
   adminPreview = false,
 }: StationChallengePanelProps) {
   const [hintIndex, setHintIndex] = React.useState(0);
@@ -65,13 +68,18 @@ export function StationChallengePanel({
     setAttemptNonce(0);
   }, [station.id]);
 
-  if (!challenge) {
+  const displayChallenge = React.useMemo(() => {
+    if (!challenge) return undefined;
+    return questionOrderSeed
+      ? randomizeChallengePayloadForUser(challenge, questionOrderSeed)
+      : challenge;
+  }, [challenge, questionOrderSeed]);
+
+  if (!displayChallenge) {
     return (
-      <div className="space-y-3">
-        <div className="rounded-xl border border-slate-200 bg-[var(--brand-grey)] p-3 text-xs leading-relaxed text-slate-700">
-          <p className="font-bold text-[var(--brand-maroon)]">
-            AIVA Station Briefing
-          </p>
+      <div className="space-y-3 text-[#FFFFFF]">
+        <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3.5 text-[13px] leading-relaxed text-[#E6E9EB]">
+          <p className="font-bold text-[#86C232]">AIVA Station Briefing</p>
           <p className="mt-1">{station.aivaDialogue}</p>
         </div>
 
@@ -87,7 +95,7 @@ export function StationChallengePanel({
             : "Mark Station Inspected"}
         </Button>
 
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-[#D4D7D9]">
           All {station.roomId} curriculum challenges are active in the knowledge
           base registry; reload the hospital session if this station payload was
           not attached.
@@ -99,8 +107,9 @@ export function StationChallengePanel({
   const savedRecord = stationGrades[station.id];
 
   const handleRequestHint = () => {
-    if (challenge.aivaHints.length === 0) return;
-    const hint = challenge.aivaHints[hintIndex % challenge.aivaHints.length];
+    if (displayChallenge.aivaHints.length === 0) return;
+    const hint =
+      displayChallenge.aivaHints[hintIndex % displayChallenge.aivaHints.length];
     setActiveHint(hint);
     setHintIndex((prev) => prev + 1);
     setAivaState("hinting", hint, station.id);
@@ -111,12 +120,12 @@ export function StationChallengePanel({
     setSubmitError(null);
     try {
       const result = await submitChallengeResponseAction({
-        stationId: challenge.stationId,
+        stationId: displayChallenge.stationId,
         adminPreview: adminPreview || undefined,
         submission,
       });
       setGradeResult(result);
-      recordStationGrade(result, challenge.storyConsequence?.flagKey);
+      recordStationGrade(result, displayChallenge.storyConsequence?.flagKey);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Failed to grade submission."
@@ -132,26 +141,26 @@ export function StationChallengePanel({
     setAttemptNonce((prev) => prev + 1);
     setAivaState(
       station.aivaMood,
-      challenge.aivaIntroDialogue[0] ?? station.aivaDialogue,
+      displayChallenge.aivaIntroDialogue[0] ?? station.aivaDialogue,
       station.id
     );
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[var(--brand-grey)]/80 px-3 py-2">
-        <div className="text-[11px] text-slate-700">
-          <span className="font-bold text-[var(--brand-slate)]">Objective: </span>
-          {challenge.learningObjective}
+    <div className="space-y-3.5 text-[#FFFFFF]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#474B4F] bg-[#14171A] px-3.5 py-2.5">
+        <div className="text-xs leading-relaxed text-[#E6E9EB]">
+          <span className="font-bold text-[#FFFFFF]">Objective: </span>
+          {displayChallenge.learningObjective}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {savedRecord ? (
             <Badge
               variant="outline"
               className={
                 savedRecord.passed
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                  : "border-amber-300 bg-amber-50 text-amber-950"
+                  ? "border-[#61892F] bg-[#24301C] text-[#BEF264]"
+                  : "border-amber-400/60 bg-[#2E2616] text-amber-200"
               }
             >
               Best: {savedRecord.scoreAwarded}/10
@@ -162,15 +171,15 @@ export function StationChallengePanel({
             size="sm"
             variant="outline"
             onClick={handleRequestHint}
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
           >
-            <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
+            <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
             AIVA Hint
           </Button>
           {adminPreview ? (
             <Link
-              href={`/admin?tab=challenges&station=${challenge.stationId}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[var(--brand-maroon)] transition-colors hover:bg-[var(--brand-maroon-soft)]"
+              href={`/admin?tab=challenges&station=${displayChallenge.stationId}`}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#A3DA54] transition-colors hover:border-[#86C232] hover:bg-[#26321D]"
             >
               <ExternalLink className="h-3 w-3" />
               Inspect Rubric in /admin
@@ -179,9 +188,10 @@ export function StationChallengePanel({
         </div>
       </div>
 
-      {challenge.storyConsequence
+      {displayChallenge.storyConsequence
         ? (() => {
-            const flagStatus = level5StoryFlags[challenge.storyConsequence.flagKey];
+            const flagStatus =
+              level5StoryFlags[displayChallenge.storyConsequence.flagKey];
             const isClean = flagStatus === "clean";
             const isCompromised = flagStatus === "compromised";
             const badgeText = isClean
@@ -190,33 +200,33 @@ export function StationChallengePanel({
                 ? "Remediation Flag"
                 : "Pending Bridge Action";
             const effectText = isClean
-              ? challenge.storyConsequence.onPassEffect
+              ? displayChallenge.storyConsequence.onPassEffect
               : isCompromised
-                ? challenge.storyConsequence.onAlertEffect
-                : `Pending Bridge Effect: ${challenge.storyConsequence.onPassEffect}`;
+                ? displayChallenge.storyConsequence.onAlertEffect
+                : `Pending Bridge Effect: ${displayChallenge.storyConsequence.onPassEffect}`;
             const containerClass = isClean
-              ? "border-emerald-200 bg-emerald-50/80 text-emerald-950"
+              ? "border-[#61892F] bg-[#1E2B18] text-[#ECFCCB]"
               : isCompromised
-                ? "border-rose-200 bg-rose-50/80 text-rose-950"
-                : "border-slate-200 bg-slate-50/90 text-slate-800";
+                ? "border-rose-400/60 bg-[#3B1D24] text-rose-100"
+                : "border-[#5A6066] bg-[#222629] text-[#E6E9EB]";
             const pillClass = isClean
-              ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+              ? "border-[#86C232]/60 bg-[#26321D] text-[#BEF264]"
               : isCompromised
-                ? "bg-rose-100 text-rose-800 border-rose-200"
-                : "bg-slate-200/70 text-slate-700 border-slate-300";
+                ? "border-rose-400/60 bg-rose-900/60 text-rose-100"
+                : "border-[#5A6066] bg-[#31363B] text-[#E6E9EB]";
 
             return (
               <div
                 data-testid="l5-story-consequence-card"
-                className={`rounded-xl border p-2.5 text-xs ${containerClass}`}
+                className={`rounded-xl border p-3 text-xs ${containerClass}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="font-bold tracking-tight">
-                    {challenge.storyConsequence.stageLabel} ·{" "}
-                    {challenge.storyConsequence.wing}
+                  <span className="font-bold tracking-tight text-[#FFFFFF]">
+                    {displayChallenge.storyConsequence.stageLabel} ·{" "}
+                    {displayChallenge.storyConsequence.wing}
                   </span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${pillClass}`}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${pillClass}`}
                   >
                     {badgeText}
                   </span>
@@ -228,17 +238,17 @@ export function StationChallengePanel({
         : null}
 
       {activeHint ? (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-teal-950">
-          <p className="flex items-center gap-1.5 font-bold">
-            <Sparkles className="h-3.5 w-3.5 text-teal-700" />
+        <div className="rounded-xl border border-teal-400/50 bg-[#13292A] p-3 text-xs text-teal-50">
+          <p className="flex items-center gap-1.5 font-bold text-teal-200">
+            <Sparkles className="h-3.5 w-3.5 text-teal-300" />
             AIVA Deterministic Hint
           </p>
-          <p className="mt-0.5 leading-relaxed">{activeHint}</p>
+          <p className="mt-1 leading-relaxed">{activeHint}</p>
         </div>
       ) : null}
 
       {submitError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <div className="rounded-xl border border-rose-400/60 bg-[#3B1D24] p-3 text-xs font-bold text-rose-100">
           {submitError}
         </div>
       ) : null}
@@ -246,49 +256,53 @@ export function StationChallengePanel({
       {gradeResult ? (
         <div className="space-y-3">
           <div
-            className={`rounded-xl border p-3.5 text-xs ${
+            className={`rounded-xl border p-4 text-xs ${
               gradeResult.passed
-                ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-                : "border-rose-300 bg-rose-50 text-rose-950"
+                ? "border-[#86C232] bg-[#1E2B18] text-[#ECFCCB]"
+                : "border-rose-400/70 bg-[#3B1D24] text-rose-100"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-extrabold">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#FFFFFF]">
                 {gradeResult.passed ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
                 ) : gradeResult.safetyFailed ? (
-                  <ShieldAlert className="h-4 w-4 text-rose-600" />
+                  <ShieldAlert className="h-4 w-4 text-rose-300" />
                 ) : (
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <AlertTriangle className="h-4 w-4 text-amber-300" />
                 )}
                 {gradeResult.passed ? "Station Passed" : "Needs Revision"}
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 font-extrabold text-slate-900 shadow-2xs">
+              <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2.5 py-0.5 text-xs font-bold text-[#FFFFFF]">
                 {gradeResult.scoreAwarded} / {gradeResult.maxPoints} pts
               </span>
             </div>
-            <p className="mt-1.5 font-semibold">{gradeResult.feedbackSummary}</p>
-            <p className="mt-1 leading-relaxed opacity-90">
+            <p className="mt-2 text-[13px] font-bold text-[#FFFFFF]">
+              {gradeResult.feedbackSummary}
+            </p>
+            <p className="mt-1 leading-relaxed text-[#E6E9EB]">
               {gradeResult.postSubmissionSummary}
             </p>
           </div>
 
           {gradeResult.detailedBreakdown.length > 0 ? (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {gradeResult.detailedBreakdown.map((item) => (
                 <div
                   key={item.key}
-                  className={`rounded-lg border p-2.5 text-[11px] ${
+                  className={`rounded-lg border p-3 text-xs ${
                     item.correct
-                      ? "border-emerald-200 bg-emerald-50/50 text-slate-800"
-                      : "border-rose-200 bg-rose-50/60 text-slate-800"
+                      ? "border-[#61892F] bg-[#1B2616] text-[#E6E9EB]"
+                      : "border-rose-400/50 bg-[#2E1A20] text-[#FCE7F3]"
                   }`}
                 >
-                  <p className="font-bold">
+                  <p className="font-bold text-[#FFFFFF]">
                     {item.correct ? "✓ " : "✕ "}
                     {item.label}
                   </p>
-                  <p className="mt-0.5 text-slate-600">{item.detail}</p>
+                  <p className="mt-0.5 leading-relaxed text-[#D4D7D9]">
+                    {item.detail}
+                  </p>
                 </div>
               ))}
             </div>
@@ -303,47 +317,48 @@ export function StationChallengePanel({
         </div>
       ) : (
         <div key={`${station.id}-${attemptNonce}`}>
-          {challenge.payload.kind === "NODE_INSPECT" ? (
+          {displayChallenge.payload.kind === "NODE_INSPECT" ? (
             <NodeInspectEngine
-              data={challenge.payload.data}
+              data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
               onSubmit={handleSubmit}
             />
           ) : null}
 
-          {challenge.payload.kind === "PROMPT_BUILDER" ? (
+          {displayChallenge.payload.kind === "PROMPT_BUILDER" ? (
             <PromptBuilderEngine
-              data={challenge.payload.data}
+              data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
               onSubmit={handleSubmit}
             />
           ) : null}
 
-          {challenge.payload.kind === "TRIAGE_ROUTER" ? (
+          {displayChallenge.payload.kind === "TRIAGE_ROUTER" ? (
             <TriageRouterEngine
-              stationId={challenge.stationId}
-              data={challenge.payload.data}
+              stationId={displayChallenge.stationId}
+              data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
+              questionOrderSeed={questionOrderSeed}
               adminPreview={adminPreview}
               onSubmit={handleSubmit}
             />
           ) : null}
 
-          {challenge.payload.kind === "EVIDENCE_MATCH" ? (
+          {displayChallenge.payload.kind === "EVIDENCE_MATCH" ? (
             <EvidenceMatchEngine
-              data={challenge.payload.data}
+              data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
               onSubmit={handleSubmit}
             />
           ) : null}
 
-          {challenge.payload.kind === "PRIVACY_GATE" ? (
+          {displayChallenge.payload.kind === "PRIVACY_GATE" ? (
             <PrivacyGateEngine
-              data={challenge.payload.data}
+              data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
               onSubmit={handleSubmit}
