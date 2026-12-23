@@ -31,7 +31,7 @@ interface SessionSummary {
 }
 
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [session, setSession] = React.useState<SessionSummary>({
     authenticated: false,
@@ -63,13 +63,13 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#474B4F] bg-[#16191D]/98 backdrop-blur-xs">
-      <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="group flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86C232]"
+          className="group flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86C232] sm:gap-3"
         >
-          <span className="keep-light inline-flex items-center rounded-md bg-white px-2.5 py-1 shadow-xs">
-            <AveeranexLogo showTagline={false} className="h-4 w-auto sm:h-5" />
+          <span className="keep-light inline-flex shrink-0 items-center rounded-md bg-white px-2 py-1 shadow-xs sm:px-2.5">
+            <AveeranexLogo showTagline={false} className="h-3.5 w-auto sm:h-5" />
           </span>
           <span className="hidden flex-col leading-tight sm:flex">
             <span className="text-xs font-bold tracking-[0.12em] text-[#FFFFFF] uppercase">
@@ -148,17 +148,57 @@ export function SiteHeader() {
           )}
         </div>
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#5A6066] bg-[#222629] text-[#FFFFFF] transition-colors duration-150 hover:border-[#86C232] lg:hidden"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-nav-drawer"
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Direct Auth Controls + Menu Toggle */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          {session.authenticated ? (
+            <>
+              {session.isSuperAdmin ? (
+                <Link
+                  href="/admin"
+                  className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[#86C232]/80 bg-[#26321D] px-2 text-[11px] font-bold text-[#BEF264] transition-colors hover:bg-[#314223]"
+                >
+                  <ShieldCheck className="h-3 w-3" />
+                  Admin
+                </Link>
+              ) : null}
+              <Link
+                href="/account"
+                className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232]"
+              >
+                <UserCircle2 className="h-3 w-3 text-[#86C232]" />
+                Account
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                data-testid="mobile-header-signin"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md border border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#BEF264]"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                data-testid="mobile-header-register"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-[#86C232] px-2.5 text-[11px] font-bold text-[#181B1E] transition-colors hover:bg-[#96D142]"
+              >
+                Register
+              </Link>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#5A6066] bg-[#222629] text-[#FFFFFF] transition-colors duration-150 hover:border-[#86C232]"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+          >
+            {mobileOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Nav Drawer */}

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  FileText,
   Lightbulb,
   RotateCcw,
   ShieldAlert,
@@ -176,6 +177,16 @@ export function StationChallengePanel({
             <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
             AIVA Hint
           </Button>
+          <a
+            href={`/api/resources/${station.roomId}/pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="station-study-resource-pdf"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#61892F] bg-[#1B1E21] px-2.5 text-[11px] font-bold text-[#BEF264] transition-colors hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
+          >
+            <FileText className="h-3 w-3" />
+            Study Material (PDF)
+          </a>
           {adminPreview ? (
             <Link
               href={`/admin?tab=challenges&station=${displayChallenge.stationId}`}

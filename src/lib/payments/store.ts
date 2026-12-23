@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FULL_PACKAGE_CATALOG } from "@/data/catalog";
 import type { LevelRoomId } from "@/data/hospital-layout";
+import { isAssignedAdminRole, isSuperAdminRole } from "@/lib/admin/rbac";
 import { GST_SUPPLIER_INFO } from "@/lib/payments/config";
 import {
   getAuthoritativeCheckoutPrice,
@@ -294,6 +295,16 @@ class SandboxPaymentRepository implements PaymentRepository {
   }
 
   async getUnlockedLevelCodes(userId: string): Promise<LevelRoomId[]> {
+    const sandboxAdminRoles = (
+      globalThis as {
+        __aveeranexSandboxAdmin?: { userRoles?: Map<string, string> };
+      }
+    ).__aveeranexSandboxAdmin?.userRoles;
+    const assignedRole = sandboxAdminRoles?.get(userId);
+    if (assignedRole && (isSuperAdminRole(assignedRole) || isAssignedAdminRole(assignedRole))) {
+      return [...ALL_LEVEL_CODES];
+    }
+
     const state = getSandboxState();
     const result: LevelRoomId[] = [];
     for (const unlock of state.unlocks.values()) {
@@ -937,6 +948,28 @@ class SupabasePaymentRepository implements PaymentRepository {
   }
 
   async getUnlockedLevelCodes(userId: string): Promise<LevelRoomId[]> {
+    // Super Admin and assigned Admin accounts receive complimentary access to all 5 levels
+    // so they can examine every station and earn official certification.
+    const { data: profileRow } = await this.admin
+      .from("profiles")
+      .select("role_id")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profileRow?.role_id) {
+      const { data: roleRow } = await this.admin
+        .from("roles")
+        .select("slug")
+        .eq("id", profileRow.role_id)
+        .maybeSingle();
+      if (
+        roleRow?.slug &&
+        (isSuperAdminRole(roleRow.slug) || isAssignedAdminRole(roleRow.slug))
+      ) {
+        return [...ALL_LEVEL_CODES];
+      }
+    }
+
     const { data: unlocks } = await this.admin
       .from("level_unlocks")
       .select("level_id")

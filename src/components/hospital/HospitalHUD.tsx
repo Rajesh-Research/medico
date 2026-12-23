@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Contrast,
+  FileText,
   Lock,
   Moon,
   Receipt,
@@ -212,6 +213,16 @@ export function HospitalHUD({
                 <Shuffle className="h-3 w-3" />
                 {questionOrderSeed ? "Randomized Order" : "QA Canonical Order"}
               </span>
+              <a
+                href={`/api/resources/${activeRoomSpec.roomId}/pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="hud-study-resource-pdf"
+                className="inline-flex items-center gap-1 rounded-full border border-[#86C232]/70 bg-[#1B1E21] px-2.5 py-0.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#BEF264]"
+              >
+                <FileText className="h-3 w-3 text-[#86C232]" />
+                {activeRoomSpec.roomId} Resource PDF
+              </a>
             </>
           ) : null}
 

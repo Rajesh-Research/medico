@@ -58,8 +58,9 @@ export default async function AdminConsolePage({
                 <strong className="text-[#FFFFFF]">{actor.roleLabel}</strong>)
                 does not hold access to the governance console. Only the three
                 authorized Super Admin accounts can open <code>/admin</code>.
-                Assigned Admin accounts do not have separate features enabled
-                yet.
+                Admin accounts have complimentary access to all 5 levels (L1–L5)
+                and study materials to examine and earn certification (without{" "}
+                <code>/admin</code> console permissions).
               </p>
               {actor.isSandbox ? (
                 <div className="flex justify-center pt-1">

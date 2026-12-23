@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LogOut, ShieldCheck, UserCircle2 } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth";
 import { resolveCurrentAdminActor } from "@/lib/admin/auth";
-import { isSuperAdminRole } from "@/lib/admin/rbac";
+import { isAssignedAdminRole, isSuperAdminRole } from "@/lib/admin/rbac";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { ProfileForm } from "@/components/auth/ProfileForm";
@@ -47,6 +47,9 @@ export default async function AccountPage() {
   const metadataFields = user.user_metadata ?? {};
   const adminActor = await resolveCurrentAdminActor();
   const isSuperAdmin = Boolean(adminActor && isSuperAdminRole(adminActor.role));
+  const isAssignedAdmin = Boolean(
+    adminActor && isAssignedAdminRole(adminActor.role)
+  );
 
   return (
     <section className="bg-[#222629] py-12 text-[#FFFFFF]">
@@ -62,7 +65,11 @@ export default async function AccountPage() {
                   {profile?.full_name || "Medical Learner"}
                 </h1>
                 <Badge variant="maroonSoft">
-                  {isSuperAdmin ? "Super Admin" : "Individual Account"}
+                  {isSuperAdmin
+                    ? "Super Admin"
+                    : isAssignedAdmin
+                      ? "Admin · All 5 Levels Unlocked"
+                      : "Individual Account"}
                 </Badge>
               </div>
               <p className="text-sm text-[#D4D7D9]">

@@ -686,6 +686,7 @@ export function AdminConsoleClient({
                               </p>
                               <p className="text-[11px] text-[#9FA3A6]">
                                 {st.email}
+                                {st.phone ? ` · ${st.phone}` : ""}
                               </p>
                             </td>
                             <td className="px-4 py-3">
@@ -698,6 +699,13 @@ export function AdminConsoleClient({
                             </td>
                             <td className="px-4 py-3 text-xs text-[#D4D7D9]">
                               {st.institutionName || "—"} ({st.studyYear})
+                              {st.city || st.state ? (
+                                <span className="block text-[11px] text-[#9FA3A6]">
+                                  {[st.city, st.state, st.pinCode]
+                                    .filter(Boolean)
+                                    .join(", ")}
+                                </span>
+                              ) : null}
                             </td>
                             <td className="px-4 py-3">
                               {st.unlockedLevels.length > 0 ? (
@@ -735,8 +743,9 @@ export function AdminConsoleClient({
                   <CardContent className="space-y-4 pt-5 text-xs">
                     <p className="rounded-lg border border-amber-400/40 bg-[#2B2418] p-2.5 leading-relaxed text-amber-100">
                       Only the three allowlisted emails hold Super Admin access.
-                      Assigned Admin accounts currently share the standard User
-                      view until separate Admin features are enabled later.
+                      Assigned Admin accounts receive complimentary access to
+                      all 5 levels (L1–L5) and study materials to examine and
+                      earn certification (without /admin permissions).
                     </p>
 
                     <div className="space-y-1.5">
@@ -772,7 +781,7 @@ export function AdminConsoleClient({
                         className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
                       >
                         <option value="content_admin">
-                          Admin (No Separate Features Yet)
+                          Admin (All 5 Levels Unlocked for Exam &amp; Certification)
                         </option>
                         <option value="student">User (Standard Learner)</option>
                       </select>

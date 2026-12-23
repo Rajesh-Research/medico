@@ -47,6 +47,12 @@ export interface AdminStudentRow {
   userId: string;
   email: string;
   fullName: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  pinCode: string;
   institutionName: string;
   studyYear: string;
   roleSlug: RoleSlug;

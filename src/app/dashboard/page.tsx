@@ -6,13 +6,16 @@ import {
   Award,
   CheckCircle2,
   CreditCard,
+  FileText,
   Lock,
   ShieldCheck,
   Sparkles,
   Unlock,
 } from "lucide-react";
 import { resolveCurrentAdminActor } from "@/lib/admin/auth";
-import { isSuperAdminRole } from "@/lib/admin/rbac";
+import { isAssignedAdminRole, isSuperAdminRole } from "@/lib/admin/rbac";
+import { isSuperadminGateUnlocked } from "@/lib/admin/security";
+import { getAdminRepository } from "@/lib/admin/store";
 import { generateQrDataUrl } from "@/lib/badges/qr";
 import type { LevelBadgeCode } from "@/lib/badges/specs";
 import { getCredentialRepository } from "@/lib/credentials/store";
@@ -21,6 +24,7 @@ import { BadgeExportBar } from "@/components/badges/BadgeExportBar";
 import { BadgeRenderer } from "@/components/badges/BadgeRenderer";
 import { MedallionShowcase } from "@/components/badges/MedallionShowcase";
 import { WhiteCoatCrest } from "@/components/badges/WhiteCoatCrest";
+import { SuperAdminDashboardPanel } from "@/components/dashboard/SuperAdminDashboardPanel";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
 import { PassportPrivacyControls } from "@/components/passport/PassportPrivacyControls";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +50,17 @@ export default async function DashboardPage() {
   );
   const adminActor = await resolveCurrentAdminActor();
   const isSuperAdmin = Boolean(adminActor && isSuperAdminRole(adminActor.role));
+  const isAssignedAdmin = Boolean(
+    adminActor && isAssignedAdminRole(adminActor.role)
+  );
+  const superAdminSnapshot =
+    isSuperAdmin && adminActor
+      ? await getAdminRepository().getConsoleSnapshot(adminActor)
+      : null;
+  const superAdminGateUnlocked =
+    isSuperAdmin && adminActor
+      ? await isSuperadminGateUnlocked(adminActor)
+      : false;
 
   const qrPairs = await Promise.all(
     summary.credentials.map(async (cred) => [
@@ -74,6 +89,14 @@ export default async function DashboardPage() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="maroonSoft">Individual Learning Journey</Badge>
+              {isAssignedAdmin ? (
+                <Badge
+                  variant="outline"
+                  className="border-amber-400/60 bg-[#2E2616] text-amber-200"
+                >
+                  Admin · All 5 Levels Unlocked
+                </Badge>
+              ) : null}
               <Badge variant="outline">
                 Passport:{" "}
                 <span className="ml-1 font-semibold text-[#86C232] capitalize">
@@ -408,13 +431,47 @@ export default async function DashboardPage() {
                     </div>
 
                     {lvl.earnedBadge ? (
-                      <BadgeExportBar credential={lvl.earnedBadge} />
+                      <div className="space-y-2">
+                        <BadgeExportBar credential={lvl.earnedBadge} />
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="outline"
+                          className="w-full"
+                        >
+                          <a
+                            href={`/api/resources/${lvl.levelCode}/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <FileText className="h-3.5 w-3.5 text-[#86C232]" />
+                            {lvl.levelCode} Study Material (PDF)
+                          </a>
+                        </Button>
+                      </div>
                     ) : lvl.unlocked ? (
-                      <Button asChild size="sm" className="w-full">
-                        <Link href="/hospital">
-                          Play {lvl.levelCode} Stations
-                        </Link>
-                      </Button>
+                      <div className="space-y-2">
+                        <Button asChild size="sm" className="w-full">
+                          <Link href="/hospital">
+                            Play {lvl.levelCode} Stations
+                          </Link>
+                        </Button>
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="outline"
+                          className="w-full"
+                        >
+                          <a
+                            href={`/api/resources/${lvl.levelCode}/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <FileText className="h-3.5 w-3.5 text-[#86C232]" />
+                            {lvl.levelCode} Study Material (PDF)
+                          </a>
+                        </Button>
+                      </div>
                     ) : (
                       <Button
                         asChild
@@ -433,6 +490,19 @@ export default async function DashboardPage() {
             })}
           </div>
         </div>
+
+        {/* Super Admin Registered Candidates, Payments & Role Control Panel */}
+        {superAdminSnapshot && adminActor ? (
+          <SuperAdminDashboardPanel
+            initialCandidates={superAdminSnapshot.students}
+            initialSuccessfulPayments={superAdminSnapshot.transactions.filter(
+              (t) => t.orderStatus === "paid"
+            )}
+            actorEmail={adminActor.email}
+            actorUserId={adminActor.userId}
+            initiallyGateUnlocked={superAdminGateUnlocked}
+          />
+        ) : null}
 
         {/* Digital Skills Passport & Privacy Controls (Integrated at End of Dashboard) */}
         <Card
