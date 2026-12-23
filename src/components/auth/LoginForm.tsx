@@ -28,12 +28,14 @@ const INITIAL_STATE: AuthActionState = {
 interface LoginFormProps {
   supabaseConfigured?: boolean;
   nextPath?: string;
+  noticeTitle?: string;
   noticeMessage?: string;
   noticeVariant?: "maroon" | "success";
 }
 
 export function LoginForm({
   nextPath = "/account",
+  noticeTitle,
   noticeMessage,
   noticeVariant = "maroon",
 }: LoginFormProps) {
@@ -131,9 +133,8 @@ export function LoginForm({
             <AlertCircle className="h-4 w-4" />
           )}
           <AlertTitle>
-            {noticeVariant === "success"
-              ? "Password Updated"
-              : "Authentication Notice"}
+            {noticeTitle ??
+              (noticeVariant === "success" ? "Success" : "Authentication Notice")}
           </AlertTitle>
           <AlertDescription>{noticeMessage}</AlertDescription>
         </Alert>

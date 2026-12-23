@@ -23,27 +23,39 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const supabaseConfigured = isSupabaseConfigured();
 
+  let noticeTitle: string | undefined;
   let noticeMessage: string | undefined;
   let noticeVariant: "maroon" | "success" = "maroon";
   if (params.notice === "supabase_unconfigured") {
+    noticeTitle = "Authentication Notice";
     noticeMessage =
       "Account sign-in is currently unavailable. Please try again shortly or contact AVEERANEX Support.";
   } else if (params.notice === "email_link_used") {
+    noticeTitle = "Verification Link Used or Expired";
     noticeMessage =
       "Your verification link was already used or expired. If you just clicked your verification email, your account is likely already confirmed — try signing in below.";
-    noticeVariant = "success";
+    noticeVariant = "maroon";
   } else if (params.notice === "email_confirmed") {
+    noticeTitle = "Email Verified";
     noticeMessage =
       "Your email address is verified. Sign in below to continue.";
     noticeVariant = "success";
   } else if (params.notice === "password_updated") {
+    noticeTitle = "Password Updated";
     noticeMessage =
       "Your password has been updated. Sign in with your new password below.";
     noticeVariant = "success";
+  } else if (params.error === "recovery_link_expired") {
+    noticeTitle = "Password Reset Link Expired or Invalid";
+    noticeMessage =
+      "Your password reset link could not be verified or has expired. Click 'Forgot password?' below to request a fresh reset link.";
+    noticeVariant = "maroon";
   } else if (params.error === "auth_callback_failed") {
+    noticeTitle = "Authentication Notice";
     noticeMessage =
       "Email verification could not be completed. Please try signing in or requesting a fresh link.";
   } else if (params.error === "missing_auth_code") {
+    noticeTitle = "Authentication Notice";
     noticeMessage = "The confirmation link was incomplete. Please sign in below.";
   }
 
@@ -71,6 +83,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <LoginForm
               supabaseConfigured={supabaseConfigured}
               nextPath={params.next ?? "/account"}
+              noticeTitle={noticeTitle}
               noticeMessage={noticeMessage}
               noticeVariant={noticeVariant}
             />

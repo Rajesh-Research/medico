@@ -110,6 +110,10 @@ export async function GET(request: NextRequest) {
   const errorParam = searchParams.get("error");
 
   if (errorCode === "otp_expired" || errorParam === "access_denied") {
+    const requestedNext = getSafeNextPath(searchParams.get("next"), "");
+    if (requestedNext === "/reset-password") {
+      return NextResponse.redirect(`${origin}/login?error=recovery_link_expired`);
+    }
     return NextResponse.redirect(`${origin}/login?notice=email_link_used`);
   }
 
@@ -144,6 +148,23 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}${nextPath}`);
   }
 
+  const initialErrorMessage = authResult.error?.message ?? "";
+  if (
+    tokenHash &&
+    otpType &&
+    otpType !== "recovery" &&
+    /expired|invalid|already used|otp|not found/i.test(initialErrorMessage)
+  ) {
+    const recoveryResult = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "recovery",
+    });
+    if (!recoveryResult.error && recoveryResult.data.user) {
+      await ensureProfileExists(supabase, recoveryResult.data.user);
+      return NextResponse.redirect(`${origin}/reset-password`);
+    }
+  }
+
   const {
     data: { user: existingUser },
   } = await supabase.auth.getUser();
@@ -152,8 +173,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}${nextPath}`);
   }
 
-  const errorMessage = authResult.error?.message ?? "";
-  if (/expired|invalid|already used|otp/i.test(errorMessage)) {
+  if (otpType === "recovery" || nextPath === "/reset-password") {
+    return NextResponse.redirect(`${origin}/login?error=recovery_link_expired`);
+  }
+
+  if (/expired|invalid|already used|otp|not found/i.test(initialErrorMessage)) {
     return NextResponse.redirect(`${origin}/login?notice=email_link_used`);
   }
 
