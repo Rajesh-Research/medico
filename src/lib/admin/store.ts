@@ -10,6 +10,8 @@ import {
 import {
   canTransitionChallengeStatus,
   hasAdminPermission,
+  isAssignedAdminRole,
+  isSuperAdminRole,
 } from "@/lib/admin/rbac";
 import { isSuperAdminAllowedEmail } from "@/lib/admin/security";
 import type {
@@ -32,6 +34,7 @@ import {
 import {
   adminProcessSandboxRefund,
   adminSetSandboxLevelUnlock,
+  adminSyncSandboxAdminRoleUnlocks,
   getSandboxPaymentSnapshotForAdmin,
   PaymentValidationError,
 } from "@/lib/payments/store";
@@ -44,12 +47,14 @@ import type {
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import { containsBannedClinicalPhrase } from "@/lib/validators/admin";
 
+const ALL_LEVEL_CODES: readonly LevelRoomId[] = ["L1", "L2", "L3", "L4", "L5"];
+
 export interface AdminRepository {
   getConsoleSnapshot(actor: AdminActor): Promise<AdminConsoleSnapshot>;
   grantOrRevokeStudentUnlock(params: {
     actor: AdminActor;
     targetUserId: string;
-    levelCode: LevelRoomId;
+    levelCode: LevelRoomId | "ALL";
     action: "grant" | "revoke";
     reason: string;
   }): Promise<void>;
@@ -238,17 +243,25 @@ class SandboxAdminRepository implements AdminRepository {
       "manage_students"
     )
       ? credSnap.profiles.map((prof) => {
-          const unlocked = paySnap.unlocks
-            .filter((u) => u.userId === prof.userId && u.revokedAt === null)
-            .map((u) => u.levelCode)
-            .sort();
+          const email = "learner.demo@aveeranex.com";
+          const roleSlug = adminState.userRoles.get(prof.userId) ?? "student";
+          const hasAllComplimentary =
+            isSuperAdminRole(roleSlug) ||
+            isAssignedAdminRole(roleSlug) ||
+            isSuperAdminAllowedEmail(email);
+          const unlocked: LevelRoomId[] = hasAllComplimentary
+            ? [...ALL_LEVEL_CODES]
+            : paySnap.unlocks
+                .filter((u) => u.userId === prof.userId && u.revokedAt === null)
+                .map((u) => u.levelCode)
+                .sort();
           const masteredCount = credSnap.progress.filter(
             (p) => p.userId === prof.userId && p.status === "completed"
           ).length;
 
           return {
             userId: prof.userId,
-            email: "learner.demo@aveeranex.com",
+            email,
             fullName: prof.fullName,
             phone: "+91 98765 43210",
             address: "12 Medical Enclave, Indiranagar",
@@ -258,7 +271,7 @@ class SandboxAdminRepository implements AdminRepository {
             pinCode: "560038",
             institutionName: prof.institutionName,
             studyYear: prof.studyYear,
-            roleSlug: adminState.userRoles.get(prof.userId) ?? "student",
+            roleSlug,
             unlockedLevels: unlocked,
             masteredLevelsCount: masteredCount,
             passportVisibility: prof.passportVisibility,
@@ -429,7 +442,7 @@ class SandboxAdminRepository implements AdminRepository {
   async grantOrRevokeStudentUnlock(params: {
     actor: AdminActor;
     targetUserId: string;
-    levelCode: LevelRoomId;
+    levelCode: LevelRoomId | "ALL";
     action: "grant" | "revoke";
     reason: string;
   }): Promise<void> {
@@ -437,13 +450,24 @@ class SandboxAdminRepository implements AdminRepository {
       throw new AdminForbiddenError("manage_students", params.actor.role);
     }
 
-    const updated = adminSetSandboxLevelUnlock({
-      targetUserId: params.targetUserId,
-      levelCode: params.levelCode,
-      action: params.action,
-    });
+    const targetLevels: readonly LevelRoomId[] =
+      params.levelCode === "ALL" ? ALL_LEVEL_CODES : [params.levelCode];
+    let updatedCount = 0;
 
-    if (params.action === "revoke" && !updated) {
+    for (const levelCode of targetLevels) {
+      const updated = adminSetSandboxLevelUnlock({
+        targetUserId: params.targetUserId,
+        levelCode,
+        action: params.action,
+        preserveActivePayment:
+          params.levelCode === "ALL" && params.action === "grant",
+      });
+      if (updated) {
+        updatedCount += 1;
+      }
+    }
+
+    if (params.action === "revoke" && updatedCount === 0) {
       throw new AdminValidationError(
         `No active unlock found for ${params.targetUserId} on ${params.levelCode}.`
       );
@@ -455,7 +479,12 @@ class SandboxAdminRepository implements AdminRepository {
       "level_unlock",
       `${params.targetUserId}:${params.levelCode}`,
       null,
-      { levelCode: params.levelCode, reason: params.reason, action: params.action }
+      {
+        levelCode: params.levelCode,
+        levels: targetLevels,
+        reason: params.reason,
+        action: params.action,
+      }
     );
   }
 
@@ -495,6 +524,10 @@ class SandboxAdminRepository implements AdminRepository {
     const adminState = getSandboxAdminState();
     const previousRole = adminState.userRoles.get(params.targetUserId) ?? "student";
     adminState.userRoles.set(params.targetUserId, params.targetRole);
+    adminSyncSandboxAdminRoleUnlocks({
+      targetUserId: params.targetUserId,
+      grantAll: params.targetRole === "content_admin",
+    });
 
     appendSandboxAudit(
       params.actor,
@@ -506,6 +539,7 @@ class SandboxAdminRepository implements AdminRepository {
         email: targetEmail,
         fromRole: previousRole,
         toRole: params.targetRole,
+        allLevelsSynced: params.targetRole === "content_admin",
         reason: params.reason,
       }
     );
@@ -848,11 +882,18 @@ class SupabaseAdminRepository implements AdminRepository {
       "manage_students"
     )
       ? (profiles ?? []).map((p) => {
-          const userUnlocks = (unlocks ?? [])
-            .filter((u) => u.user_id === p.id && u.revoked_at === null)
-            .map((u) => levelById.get(u.level_id)?.code)
-            .filter((c): c is LevelRoomId => Boolean(c))
-            .sort();
+          const roleSlug = roleSlugById.get(p.role_id) ?? "student";
+          const hasAllComplimentary =
+            isSuperAdminRole(roleSlug) ||
+            isAssignedAdminRole(roleSlug) ||
+            isSuperAdminAllowedEmail(p.email);
+          const userUnlocks: LevelRoomId[] = hasAllComplimentary
+            ? [...ALL_LEVEL_CODES]
+            : (unlocks ?? [])
+                .filter((u) => u.user_id === p.id && u.revoked_at === null)
+                .map((u) => levelById.get(u.level_id)?.code)
+                .filter((c): c is LevelRoomId => Boolean(c))
+                .sort();
           const masteredCount = (progressRows ?? []).filter(
             (pr) => pr.user_id === p.id && pr.status === "completed"
           ).length;
@@ -869,7 +910,7 @@ class SupabaseAdminRepository implements AdminRepository {
             pinCode: p.pin_code || "",
             institutionName: p.institution_name || "",
             studyYear: p.study_year || "",
-            roleSlug: roleSlugById.get(p.role_id) ?? "student",
+            roleSlug,
             unlockedLevels: userUnlocks,
             masteredLevelsCount: masteredCount,
             passportVisibility: p.passport_visibility,
@@ -1108,12 +1149,84 @@ class SupabaseAdminRepository implements AdminRepository {
   async grantOrRevokeStudentUnlock(params: {
     actor: AdminActor;
     targetUserId: string;
-    levelCode: LevelRoomId;
+    levelCode: LevelRoomId | "ALL";
     action: "grant" | "revoke";
     reason: string;
   }): Promise<void> {
     if (!hasAdminPermission(params.actor.role, "manage_students")) {
       throw new AdminForbiddenError("manage_students", params.actor.role);
+    }
+
+    const now = new Date().toISOString();
+
+    if (params.levelCode === "ALL") {
+      const { data: allLevels } = await this.admin
+        .from("levels")
+        .select("id, code");
+
+      if (!allLevels || allLevels.length === 0) {
+        throw new AdminValidationError("No curriculum levels found.");
+      }
+
+      if (params.action === "grant") {
+        const { data: existingUnlocks } = await this.admin
+          .from("level_unlocks")
+          .select("level_id, revoked_at")
+          .eq("user_id", params.targetUserId);
+
+        const activeLevelIds = new Set(
+          (existingUnlocks ?? [])
+            .filter((u) => u.revoked_at === null)
+            .map((u) => u.level_id)
+        );
+
+        const rowsToUpsert = allLevels
+          .filter((lvl) => !activeLevelIds.has(lvl.id))
+          .map((lvl) => ({
+            user_id: params.targetUserId,
+            level_id: lvl.id,
+            unlock_source: "admin_grant" as const,
+            unlocked_by: params.actor.userId,
+            unlocked_at: now,
+            revoked_at: null,
+          }));
+
+        if (rowsToUpsert.length > 0) {
+          const { error } = await this.admin
+            .from("level_unlocks")
+            .upsert(rowsToUpsert, { onConflict: "user_id,level_id" });
+          if (error) {
+            throw new AdminValidationError(
+              `Failed to grant all levels: ${error.message}`
+            );
+          }
+        }
+      } else {
+        const { error } = await this.admin
+          .from("level_unlocks")
+          .update({ revoked_at: now })
+          .eq("user_id", params.targetUserId)
+          .is("revoked_at", null);
+        if (error) {
+          throw new AdminValidationError(
+            `Failed to revoke levels: ${error.message}`
+          );
+        }
+      }
+
+      await this.logAudit(
+        params.actor,
+        `student.unlock.${params.action}`,
+        "level_unlock",
+        `${params.targetUserId}:ALL`,
+        null,
+        {
+          levelCode: "ALL",
+          levels: ALL_LEVEL_CODES,
+          reason: params.reason,
+        }
+      );
+      return;
     }
 
     const { data: lvl } = await this.admin
@@ -1126,7 +1239,6 @@ class SupabaseAdminRepository implements AdminRepository {
       throw new AdminValidationError(`Level ${params.levelCode} not found.`);
     }
 
-    const now = new Date().toISOString();
     if (params.action === "grant") {
       await this.admin.from("level_unlocks").upsert(
         {
@@ -1216,6 +1328,47 @@ class SupabaseAdminRepository implements AdminRepository {
       throw new AdminValidationError(`Failed to update role: ${error.message}`);
     }
 
+    const now = new Date().toISOString();
+    if (params.targetRole === "content_admin") {
+      const [{ data: allLevels }, { data: existingUnlocks }] = await Promise.all([
+        this.admin.from("levels").select("id"),
+        this.admin
+          .from("level_unlocks")
+          .select("level_id, revoked_at")
+          .eq("user_id", targetProfile.id),
+      ]);
+
+      const activeLevelIds = new Set(
+        (existingUnlocks ?? [])
+          .filter((u) => u.revoked_at === null)
+          .map((u) => u.level_id)
+      );
+
+      const rowsToUpsert = (allLevels ?? [])
+        .filter((lvl) => !activeLevelIds.has(lvl.id))
+        .map((lvl) => ({
+          user_id: targetProfile.id,
+          level_id: lvl.id,
+          unlock_source: "admin_grant" as const,
+          unlocked_by: params.actor.userId,
+          unlocked_at: now,
+          revoked_at: null,
+        }));
+
+      if (rowsToUpsert.length > 0) {
+        await this.admin
+          .from("level_unlocks")
+          .upsert(rowsToUpsert, { onConflict: "user_id,level_id" });
+      }
+    } else {
+      await this.admin
+        .from("level_unlocks")
+        .update({ revoked_at: now })
+        .eq("user_id", targetProfile.id)
+        .eq("unlock_source", "admin_grant")
+        .is("revoked_at", null);
+    }
+
     await this.logAudit(
       params.actor,
       "user.role.updated",
@@ -1226,6 +1379,7 @@ class SupabaseAdminRepository implements AdminRepository {
         email: targetProfile.email,
         fromRole: previousRoleRow?.slug ?? "student",
         toRole: params.targetRole,
+        allLevelsSynced: params.targetRole === "content_admin",
         reason: params.reason,
       }
     );

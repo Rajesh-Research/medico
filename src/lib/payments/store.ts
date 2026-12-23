@@ -1716,6 +1716,7 @@ export function adminSetSandboxLevelUnlock(params: {
   targetUserId: string;
   levelCode: LevelRoomId;
   action: "grant" | "revoke";
+  preserveActivePayment?: boolean;
 }): LevelUnlockRecord | null {
   const state = getSandboxState();
   const key = `${params.targetUserId}:${params.levelCode}`;
@@ -1724,6 +1725,14 @@ export function adminSetSandboxLevelUnlock(params: {
   const now = new Date().toISOString();
 
   if (params.action === "grant") {
+    if (
+      params.preserveActivePayment &&
+      existing &&
+      existing.revokedAt === null &&
+      existing.unlockSource === "payment"
+    ) {
+      return existing;
+    }
     const granted: LevelUnlockRecord = {
       id: existing?.id ?? `unlock_admin_${crypto.randomBytes(4).toString("hex")}`,
       userId: params.targetUserId,
@@ -1748,6 +1757,37 @@ export function adminSetSandboxLevelUnlock(params: {
   };
   state.unlocks.set(key, revoked);
   return revoked;
+}
+
+export function adminSyncSandboxAdminRoleUnlocks(params: {
+  targetUserId: string;
+  grantAll: boolean;
+}): void {
+  const state = getSandboxState();
+  const now = new Date().toISOString();
+  for (const levelCode of ALL_LEVEL_CODES) {
+    const key = `${params.targetUserId}:${levelCode}`;
+    const existing = state.unlocks.get(key);
+    if (params.grantAll) {
+      if (!existing || existing.revokedAt !== null) {
+        adminSetSandboxLevelUnlock({
+          targetUserId: params.targetUserId,
+          levelCode,
+          action: "grant",
+          preserveActivePayment: true,
+        });
+      }
+    } else if (
+      existing &&
+      existing.revokedAt === null &&
+      existing.unlockSource === "admin_grant"
+    ) {
+      state.unlocks.set(key, {
+        ...existing,
+        revokedAt: now,
+      });
+    }
+  }
 }
 
 export function adminProcessSandboxRefund(params: {

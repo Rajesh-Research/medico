@@ -134,7 +134,9 @@ export function AdminConsoleClient({
   const [unlockTargetUserId, setUnlockTargetUserId] = React.useState(
     initialSnapshot.students[0]?.userId ?? ""
   );
-  const [unlockLevel, setUnlockLevel] = React.useState<LevelRoomId>("L1");
+  const [unlockLevel, setUnlockLevel] = React.useState<"ALL" | LevelRoomId>(
+    "ALL"
+  );
   const [unlockAction, setUnlockAction] = React.useState<"grant" | "revoke">(
     "grant"
   );
@@ -675,58 +677,112 @@ export function AdminConsoleClient({
                           <th className="px-4 py-3">Institution</th>
                           <th className="px-4 py-3">Unlocked Wings</th>
                           <th className="px-4 py-3">Passport</th>
+                          <th className="px-4 py-3 text-right">Role Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#34383C] bg-[#2A2E32]">
-                        {filteredStudents.map((st) => (
-                          <tr key={st.userId}>
-                            <td className="px-4 py-3">
-                              <p className="font-bold text-[#FFFFFF]">
-                                {st.fullName}
-                              </p>
-                              <p className="text-[11px] text-[#9FA3A6]">
-                                {st.email}
-                                {st.phone ? ` · ${st.phone}` : ""}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                data-testid={`user-role-badge-${st.userId}`}
-                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${ROLE_BADGE_CLASS(st.roleSlug)}`}
-                              >
-                                {ADMIN_ROLE_LABELS[st.roleSlug]}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-xs text-[#D4D7D9]">
-                              {st.institutionName || "—"} ({st.studyYear})
-                              {st.city || st.state ? (
-                                <span className="block text-[11px] text-[#9FA3A6]">
-                                  {[st.city, st.state, st.pinCode]
-                                    .filter(Boolean)
-                                    .join(", ")}
+                        {filteredStudents.map((st) => {
+                          const isSelf = st.userId === snapshot.actor.userId;
+                          const isProtectedSuperAdmin =
+                            ALLOWLISTED_SUPERADMIN_EMAILS.has(
+                              st.email.trim().toLowerCase()
+                            ) || isSuperAdminRole(st.roleSlug);
+                          const isAdmin = isAssignedAdminRole(st.roleSlug);
+                          const hasAllLevels =
+                            isProtectedSuperAdmin ||
+                            isAdmin ||
+                            st.unlockedLevels.length === 5;
+                          const canToggleRole = !isSelf && !isProtectedSuperAdmin;
+
+                          return (
+                            <tr key={st.userId}>
+                              <td className="px-4 py-3">
+                                <p className="font-bold text-[#FFFFFF]">
+                                  {st.fullName}
+                                </p>
+                                <p className="text-[11px] text-[#9FA3A6]">
+                                  {st.email}
+                                  {st.phone ? ` · ${st.phone}` : ""}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span
+                                  data-testid={`user-role-badge-${st.userId}`}
+                                  className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${ROLE_BADGE_CLASS(st.roleSlug)}`}
+                                >
+                                  {ADMIN_ROLE_LABELS[st.roleSlug]}
                                 </span>
-                              ) : null}
-                            </td>
-                            <td className="px-4 py-3">
-                              {st.unlockedLevels.length > 0 ? (
-                                <div className="flex flex-wrap gap-1">
-                                  {st.unlockedLevels.map((lvl) => (
-                                    <Badge key={lvl} variant="outline">
-                                      {lvl}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="text-xs text-[#9FA3A6]">
-                                  None unlocked
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs text-[#D4D7D9] capitalize">
-                              {st.passportVisibility}
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                                {st.institutionName || "—"} ({st.studyYear})
+                                {st.city || st.state ? (
+                                  <span className="block text-[11px] text-[#9FA3A6]">
+                                    {[st.city, st.state, st.pinCode]
+                                      .filter(Boolean)
+                                      .join(", ")}
+                                  </span>
+                                ) : null}
+                              </td>
+                              <td className="px-4 py-3">
+                                {hasAllLevels ? (
+                                  <span className="inline-flex rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#BEF264]">
+                                    All 5 (L1–L5)
+                                  </span>
+                                ) : st.unlockedLevels.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {st.unlockedLevels.map((lvl) => (
+                                      <Badge key={lvl} variant="outline">
+                                        {lvl}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[#9FA3A6]">
+                                    None unlocked
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#D4D7D9] capitalize">
+                                {st.passportVisibility}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                {canToggleRole ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={isAdmin ? "outline" : "default"}
+                                    disabled={isRefreshing}
+                                    onClick={() =>
+                                      runMutation(
+                                        "/api/admin/students/role",
+                                        "POST",
+                                        {
+                                          targetUserId: st.userId,
+                                          targetRole: isAdmin
+                                            ? "student"
+                                            : "content_admin",
+                                          reason: isAdmin
+                                            ? "Reverted to User from /admin roster"
+                                            : "Promoted to Admin with all 5 levels unlocked",
+                                        },
+                                        isAdmin
+                                          ? `Updated ${st.fullName} to User (paid unlocks preserved).`
+                                          : `Updated ${st.fullName} to Admin (all 5 levels L1–L5 unlocked).`
+                                      )
+                                    }
+                                    className="h-7 px-2.5 text-[11px] whitespace-nowrap"
+                                  >
+                                    {isAdmin ? "Make User" : "Make Admin"}
+                                  </Button>
+                                ) : (
+                                  <span className="text-[10px] font-semibold text-[#9FA3A6]">
+                                    Protected
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -838,7 +894,7 @@ export function AdminConsoleClient({
                       >
                         {snapshot.students.map((st) => (
                           <option key={st.userId} value={st.userId}>
-                            {st.fullName} ({st.userId})
+                            {st.fullName} ({st.email || st.userId})
                           </option>
                         ))}
                       </select>
@@ -851,10 +907,11 @@ export function AdminConsoleClient({
                           id="admin-unlock-level"
                           value={unlockLevel}
                           onChange={(e) =>
-                            setUnlockLevel(e.target.value as LevelRoomId)
+                            setUnlockLevel(e.target.value as "ALL" | LevelRoomId)
                           }
                           className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
                         >
+                          <option value="ALL">ALL (All Levels L1–L5)</option>
                           {(["L1", "L2", "L3", "L4", "L5"] as const).map((lvl) => (
                             <option key={lvl} value={lvl}>
                               {lvl}
@@ -902,7 +959,7 @@ export function AdminConsoleClient({
                             action: unlockAction,
                             reason: unlockReason,
                           },
-                          `${unlockAction === "grant" ? "Granted" : "Revoked"} ${unlockLevel} unlock.`
+                          `${unlockAction === "grant" ? "Granted" : "Revoked"} ${unlockLevel === "ALL" ? "all levels (L1–L5)" : unlockLevel} unlock.`
                         )
                       }
                     >

@@ -47,16 +47,28 @@ export async function GET(
     );
   }
 
-  const pdfBuffer = await renderLevelStudyGuidePdfBuffer(normalized);
-  const url = new URL(request.url);
-  const asDownload = url.searchParams.get("download") === "1";
+  try {
+    const pdfBuffer = await renderLevelStudyGuidePdfBuffer(normalized);
+    const url = new URL(request.url);
+    const asDownload = url.searchParams.get("download") === "1";
 
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `${asDownload ? "attachment" : "inline"}; filename="AVEERANEX-${normalized}-Study-Resource-Material.pdf"`,
-      "Cache-Control": "private, no-store, max-age=0",
-    },
-  });
+    return new NextResponse(new Uint8Array(pdfBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `${asDownload ? "attachment" : "inline"}; filename="AVEERANEX-${normalized}-Study-Resource-Material.pdf"`,
+        "Cache-Control": "private, no-store, max-age=0",
+      },
+    });
+  } catch (error) {
+    console.error("[PDF_STUDY_GUIDE_ERROR]", normalized, error);
+    return NextResponse.json(
+      {
+        error: "PDF_RENDER_FAILED",
+        message:
+          "Unable to generate the study resource PDF right now. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 }

@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { levelCodeSchema } from "@/lib/validators/payments";
+
+export const adminUnlockLevelSchema = z.enum([
+  "ALL",
+  "L1",
+  "L2",
+  "L3",
+  "L4",
+  "L5",
+]);
 
 const BANNED_CLINICAL_PHRASES: readonly string[] = [
   ["Certified", "Digital", "Doctor"].join(" "),
@@ -21,7 +29,7 @@ export function containsBannedClinicalPhrase(text: string): string | null {
 
 export const adminStudentUnlockSchema = z.object({
   targetUserId: z.string().trim().min(1, "Learner user ID is required."),
-  levelCode: levelCodeSchema,
+  levelCode: adminUnlockLevelSchema,
   action: z.enum(["grant", "revoke"]),
   reason: z
     .string()

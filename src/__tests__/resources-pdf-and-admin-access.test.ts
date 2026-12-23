@@ -5,6 +5,10 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as overviewGet } from "@/app/api/admin/overview/route";
 import { POST as userRolePost } from "@/app/api/admin/students/role/route";
+import { POST as studentUnlockPost } from "@/app/api/admin/students/unlock/route";
+import { POST as createOrderPost } from "@/app/api/payments/orders/route";
+import { POST as sandboxCompletePost } from "@/app/api/payments/sandbox/complete/route";
+import { POST as verifyPaymentPost } from "@/app/api/payments/verify/route";
 import { GET as resourcePdfGet } from "@/app/api/resources/[levelCode]/pdf/route";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import type { LevelRoomId } from "@/data/hospital-layout";
@@ -173,6 +177,135 @@ describe("Study Resource PDFs, Hologram/Watermark Compliance, Mobile Header & Ad
       })
     );
     expect(demoteRes.status).toBe(200);
+    expect(
+      await payRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual([]);
+  });
+
+  it("syncs roster unlockedLevels on Admin promotion, preserves paid unlocks on demotion, and supports ALL bulk grant/revoke", async () => {
+    const payRepo = getPaymentRepository();
+
+    // 1. User pays for L1 via real sandbox payment flow
+    const orderRes = await createOrderPost(
+      new Request("http://localhost:3000/api/payments/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          levelCode: "L1",
+          billingName: "Dr. Tapaswi S",
+          billingState: "Karnataka",
+        }),
+      })
+    );
+    expect(orderRes.status).toBe(201);
+    const { order } = (await orderRes.json()) as { order: { id: string } };
+    const completeRes = await sandboxCompletePost(
+      new Request("http://localhost:3000/api/payments/sandbox/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: order.id,
+          outcome: "success",
+          method: "upi",
+        }),
+      })
+    );
+    expect(completeRes.status).toBe(200);
+    const signedPayload = (await completeRes.json()) as {
+      orderId: string;
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+      method: string;
+    };
+    const verifyRes = await verifyPaymentPost(
+      new Request("http://localhost:3000/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: signedPayload.orderId,
+          razorpayOrderId: signedPayload.razorpayOrderId,
+          razorpayPaymentId: signedPayload.razorpayPaymentId,
+          razorpaySignature: signedPayload.razorpaySignature,
+          method: signedPayload.method,
+        }),
+      })
+    );
+    expect(verifyRes.status).toBe(200);
+    expect(
+      await payRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["L1"]);
+
+    // 2. Promote User -> Admin: roster shows all 5 levels L1-L5 unlocked
+    setSandboxAdminRoleOverrideForTests("super_admin");
+    const promoteRes = await userRolePost(
+      new Request("http://localhost:3000/api/admin/students/role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+          targetRole: "content_admin",
+          reason: "Faculty examiner access",
+        }),
+      })
+    );
+    expect(promoteRes.status).toBe(200);
+
+    const overviewAfterPromote = await (await overviewGet()).json();
+    const promotedRow = overviewAfterPromote.students.find(
+      (s: { userId: string }) => s.userId === SANDBOX_DEFAULT_ACTOR.userId
+    );
+    expect(promotedRow.unlockedLevels).toEqual(["L1", "L2", "L3", "L4", "L5"]);
+
+    // 3. Demote Admin -> User: complimentary L2-L5 revoked, paid L1 preserved
+    const demoteRes = await userRolePost(
+      new Request("http://localhost:3000/api/admin/students/role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+          targetRole: "student",
+          reason: "Exam review completed",
+        }),
+      })
+    );
+    expect(demoteRes.status).toBe(200);
+    expect(
+      await payRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["L1"]);
+
+    // 4. Bulk ALL grant -> unlocks L1-L5 in one call
+    const grantAllRes = await studentUnlockPost(
+      new Request("http://localhost:3000/api/admin/students/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+          levelCode: "ALL",
+          action: "grant",
+          reason: "Institutional full access grant",
+        }),
+      })
+    );
+    expect(grantAllRes.status).toBe(200);
+    expect(
+      await payRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["L1", "L2", "L3", "L4", "L5"]);
+
+    // 5. Bulk ALL revoke -> revokes all 5 levels in one call
+    const revokeAllRes = await studentUnlockPost(
+      new Request("http://localhost:3000/api/admin/students/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+          levelCode: "ALL",
+          action: "revoke",
+          reason: "Revoking bulk institutional access",
+        }),
+      })
+    );
+    expect(revokeAllRes.status).toBe(200);
     expect(
       await payRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
     ).toEqual([]);
