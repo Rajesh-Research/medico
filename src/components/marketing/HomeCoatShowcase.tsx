@@ -2,8 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, ShieldCheck } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Download,
+  GraduationCap,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { COMPANY_INFO, LEVELS_CATALOG } from "@/data/catalog";
+import {
+  PROMPT_COURSE_LEVELS,
+  PROMPT_COURSE_META,
+} from "@/data/courses/prompt-engineering/catalog";
 import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
 import { Button } from "@/components/ui/button";
@@ -688,6 +699,123 @@ export function HomeCoatShowcase() {
                   </div>
                 </Link>
               ))}
+            </div>
+          </div>
+
+          {/* Featured Course Spotlight: Prompt Engineering for Medicos */}
+          <div
+            id="courses"
+            data-testid="home-courses-section"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#61892F] bg-[#1B1E21]"
+          >
+            <div
+              className="h-1.5 w-full"
+              style={{
+                background:
+                  "linear-gradient(90deg, #2563EB 0%, #0D9488 34%, #7C3AED 68%, #D97706 100%)",
+              }}
+            />
+            <div className="space-y-6 p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+                <div className="max-w-3xl space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#61892F] bg-[#26321D] px-3 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#BEF264] uppercase">
+                      <GraduationCap className="h-3.5 w-3.5" />
+                      Courses &middot; AVEERANEX
+                    </span>
+                    <span className="rounded-full border border-[#474B4F] bg-[#222629] px-3 py-0.5 text-[10px] font-bold tracking-[0.1em] text-[#D4D7D9] uppercase">
+                      Level 1 Free &middot; Static Standard Responses &middot; Direct PDFs
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
+                    {PROMPT_COURSE_META.title}
+                  </h2>
+                  <p className="inline-flex items-center gap-1.5 text-sm font-bold text-[#86C232] sm:text-base">
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    {PROMPT_COURSE_META.tagline}{" "}
+                    <span className="font-semibold text-[#D4D7D9]">
+                      {PROMPT_COURSE_META.byline}
+                    </span>
+                  </p>
+                  <p className="text-sm leading-relaxed text-[#D4D7D9]">
+                    Six progressive modules, 150 worked prompt cases, and 48
+                    guided practice labs organized into four focused tracks from
+                    MBBS beginners to clinicians and postgraduate researchers.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Button size="lg" asChild>
+                    <Link href="/courses/prompt-engineering/basics">
+                      Start Level 1 Free
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <Button size="lg" variant="secondary" asChild>
+                    <Link href="/courses/prompt-engineering">
+                      Explore Course &amp; Index
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {PROMPT_COURSE_LEVELS.map((lvl) => (
+                  <Link
+                    key={lvl.code}
+                    href={`/courses/prompt-engineering/${lvl.slug}`}
+                    className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#474B4F] bg-[#222629] transition-colors hover:border-[#86C232]"
+                  >
+                    <div>
+                      <div
+                        className="h-1 w-full"
+                        style={{ backgroundColor: lvl.accentHex }}
+                      />
+                      <div className="p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white"
+                            style={{ backgroundColor: lvl.accentHex }}
+                          >
+                            Level {lvl.levelNumber}
+                          </span>
+                          <span
+                            className={
+                              lvl.isFree
+                                ? "rounded-full border border-[#61892F] bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]"
+                                : "text-sm font-bold text-[#FFFFFF]"
+                            }
+                          >
+                            {lvl.isFree ? "FREE" : `₹${lvl.priceRupees}`}
+                          </span>
+                        </div>
+                        <p className="mt-2.5 text-sm font-bold text-[#FFFFFF]">
+                          {lvl.shortTitle}
+                        </p>
+                        <p className="mt-1 text-xs leading-snug text-[#D4D7D9]">
+                          {lvl.audience}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-[#34383C] bg-[#1B1E21]/60 px-4 py-2.5 text-[11px] font-semibold">
+                      <span className="text-[#D4D7D9]">
+                        {lvl.caseCount} cases &middot; {lvl.labCount} labs
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#86C232] group-hover:underline">
+                        {lvl.isFree ? (
+                          <>
+                            <Download className="h-3 w-3" />
+                            Free PDF
+                          </>
+                        ) : (
+                          "Open →"
+                        )}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
 

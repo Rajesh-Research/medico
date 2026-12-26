@@ -7,6 +7,7 @@ const PROGRAM_LINKS = [
   { href: "/about", label: "About AVEERANEX" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/hospital", label: "3D Digital Hospital" },
+  { href: "/courses/prompt-engineering", label: "Courses: Prompt Engineering" },
   { href: "/levels", label: "Explore Five Levels" },
   { href: "/pricing", label: "Pricing" },
   { href: "/payments", label: "Payment History" },

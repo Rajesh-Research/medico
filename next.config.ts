@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfkit/js/standard-fonts/**/*",
       "./node_modules/pdfkit/js/data/**/*",
     ],
+    "/api/courses/prompt-engineering/[levelCode]/pdf": [
+      "./node_modules/pdfkit/js/standard-fonts/**/*",
+      "./node_modules/pdfkit/js/data/**/*",
+    ],
   },
   async headers() {
     return [

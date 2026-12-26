@@ -3,9 +3,48 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShieldCheck, UserCircle2, X } from "lucide-react";
+import {
+  ChevronDown,
+  GraduationCap,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  UserCircle2,
+  X,
+} from "lucide-react";
 import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { cn } from "@/lib/utils";
+
+const COURSE_QUICK_LINKS = [
+  {
+    href: "/courses/prompt-engineering/basics",
+    code: "L1",
+    label: "Basics",
+    priceLabel: "Free",
+    color: "#2563EB",
+  },
+  {
+    href: "/courses/prompt-engineering/medical-doctors",
+    code: "L2",
+    label: "Medical Doctors",
+    priceLabel: "₹99",
+    color: "#0D9488",
+  },
+  {
+    href: "/courses/prompt-engineering/clinicians-practitioners",
+    code: "L3",
+    label: "Clinicians & Practitioners",
+    priceLabel: "₹299",
+    color: "#7C3AED",
+  },
+  {
+    href: "/courses/prompt-engineering/professionals-researchers",
+    code: "L4",
+    label: "Professionals & Researchers",
+    priceLabel: "₹499",
+    color: "#D97706",
+  },
+] as const;
 
 const PRIMARY_NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -33,6 +72,8 @@ interface SessionSummary {
 export function SiteHeader() {
   const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [coursesOpen, setCoursesOpen] = React.useState(false);
+  const coursesRef = React.useRef<HTMLDivElement | null>(null);
   const [session, setSession] = React.useState<SessionSummary>({
     authenticated: false,
     displayName: null,
@@ -42,7 +83,31 @@ export function SiteHeader() {
 
   React.useEffect(() => {
     setMobileOpen(false);
+    setCoursesOpen(false);
   }, [pathname]);
+
+  React.useEffect(() => {
+    if (!coursesOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        coursesRef.current &&
+        !coursesRef.current.contains(event.target as Node)
+      ) {
+        setCoursesOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCoursesOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [coursesOpen]);
+
+  const coursesActive = pathname === "/courses" || pathname.startsWith("/courses/");
 
   React.useEffect(() => {
     let active = true;
@@ -86,18 +151,134 @@ export function SiteHeader() {
           aria-label="Primary navigation"
           className="hidden items-center gap-1 lg:flex"
         >
-          {PRIMARY_NAV_LINKS.map((link) => {
+          {PRIMARY_NAV_LINKS.slice(0, 1).map((link) => {
+            const active = pathname === "/";
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-bold transition-colors duration-150",
+                  active
+                    ? "border-[#86C232]/80 bg-[#26321D] text-[#BEF264]"
+                    : "border-transparent text-[#E6E9EB] hover:border-[#474B4F] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+
+          {/* Courses Dropdown */}
+          <div ref={coursesRef} className="relative">
+            <button
+              type="button"
+              data-testid="header-courses-trigger"
+              aria-expanded={coursesOpen}
+              aria-haspopup="menu"
+              onClick={() => setCoursesOpen((prev) => !prev)}
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-bold transition-colors duration-150",
+                coursesActive || coursesOpen
+                  ? "border-[#86C232]/80 bg-[#26321D] text-[#BEF264]"
+                  : "border-transparent text-[#E6E9EB] hover:border-[#474B4F] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+              )}
+            >
+              Courses
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  coursesOpen && "rotate-180"
+                )}
+              />
+            </button>
+
+            {coursesOpen ? (
+              <div
+                role="menu"
+                data-testid="header-courses-menu"
+                className="absolute left-0 top-full z-50 mt-2 w-[340px] rounded-xl border border-[#474B4F] bg-[#1B1E21] p-3 shadow-2xl"
+              >
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-[#86C232] uppercase">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    AVEERANEX Courses
+                  </span>
+                  <Link
+                    href="/courses"
+                    role="menuitem"
+                    onClick={() => setCoursesOpen(false)}
+                    className="text-[11px] font-bold text-[#D4D7D9] hover:text-[#BEF264]"
+                  >
+                    All Courses &rarr;
+                  </Link>
+                </div>
+
+                <Link
+                  href="/courses/prompt-engineering"
+                  role="menuitem"
+                  onClick={() => setCoursesOpen(false)}
+                  className="block rounded-lg border border-[#61892F]/70 bg-[#25311E] p-3 transition-colors hover:border-[#86C232]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#FFFFFF]">
+                      Prompt Engineering for Medicos
+                    </span>
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#BEF264]" />
+                  </div>
+                  <p className="mt-1 text-[11px] font-bold text-[#A3DA54]">
+                    SAVE YOUR TIME &amp; TOKENS WITH PROMPT ENGINEERING
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#D4D7D9]">
+                    4 Levels &middot; 6 Modules &middot; 150 Cases &middot; 48 Labs &middot; Static PDFs
+                  </p>
+                </Link>
+
+                <div className="mt-2.5 grid grid-cols-1 gap-1 border-t border-[#34383C] pt-2.5">
+                  {COURSE_QUICK_LINKS.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      onClick={() => setCoursesOpen(false)}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold text-[#E6E9EB] transition-colors hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
+                          style={{ backgroundColor: item.color }}
+                        >
+                          {item.code}
+                        </span>
+                        {item.label}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold",
+                          item.priceLabel === "Free"
+                            ? "text-[#BEF264]"
+                            : "text-[#D4D7D9]"
+                        )}
+                      >
+                        {item.priceLabel}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {PRIMARY_NAV_LINKS.slice(1).map((link) => {
             const active =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname === link.href || pathname.startsWith(`${link.href}/`);
+              pathname === link.href || pathname.startsWith(`${link.href}/`);
 
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-bold transition-colors duration-150",
+                  "whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-bold transition-colors duration-150",
                   active
                     ? "border-[#86C232]/80 bg-[#26321D] text-[#BEF264]"
                     : "border-transparent text-[#E6E9EB] hover:border-[#474B4F] hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
@@ -230,6 +411,32 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            <div className="mt-2 border-t border-[#34383C] pt-2">
+              <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#86C232] uppercase">
+                Courses &middot; Prompt Engineering for Medicos
+              </p>
+              <Link
+                href="/courses/prompt-engineering"
+                className="block rounded-lg border border-[#61892F]/70 bg-[#25311E] px-3.5 py-2.5 text-sm font-bold text-[#FFFFFF]"
+              >
+                Prompt Engineering Overview
+                <span className="mt-0.5 block text-[11px] font-normal text-[#BEF264]">
+                  SAVE YOUR TIME &amp; TOKENS &middot; 4 Levels (L1 Free)
+                </span>
+              </Link>
+              <div className="mt-1.5 grid grid-cols-2 gap-1">
+                {COURSE_QUICK_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-lg bg-[#222629] px-3 py-2 text-[11px] font-bold text-[#E6E9EB] hover:bg-[#2A2E32]"
+                  >
+                    {item.code}: {item.label}{" "}
+                    <span className="text-[#86C232]">({item.priceLabel})</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
             <div className="mt-2 border-t border-[#34383C] pt-2">
               <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#B6BCC2] uppercase">
                 More

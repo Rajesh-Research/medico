@@ -1114,6 +1114,180 @@ export interface Database {
         };
         Relationships: [];
       };
+      course_orders: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_slug: string;
+          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          sku: string;
+          razorpay_order_id: string;
+          receipt_number: string;
+          currency: string;
+          base_amount_paise: number;
+          gst_amount_paise: number;
+          total_amount_paise: number;
+          status:
+            | "created"
+            | "pending"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "cancelled";
+          notes: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_slug?: string;
+          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          sku: string;
+          razorpay_order_id: string;
+          receipt_number: string;
+          currency?: string;
+          base_amount_paise: number;
+          gst_amount_paise: number;
+          total_amount_paise: number;
+          status?:
+            | "created"
+            | "pending"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "cancelled";
+          notes?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          course_slug?: string;
+          level_code?: "PE1" | "PE2" | "PE3" | "PE4";
+          sku?: string;
+          razorpay_order_id?: string;
+          receipt_number?: string;
+          currency?: string;
+          base_amount_paise?: number;
+          gst_amount_paise?: number;
+          total_amount_paise?: number;
+          status?:
+            | "created"
+            | "pending"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "cancelled";
+          notes?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      course_payments: {
+        Row: {
+          id: string;
+          order_id: string;
+          user_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string | null;
+          signature_verified: boolean;
+          webhook_event_id: string | null;
+          method: string | null;
+          amount_paise: number;
+          currency: string;
+          status:
+            | "initiated"
+            | "authorized"
+            | "captured"
+            | "failed"
+            | "refunded";
+          raw_payload: Json;
+          captured_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          user_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature?: string | null;
+          signature_verified?: boolean;
+          webhook_event_id?: string | null;
+          method?: string | null;
+          amount_paise: number;
+          currency?: string;
+          status?:
+            | "initiated"
+            | "authorized"
+            | "captured"
+            | "failed"
+            | "refunded";
+          raw_payload?: Json;
+          captured_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          user_id?: string;
+          razorpay_payment_id?: string;
+          razorpay_signature?: string | null;
+          signature_verified?: boolean;
+          webhook_event_id?: string | null;
+          method?: string | null;
+          amount_paise?: number;
+          currency?: string;
+          status?:
+            | "initiated"
+            | "authorized"
+            | "captured"
+            | "failed"
+            | "refunded";
+          raw_payload?: Json;
+          captured_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      course_unlocks: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_slug: string;
+          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          unlock_source: "free" | "payment" | "admin_grant" | "scholarship";
+          order_id: string | null;
+          unlocked_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_slug?: string;
+          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          unlock_source: "free" | "payment" | "admin_grant" | "scholarship";
+          order_id?: string | null;
+          unlocked_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          course_slug?: string;
+          level_code?: "PE1" | "PE2" | "PE3" | "PE4";
+          unlock_source?: "free" | "payment" | "admin_grant" | "scholarship";
+          order_id?: string | null;
+          unlocked_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { getCoursePaymentRepository } from "@/lib/courses/payments";
 import { isLiveDbMissingRazorpayConfig } from "@/lib/payments/config";
 import { verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
 import {
@@ -68,11 +69,30 @@ export async function POST(request: Request) {
 
   try {
     const repo = getPaymentRepository();
-    const result = await repo.processWebhookEvent({
+    let result = await repo.processWebhookEvent({
       eventId,
       eventType: parsed.data.event,
       payload: parsed.data,
     });
+
+    if (
+      result.status === "order_not_found" ||
+      (result.status === "ignored_event" &&
+        parsed.data.event === "refund.processed")
+    ) {
+      const courseRepo = getCoursePaymentRepository();
+      const courseResult = await courseRepo.processWebhookEvent({
+        eventId,
+        eventType: parsed.data.event,
+        payload: parsed.data,
+      });
+      if (
+        courseResult.status !== "order_not_found" &&
+        courseResult.status !== "ignored_event"
+      ) {
+        result = courseResult;
+      }
+    }
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

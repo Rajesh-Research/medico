@@ -60,6 +60,11 @@ describe("Public Pages & Auth Form Rendering", () => {
     expect(
       screen.getByTestId("digital-white-coat-trigger")
     ).toBeInTheDocument();
+    expect(screen.getByTestId("home-courses-section")).toBeInTheDocument();
+    expect(screen.getByText("Prompt Engineering for Medicos")).toBeInTheDocument();
+    expect(
+      screen.getByText(/SAVE YOUR TIME & TOKENS WITH PROMPT ENGINEERING/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Non-Clinical Educational Scope Notice/i)
     ).toBeInTheDocument();
