@@ -166,7 +166,7 @@ export function PromptCourseOverviewClient({
                 AVEERANEX Courses
               </span>
               <span className="rounded-full border border-[#474B4F] bg-[#1B1E21] px-3 py-1 text-[11px] font-semibold text-[#D4D7D9]">
-                100% Static Standard LLM Responses &middot; No Live API
+                Sample AI Responses &middot; Practice PDFs
               </span>
             </div>
 
@@ -235,7 +235,7 @@ export function PromptCourseOverviewClient({
                     Live Static Preview
                   </p>
                   <h2 className="text-base font-bold text-[#FFFFFF]">
-                    Token &amp; Time Saver Simulator
+                    See How a Clear Prompt Saves Time &amp; Tokens
                   </h2>
                 </div>
                 <span className="rounded-full border border-[#61892F] bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]">
@@ -279,7 +279,7 @@ export function PromptCourseOverviewClient({
                       : "text-[#9FA3A6] hover:text-white"
                   )}
                 >
-                  Unstructured ({activeDemo.weakTokens} tok)
+                  Weak Prompt ({activeDemo.weakTokens} tokens)
                 </button>
                 <button
                   type="button"
@@ -291,7 +291,7 @@ export function PromptCourseOverviewClient({
                       : "text-[#9FA3A6] hover:text-white"
                   )}
                 >
-                  Engineered ({activeDemo.engineeredTokens} tok)
+                  Better Prompt ({activeDemo.engineeredTokens} tokens)
                 </button>
               </div>
 
@@ -300,7 +300,7 @@ export function PromptCourseOverviewClient({
                 <div className="flex items-center justify-between text-[11px] font-semibold">
                   <span className="inline-flex items-center gap-1 text-[#D4D7D9]">
                     <Zap className="h-3.5 w-3.5 text-[#86C232]" />
-                    Token footprint
+                    AI Response Length
                   </span>
                   <span className="text-[#FFFFFF]">
                     {heroMode === "engineered"
@@ -334,7 +334,7 @@ export function PromptCourseOverviewClient({
                         : `${activeDemo.weakMinutes} min`}
                     </strong>
                   </span>
-                  <span>Static example (zero API)</span>
+                  <span>Sample response (offline)</span>
                 </div>
               </div>
 
@@ -343,8 +343,8 @@ export function PromptCourseOverviewClient({
                 <div className="rounded-xl border border-[#34383C] bg-[#222629] p-3">
                   <p className="text-[10px] font-bold tracking-wider text-[#9FA3A6] uppercase">
                     {heroMode === "engineered"
-                      ? "AVEERANEX Engineered Prompt"
-                      : "Typical Weak Prompt"}
+                      ? "Clear Prompt"
+                      : "Weak Prompt"}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-[#FFFFFF]">
                     &ldquo;
@@ -365,8 +365,8 @@ export function PromptCourseOverviewClient({
                 >
                   <p className="text-[10px] font-bold tracking-wider text-[#BEF264] uppercase">
                     {heroMode === "engineered"
-                      ? "Standard Static LLM Response (Focused & Safe)"
-                      : "Standard Static LLM Response (Bloated / Risky)"}
+                      ? "Sample AI Response (Clear & Safe)"
+                      : "Sample AI Response (Long & Risky)"}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-[#E6E9EB]">
                     {heroMode === "engineered"

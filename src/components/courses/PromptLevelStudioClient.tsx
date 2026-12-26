@@ -7,7 +7,6 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   Download,
   ExternalLink,
@@ -17,14 +16,11 @@ import {
   Sparkles,
   Unlock,
   Wrench,
-  Zap,
 } from "lucide-react";
 import {
-  CORE_PROMPT_RECIPE,
   EQUATOR_GUIDELINES,
   getStaticSimulationForCase,
   PROMPT_COURSE_META,
-  SELF_SCORE_ELEMENTS,
   THESIS_STAGES,
   THESIS_TEMPLATES,
   type PaidPromptCourseLevelCode,
@@ -56,8 +52,6 @@ interface PromptLevelStudioClientProps {
   } | null;
   isSandboxMode: boolean;
 }
-
-type SelfScoreMap = Record<string, number>;
 
 export function PromptLevelStudioClient({
   level,
@@ -102,20 +96,12 @@ export function PromptLevelStudioClient({
   const [showFollowUp, setShowFollowUp] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
-  const [checkedItems, setCheckedItems] = React.useState<Record<string, boolean>>({});
-  const [selfScores, setSelfScores] = React.useState<Record<string, SelfScoreMap>>({});
   const [labDrafts, setLabDrafts] = React.useState<Record<string, string>>({});
   const [selectedEquator, setSelectedEquator] = React.useState(0);
 
-  // Hydrate private local progress safely
+  // Hydrate saved lab notes safely
   React.useEffect(() => {
     try {
-      const savedScores = window.localStorage.getItem(
-        `avnx-pe-scores-${level.code}`
-      );
-      if (savedScores) {
-        setSelfScores(JSON.parse(savedScores) as Record<string, SelfScoreMap>);
-      }
       const savedDrafts = window.localStorage.getItem(
         `avnx-pe-drafts-${level.code}`
       );
@@ -126,24 +112,6 @@ export function PromptLevelStudioClient({
       // Ignore storage restrictions
     }
   }, [level.code]);
-
-  const updateScore = (itemKey: string, elementKey: string, value: number) => {
-    setSelfScores((prev) => {
-      const next = {
-        ...prev,
-        [itemKey]: { ...(prev[itemKey] ?? {}), [elementKey]: value },
-      };
-      try {
-        window.localStorage.setItem(
-          `avnx-pe-scores-${level.code}`,
-          JSON.stringify(next)
-        );
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  };
 
   const updateDraft = (draftKey: string, value: string) => {
     setLabDrafts((prev) => {
@@ -184,11 +152,6 @@ export function PromptLevelStudioClient({
   );
 
   const activeLab = labs.find((l) => l.id === selectedLabId) ?? labs[0];
-  const activeScoreMap = selfScores[`case-${activeCase?.id}`] ?? {};
-  const totalCaseScore = SELF_SCORE_ELEMENTS.reduce(
-    (sum, el) => sum + (activeScoreMap[el.key] ?? 0),
-    0
-  );
 
   const handleSelectCase = (c: PromptCase) => {
     setSelectedCaseId(c.id);
@@ -424,9 +387,6 @@ export function PromptLevelStudioClient({
                       <span className="rounded border border-[#474B4F] bg-[#222629] px-2 py-0.5 text-[#D4D7D9]">
                         {activeCase.technique}
                       </span>
-                      <span className="text-[#BEF264]">
-                        Static Standard LLM Example · Zero Live API
-                      </span>
                     </div>
                     <h2 className="text-xl font-bold text-[#FFFFFF]">
                       {activeCase.title}
@@ -435,26 +395,23 @@ export function PromptLevelStudioClient({
 
                   <div className="rounded-xl border border-[#61892F] bg-[#26321D] px-3 py-1.5 text-right">
                     <p className="text-xs font-bold text-[#BEF264]">
-                      {pctSaved}% Fewer Tokens
-                    </p>
-                    <p className="text-[10px] text-[#D4D7D9]">
-                      ~{minsSaved} min saved &middot; 1 pass vs {activeSim.weakPasses}
+                      Saves ~{pctSaved}% tokens &middot; ~{minsSaved} min faster
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 rounded-xl border border-[#34383C] bg-[#14171A] p-4 text-xs sm:grid-cols-2">
+                <div className="mt-4 grid gap-3 rounded-xl border border-[#34383C] bg-[#14171A] p-4 text-sm sm:grid-cols-2">
                   <div>
-                    <p className="font-bold text-[#A3DA54] uppercase">
-                      Scenario
+                    <p className="text-[11px] font-bold text-[#A3DA54] uppercase">
+                      Situation
                     </p>
                     <p className="mt-1 leading-relaxed text-[#E6E9EB]">
                       {activeCase.scenario}
                     </p>
                   </div>
                   <div>
-                    <p className="font-bold text-[#A3DA54] uppercase">
-                      Learning Goal
+                    <p className="text-[11px] font-bold text-[#A3DA54] uppercase">
+                      Goal
                     </p>
                     <p className="mt-1 leading-relaxed text-[#E6E9EB]">
                       {activeCase.goal}
@@ -479,33 +436,33 @@ export function PromptLevelStudioClient({
                     </Button>
                   </div>
                 ) : (
-                  <div className="mt-5 space-y-5">
-                    {/* Toggle + Token Visual Bar */}
+                  <div className="mt-5 space-y-4">
+                    {/* Prompt Switcher & Copy Button */}
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#14171A] p-1 sm:w-auto">
                         <button
                           type="button"
                           onClick={() => setPromptView("engineered")}
                           className={cn(
-                            "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                            "rounded-lg px-3 py-2 text-xs font-bold transition-colors",
                             promptView === "engineered"
                               ? "bg-[#26321D] text-[#BEF264]"
                               : "text-[#9FA3A6] hover:text-white"
                           )}
                         >
-                          Engineered ({activeSim.engineeredTokens} tok)
+                          Better Prompt (~{activeSim.engineeredTokens} tokens)
                         </button>
                         <button
                           type="button"
                           onClick={() => setPromptView("weak")}
                           className={cn(
-                            "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                            "rounded-lg px-3 py-2 text-xs font-bold transition-colors",
                             promptView === "weak"
                               ? "bg-[#3B1D24] text-rose-200"
                               : "text-[#9FA3A6] hover:text-white"
                           )}
                         >
-                          Weak Prompt ({activeSim.weakTokens} tok)
+                          Weak Prompt (~{activeSim.weakTokens} tokens)
                         </button>
                       </div>
 
@@ -519,123 +476,68 @@ export function PromptLevelStudioClient({
                         {copiedId === activeCase.id ? (
                           <>
                             <Check className="h-3.5 w-3.5 text-[#86C232]" />
-                            Copied Prompt
+                            Copied
                           </>
                         ) : (
                           <>
                             <Copy className="h-3.5 w-3.5" />
-                            Copy Engineered Prompt
+                            Copy Prompt
                           </>
                         )}
                       </Button>
                     </div>
 
-                    {/* Visual Token Meter */}
-                    <div className="space-y-1.5 rounded-xl border border-[#34383C] bg-[#14171A] p-3 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#D4D7D9]">
-                          <Zap className="h-3.5 w-3.5 text-[#86C232]" />
-                          Estimated Token Footprint
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[#9FA3A6]">
-                          <Clock className="h-3.5 w-3.5" />
-                          {promptView === "engineered"
-                            ? `${activeSim.engineeredMinutes} min`
-                            : `${activeSim.weakMinutes} min`}
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#2A2E32]">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-300",
-                            promptView === "engineered"
-                              ? "bg-[#86C232]"
-                              : "bg-rose-500"
-                          )}
-                          style={{
-                            width:
-                              promptView === "engineered"
-                                ? `${Math.max(18, Math.round((activeSim.engineeredTokens / activeSim.weakTokens) * 100))}%`
-                                : "100%",
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Prompt Box */}
+                    {/* Clean Prompt Box */}
                     <div className="rounded-xl border border-[#474B4F] bg-[#222629] p-4">
-                      <p className="text-[10px] font-bold tracking-wider text-[#9FA3A6] uppercase">
+                      <p className="text-[11px] font-bold tracking-wide text-[#A3DA54] uppercase">
                         {promptView === "engineered"
-                          ? "Copy & Adapt Engineered Prompt"
-                          : "Typical Weak / Unstructured Prompt"}
+                          ? "Better Prompt — Copy & Use"
+                          : "Weak Prompt — Too Broad"}
                       </p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#FFFFFF]">
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#FFFFFF] sm:text-base">
                         &ldquo;
                         {promptView === "engineered"
                           ? activeCase.engineeredPrompt
                           : activeSim.weakPrompt}
                         &rdquo;
                       </p>
-
-                      {promptView === "engineered" ? (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {Object.entries(activeSim.recipeBreakdown).map(
-                            ([k, val]) => {
-                              const meta = CORE_PROMPT_RECIPE.find(
-                                (r) => r.key === k
-                              );
-                              return (
-                                <span
-                                  key={k}
-                                  className="rounded-full border border-[#474B4F] bg-[#14171A] px-2.5 py-0.5 text-[10px] text-[#E6E9EB]"
-                                >
-                                  <strong
-                                    style={{
-                                      color: meta?.accentHex ?? "#86C232",
-                                    }}
-                                  >
-                                    {k.toUpperCase()}:
-                                  </strong>{" "}
-                                  {val}
-                                </span>
-                              );
-                            }
-                          )}
-                        </div>
-                      ) : null}
                     </div>
 
-                    {/* Standard Static LLM Response */}
+                    {/* Sample AI Response */}
                     <div
                       data-testid="static-llm-response-panel"
                       className={cn(
-                        "rounded-xl border p-4",
+                        "rounded-xl border p-4 sm:p-5",
                         promptView === "engineered"
                           ? "border-[#61892F] bg-[#1E2B18]/75"
                           : "border-rose-500/45 bg-[#3B1D24]/60"
                       )}
                     >
-                      <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#BEF264] uppercase">
+                      <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#BEF264] uppercase">
                         <Sparkles className="h-3.5 w-3.5" />
                         {promptView === "engineered"
-                          ? "Standard Static LLM Response (Engineered)"
-                          : "Standard Static LLM Response (Unstructured / Risky)"}
+                          ? "Sample AI Response (Clear & Focused)"
+                          : "Sample AI Response (Weak / Unstructured)"}
                       </p>
-                      <pre className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#F1F5F9]">
+                      <pre className="mt-2 whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#F1F5F9]">
                         {promptView === "engineered"
                           ? activeSim.engineeredResponse
                           : activeSim.weakResponse}
                       </pre>
+                      <p className="mt-3 text-[11px] text-[#B6BCC2]">
+                        Pre-written sample AI output for practice (no live AI
+                        connection).
+                      </p>
                     </div>
 
-                    {/* Step 2: Follow-up Reveal */}
+                    {/* Optional Follow-Up Prompt */}
                     <div className="rounded-xl border border-[#34383C] bg-[#14171A] p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-[#A3DA54] uppercase">
-                            Step 2 &middot; Follow-Up Prompt
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-bold tracking-wide text-[#A3DA54] uppercase">
+                            Optional Follow-Up Prompt
                           </p>
-                          <p className="mt-0.5 text-xs text-[#FFFFFF]">
+                          <p className="mt-0.5 text-sm text-[#FFFFFF]">
                             &ldquo;{activeCase.followUpPrompt}&rdquo;
                           </p>
                         </div>
@@ -645,110 +547,24 @@ export function PromptLevelStudioClient({
                           onClick={() => setShowFollowUp((p) => !p)}
                         >
                           {showFollowUp
-                            ? "Hide Follow-Up Output"
-                            : "Reveal Static Output"}
+                            ? "Hide Sample Reply"
+                            : "Show Sample Reply"}
                         </Button>
                       </div>
                       {showFollowUp ? (
-                        <p className="mt-3 border-t border-[#34383C] pt-3 text-xs leading-relaxed text-[#E6E9EB]">
+                        <p className="mt-3 border-t border-[#34383C] pt-3 text-sm leading-relaxed text-[#E6E9EB]">
                           {activeSim.followUpResponse}
                         </p>
                       ) : null}
                     </div>
 
-                    {/* Step 3: Verification Checklist */}
-                    <div className="rounded-xl border border-[#34383C] bg-[#14171A] p-4 space-y-2">
-                      <p className="text-[10px] font-bold tracking-wider text-[#A3DA54] uppercase">
-                        Step 3 &middot; Review Before Using
+                    {/* Single Calm Quick Check Reminder */}
+                    <div className="flex items-start gap-2.5 rounded-xl border border-[#61892F]/60 bg-[#26321D]/45 px-4 py-3 text-sm text-[#ECFCCB]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#86C232]" />
+                      <p>
+                        <strong className="text-[#BEF264]">Quick Check:</strong>{" "}
+                        {activeCase.reviewBeforeUsing}
                       </p>
-                      {activeSim.verificationChecks.map((item, idx) => {
-                        const key = `${activeCase.id}-${idx}`;
-                        const checked = Boolean(checkedItems[key]);
-                        return (
-                          <label
-                            key={key}
-                            className="flex cursor-pointer items-start gap-2.5 text-xs text-[#E6E9EB]"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) =>
-                                setCheckedItems((prev) => ({
-                                  ...prev,
-                                  [key]: e.target.checked,
-                                }))
-                              }
-                              className="mt-0.5 h-3.5 w-3.5 accent-[#86C232]"
-                            />
-                            <span
-                              className={
-                                checked ? "text-[#9FA3A6] line-through" : ""
-                              }
-                            >
-                              {item}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-
-                    {/* Step 4: Private 0-10 Self-Score Rubric */}
-                    <div className="rounded-xl border border-[#474B4F] bg-[#222629] p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-[#A3DA54] uppercase">
-                            Step 4 &middot; Private Prompt Self-Score (Saved Locally)
-                          </p>
-                          <p className="text-[11px] text-[#D4D7D9]">
-                            Rates prompt clarity — never a clinical competence score.
-                          </p>
-                        </div>
-                        <span className="rounded-full border border-[#61892F] bg-[#26321D] px-3 py-1 text-sm font-bold text-[#BEF264]">
-                          {totalCaseScore} / 10
-                        </span>
-                      </div>
-
-                      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                        {SELF_SCORE_ELEMENTS.map((el) => {
-                          const currentVal = activeScoreMap[el.key] ?? 0;
-                          return (
-                            <div
-                              key={el.key}
-                              className="rounded-lg border border-[#34383C] bg-[#14171A] p-2.5"
-                            >
-                              <p className="text-xs font-bold text-[#FFFFFF]">
-                                {el.label}
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-[#9FA3A6]">
-                                {el.hint}
-                              </p>
-                              <div className="mt-2 flex gap-1">
-                                {[0, 1, 2].map((val) => (
-                                  <button
-                                    key={val}
-                                    type="button"
-                                    onClick={() =>
-                                      updateScore(
-                                        `case-${activeCase.id}`,
-                                        el.key,
-                                        val
-                                      )
-                                    }
-                                    className={cn(
-                                      "flex-1 rounded py-1 text-xs font-bold",
-                                      currentVal === val
-                                        ? "bg-[#86C232] text-[#14171A]"
-                                        : "bg-[#222629] text-[#D4D7D9] hover:bg-[#2A2E32]"
-                                    )}
-                                  >
-                                    {val}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
                     </div>
                   </div>
                 )}
@@ -826,7 +642,7 @@ export function PromptLevelStudioClient({
                           rows={3}
                           value={labDrafts[draftKey] ?? ""}
                           onChange={(e) => updateDraft(draftKey, e.target.value)}
-                          placeholder="Draft your structured prompt privately (saved in your browser)..."
+                          placeholder="Write your practice prompt here..."
                           className="w-full rounded-lg border border-[#474B4F] bg-[#222629] p-2.5 text-xs text-white focus:border-[#86C232] focus:outline-none"
                         />
                       </div>
