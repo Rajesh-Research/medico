@@ -306,13 +306,43 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       /PUBLISHED/i
     );
 
-    // Pricing control update
+    // Pricing control update + Course Fee Schedule visibility
     await page.getByRole("tab", { name: /Pricing/i }).click();
     const bundleRow = page.getByTestId("pricing-row-BUNDLE_ALL_5");
     await bundleRow.getByRole("checkbox").check();
     await bundleRow.getByRole("button", { name: /Save BUNDLE_ALL_5/i }).click();
     await expect(page.getByTestId("admin-status-alert")).toContainText(
       "BUNDLE_ALL_5"
+    );
+    await expect(page.getByTestId("admin-course-pricing-card")).toBeVisible();
+
+    // Courses tab: PE1–PE4 fee details & Super Admin course grant/revoke dropdowns
+    await page.getByRole("tab", { name: /^Courses$/i }).click();
+    const courseLevelsTable = page.getByTestId("admin-course-levels-table");
+    await expect(courseLevelsTable).toContainText("PE1");
+    await expect(courseLevelsTable).toContainText("PE4");
+    await expect(courseLevelsTable).toContainText("₹49");
+    await expect(courseLevelsTable).toContainText("₹41.53");
+    await expect(courseLevelsTable).toContainText("₹7.47");
+    await expect(courseLevelsTable).toContainText("₹99");
+    await expect(courseLevelsTable).toContainText("₹299");
+    await expect(courseLevelsTable).toContainText("₹499");
+
+    const accessCard = page.getByTestId("admin-course-access-card");
+    await accessCard.getByLabel("Course Level").selectOption("PE3");
+    await accessCard.getByLabel("Action").selectOption("grant");
+    await accessCard.getByTestId("admin-course-unlock-btn").click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "Granted PE3"
+    );
+    await expect(
+      page.getByTestId("admin-course-learners-table")
+    ).toContainText("PE3");
+
+    await accessCard.getByLabel("Action").selectOption("revoke");
+    await accessCard.getByTestId("admin-course-unlock-btn").click();
+    await expect(page.getByTestId("admin-status-alert")).toContainText(
+      "Revoked PE3"
     );
 
     // Badge revocation reflects publicly on /verify/[credentialId]
@@ -352,6 +382,8 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     await expect(page.getByText("challenge.workflow.published").first()).toBeVisible();
     await expect(page.getByText("badge.revoke").first()).toBeVisible();
     await expect(page.getByText("user.role.updated").first()).toBeVisible();
+    await expect(page.getByText("course.unlock.grant").first()).toBeVisible();
+    await expect(page.getByText("course.unlock.revoke").first()).toBeVisible();
 
     // Public verification reflects newly revoked credential
     await page.goto("/verify/AVNX-DWC-L2-2026-DEMO02");

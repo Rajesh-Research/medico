@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { LEVELS_CATALOG } from "@/data/catalog";
+import {
+  PROMPT_COURSE_LEVELS,
+  PROMPT_COURSE_META,
+  type PromptCourseLevelCode,
+} from "@/data/courses/prompt-engineering";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import { ALL_SERVER_CHALLENGES } from "@/data/kb/registry";
 import {
@@ -21,11 +26,20 @@ import type {
   AdminBadgeIssuanceRow,
   AdminChallengeWorkflowItem,
   AdminConsoleSnapshot,
+  AdminCourseLevelSummary,
+  AdminCourseTransactionRow,
   AdminLevelAggregate,
   AdminPriceRow,
   AdminStudentRow,
   AdminTransactionRow,
 } from "@/lib/admin/types";
+import {
+  adminProcessSandboxCourseRefund,
+  adminSetSandboxCourseUnlock,
+  ALL_PROMPT_COURSE_LEVEL_CODES,
+  CoursePaymentValidationError,
+  getSandboxCourseSnapshotForAdmin,
+} from "@/lib/courses/payments";
 import type { CheckoutLevelCode } from "@/lib/payments/types";
 import {
   adminSetSandboxBadgeStatus,
@@ -49,12 +63,83 @@ import { containsBannedClinicalPhrase } from "@/lib/validators/admin";
 
 const ALL_LEVEL_CODES: readonly LevelRoomId[] = ["L1", "L2", "L3", "L4", "L5"];
 
+interface CourseSummaryUnlockInput {
+  levelCode: PromptCourseLevelCode;
+  unlockSource: "free" | "payment" | "admin_grant" | "scholarship";
+  revokedAt: string | null;
+}
+
+interface CourseSummaryOrderInput {
+  levelCode: PromptCourseLevelCode;
+  status: string;
+  totalAmountPaise: number;
+}
+
+function buildCourseSummaries(
+  unlocks: readonly CourseSummaryUnlockInput[],
+  orders: readonly CourseSummaryOrderInput[]
+): AdminCourseLevelSummary[] {
+  return PROMPT_COURSE_LEVELS.map((lvl) => {
+    const activeUnlocks = unlocks.filter(
+      (u) => u.levelCode === lvl.code && u.revokedAt === null
+    );
+    const adminGrantedCount = activeUnlocks.filter(
+      (u) => u.unlockSource === "admin_grant" || u.unlockSource === "scholarship"
+    ).length;
+    const paidUnlocksCount = activeUnlocks.filter(
+      (u) => u.unlockSource === "payment"
+    ).length;
+    const paidOrders = orders.filter(
+      (o) => o.levelCode === lvl.code && o.status === "paid"
+    );
+
+    return {
+      courseSlug: PROMPT_COURSE_META.slug,
+      courseTitle: PROMPT_COURSE_META.title,
+      levelCode: lvl.code,
+      levelNumber: lvl.levelNumber,
+      slug: lvl.slug,
+      title: lvl.title,
+      shortTitle: lvl.shortTitle,
+      checkoutTitle: lvl.checkoutTitle,
+      audience: lvl.audience,
+      sku: lvl.sku,
+      priceLabel: lvl.priceLabel,
+      freeModuleNumbers: [...lvl.freeModuleNumbers],
+      paidModuleNumbers: [...lvl.paidModuleNumbers],
+      moduleNumbers: [...lvl.moduleNumbers],
+      caseCount: lvl.caseCount,
+      labCount: lvl.labCount,
+      hasStatsAndGraphs: Boolean(lvl.hasThesisToolkit),
+      baseAmountPaise: lvl.price?.basePaise ?? 0,
+      gstAmountPaise: lvl.price?.gstPaise ?? 0,
+      totalAmountPaise: lvl.price?.totalPaise ?? 0,
+      unlockedStudentsCount: activeUnlocks.length,
+      adminGrantedCount,
+      paidUnlocksCount,
+      paidOrdersCount: paidOrders.length,
+      revenueTotalPaise: paidOrders.reduce(
+        (sum, o) => sum + o.totalAmountPaise,
+        0
+      ),
+    };
+  });
+}
+
 export interface AdminRepository {
   getConsoleSnapshot(actor: AdminActor): Promise<AdminConsoleSnapshot>;
   grantOrRevokeStudentUnlock(params: {
     actor: AdminActor;
     targetUserId: string;
     levelCode: LevelRoomId | "ALL";
+    action: "grant" | "revoke";
+    reason: string;
+  }): Promise<void>;
+  grantOrRevokeCourseUnlock(params: {
+    actor: AdminActor;
+    courseSlug: "prompt-engineering";
+    targetUserId: string;
+    levelCode: PromptCourseLevelCode | "ALL";
     action: "grant" | "revoke";
     reason: string;
   }): Promise<void>;
@@ -86,6 +171,7 @@ export interface AdminRepository {
   processAdminRefund(params: {
     actor: AdminActor;
     orderId: string;
+    orderType?: "level" | "course";
     reason: string;
   }): Promise<void>;
   revokeOrReinstateBadge(params: {
@@ -236,6 +322,16 @@ class SandboxAdminRepository implements AdminRepository {
     const adminState = getSandboxAdminState();
     const paySnap = getSandboxPaymentSnapshotForAdmin();
     const credSnap = getSandboxCredentialsSnapshotForAdmin();
+    const courseSnap = getSandboxCourseSnapshotForAdmin();
+
+    const canViewCourseSummary =
+      hasAdminPermission(actor.role, "view_analytics") ||
+      hasAdminPermission(actor.role, "manage_students") ||
+      hasAdminPermission(actor.role, "manage_pricing");
+
+    const courses: AdminCourseLevelSummary[] = canViewCourseSummary
+      ? buildCourseSummaries(courseSnap.unlocks, courseSnap.orders)
+      : [];
 
     // Build student list without exposing any ranking/leaderboard score sorting
     const students: AdminStudentRow[] = hasAdminPermission(
@@ -245,16 +341,48 @@ class SandboxAdminRepository implements AdminRepository {
       ? credSnap.profiles.map((prof) => {
           const email = "learner.demo@aveeranex.com";
           const roleSlug = adminState.userRoles.get(prof.userId) ?? "student";
-          const hasAllComplimentary =
+          const hasAllLevelComplimentary =
             isSuperAdminRole(roleSlug) ||
             isAssignedAdminRole(roleSlug) ||
             isSuperAdminAllowedEmail(email);
-          const unlocked: LevelRoomId[] = hasAllComplimentary
+          const unlocked: LevelRoomId[] = hasAllLevelComplimentary
             ? [...ALL_LEVEL_CODES]
             : paySnap.unlocks
                 .filter((u) => u.userId === prof.userId && u.revokedAt === null)
                 .map((u) => u.levelCode)
                 .sort();
+          const hasAllCourseComplimentary =
+            isSuperAdminRole(roleSlug) || isSuperAdminAllowedEmail(email);
+          const activeUserCourseUnlocks = courseSnap.unlocks.filter(
+            (u) =>
+              u.userId === prof.userId &&
+              u.courseSlug === PROMPT_COURSE_META.slug &&
+              u.revokedAt === null
+          );
+          const courseUnlockSources: AdminStudentRow["courseUnlockSources"] = {};
+          let unlockedCourses: PromptCourseLevelCode[];
+          if (hasAllCourseComplimentary) {
+            unlockedCourses = [...ALL_PROMPT_COURSE_LEVEL_CODES];
+            for (const code of ALL_PROMPT_COURSE_LEVEL_CODES) {
+              courseUnlockSources[code] = "super_admin";
+            }
+          } else {
+            const codeSet = new Set<PromptCourseLevelCode>();
+            for (const u of activeUserCourseUnlocks) {
+              codeSet.add(u.levelCode);
+              courseUnlockSources[u.levelCode] = u.unlockSource;
+            }
+            unlockedCourses = ALL_PROMPT_COURSE_LEVEL_CODES.filter((c) =>
+              codeSet.has(c)
+            );
+          }
+
+          const userPaidLevelOrders = paySnap.orders.filter(
+            (o) => o.userId === prof.userId && o.status === "paid"
+          );
+          const userPaidCourseOrders = courseSnap.orders.filter(
+            (o) => o.userId === prof.userId && o.status === "paid"
+          );
           const masteredCount = credSnap.progress.filter(
             (p) => p.userId === prof.userId && p.status === "completed"
           ).length;
@@ -273,6 +401,17 @@ class SandboxAdminRepository implements AdminRepository {
             studyYear: prof.studyYear,
             roleSlug,
             unlockedLevels: unlocked,
+            unlockedCourses,
+            courseUnlockSources,
+            levelsPaidTotalPaise: userPaidLevelOrders.reduce(
+              (sum, o) => sum + o.totalAmountPaise,
+              0
+            ),
+            coursesPaidTotalPaise: userPaidCourseOrders.reduce(
+              (sum, o) => sum + o.totalAmountPaise,
+              0
+            ),
+            paidCourseOrdersCount: userPaidCourseOrders.length,
             masteredLevelsCount: masteredCount,
             passportVisibility: prof.passportVisibility,
             createdAt: "2026-11-01T08:00:00.000Z",
@@ -328,6 +467,39 @@ class SandboxAdminRepository implements AdminRepository {
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       : [];
 
+    const courseTransactions: AdminCourseTransactionRow[] = hasAdminPermission(
+      actor.role,
+      "manage_transactions_refunds"
+    )
+      ? courseSnap.orders
+          .map((o) => {
+            const pay =
+              courseSnap.payments.find((p) => p.orderId === o.id) ?? null;
+            return {
+              orderId: o.id,
+              userId: o.userId,
+              courseSlug: o.courseSlug,
+              courseTitle: PROMPT_COURSE_META.title,
+              levelCode: o.levelCode,
+              levelTitle: o.levelTitle,
+              sku: o.sku,
+              buyerName: o.notes.buyer_name ?? "Sandbox Learner",
+              buyerEmail: o.notes.buyer_email ?? "",
+              receiptNumber: o.receiptNumber,
+              razorpayOrderId: o.razorpayOrderId,
+              razorpayPaymentId: pay?.razorpayPaymentId ?? null,
+              method: pay?.method ?? null,
+              baseAmountPaise: o.baseAmountPaise,
+              gstAmountPaise: o.gstAmountPaise,
+              totalAmountPaise: o.totalAmountPaise,
+              orderStatus: o.status,
+              paymentStatus: pay?.status ?? null,
+              createdAt: o.createdAt,
+            };
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      : [];
+
     const badges: AdminBadgeIssuanceRow[] = hasAdminPermission(
       actor.role,
       "revoke_badges"
@@ -369,10 +541,16 @@ class SandboxAdminRepository implements AdminRepository {
           const paidOrders = paySnap.orders.filter(
             (o) => o.levelCode === lvl.code && o.status === "paid"
           );
+          const priceRow = adminState.prices.get(
+            `DWC_LEVEL_${lvl.levelNumber}`
+          );
 
           return {
             levelCode: lvl.code,
             title: lvl.title,
+            baseAmountPaise: priceRow?.baseAmountPaise ?? lvl.price.basePaise,
+            gstAmountPaise: priceRow?.gstAmountPaise ?? lvl.price.gstPaise,
+            totalAmountPaise: priceRow?.totalAmountPaise ?? lvl.price.totalPaise,
             unlockedStudentsCount: unlocks,
             completedStudentsCount: completedRows.length,
             averageBestScore: avgScore,
@@ -386,13 +564,28 @@ class SandboxAdminRepository implements AdminRepository {
         }
       );
 
+      const totalPaidRevenuePaise = paySnap.orders
+        .filter((o) => o.status === "paid")
+        .reduce((s, o) => s + o.totalAmountPaise, 0);
+      const totalCoursePaidOrders = courseSnap.orders.filter(
+        (o) => o.status === "paid"
+      ).length;
+      const totalCoursePaidRevenuePaise = courseSnap.orders
+        .filter((o) => o.status === "paid")
+        .reduce((s, o) => s + o.totalAmountPaise, 0);
+
       analytics = {
         totalStudents: credSnap.profiles.length,
         totalActiveUnlocks: paySnap.unlocks.filter((u) => u.revokedAt === null)
           .length,
-        totalPaidRevenuePaise: paySnap.orders
-          .filter((o) => o.status === "paid")
-          .reduce((s, o) => s + o.totalAmountPaise, 0),
+        totalPaidRevenuePaise,
+        totalCourseActiveUnlocks: courseSnap.unlocks.filter(
+          (u) => u.revokedAt === null
+        ).length,
+        totalCoursePaidOrders,
+        totalCoursePaidRevenuePaise,
+        totalCombinedPaidRevenuePaise:
+          totalPaidRevenuePaise + totalCoursePaidRevenuePaise,
         totalBadgesIssued: credSnap.issuances.filter(
           (i) => i.status === "active" && i.badgeType === "level_badge"
         ).length,
@@ -403,6 +596,7 @@ class SandboxAdminRepository implements AdminRepository {
           (i) => i.status === "revoked"
         ).length,
         levelAggregates,
+        courseAggregates: courses,
         leaderboardsDisabled: true,
       };
     }
@@ -424,6 +618,17 @@ class SandboxAdminRepository implements AdminRepository {
             afterState: a.afterState ?? null,
             createdAt: a.createdAt,
           })),
+          ...courseSnap.auditLogs.map((a) => ({
+            id: a.id,
+            actorId: null,
+            actorRole: "system",
+            action: a.action,
+            entityType: a.entityType,
+            entityId: a.entityId,
+            beforeState: null,
+            afterState: a.afterState ?? null,
+            createdAt: a.createdAt,
+          })),
         ].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       : [];
 
@@ -431,9 +636,11 @@ class SandboxAdminRepository implements AdminRepository {
       actor,
       analytics,
       students,
+      courses,
       prices,
       challenges,
       transactions,
+      courseTransactions,
       badges,
       auditLogs: combinedAudits,
     };
@@ -480,6 +687,70 @@ class SandboxAdminRepository implements AdminRepository {
       `${params.targetUserId}:${params.levelCode}`,
       null,
       {
+        levelCode: params.levelCode,
+        levels: targetLevels,
+        reason: params.reason,
+        action: params.action,
+      }
+    );
+  }
+
+  async grantOrRevokeCourseUnlock(params: {
+    actor: AdminActor;
+    courseSlug: "prompt-engineering";
+    targetUserId: string;
+    levelCode: PromptCourseLevelCode | "ALL";
+    action: "grant" | "revoke";
+    reason: string;
+  }): Promise<void> {
+    if (!hasAdminPermission(params.actor.role, "manage_students")) {
+      throw new AdminForbiddenError("manage_students", params.actor.role);
+    }
+
+    const credSnap = getSandboxCredentialsSnapshotForAdmin();
+    const targetProfile = credSnap.profiles.find(
+      (p) => p.userId === params.targetUserId
+    );
+    if (!targetProfile) {
+      throw new AdminValidationError(
+        `User "${params.targetUserId}" not found.`
+      );
+    }
+
+    const targetLevels: readonly PromptCourseLevelCode[] =
+      params.levelCode === "ALL"
+        ? ALL_PROMPT_COURSE_LEVEL_CODES
+        : [params.levelCode];
+    let updatedCount = 0;
+
+    for (const levelCode of targetLevels) {
+      const updated = adminSetSandboxCourseUnlock({
+        targetUserId: params.targetUserId,
+        courseSlug: params.courseSlug,
+        levelCode,
+        action: params.action,
+        preserveActivePayment:
+          params.levelCode === "ALL" && params.action === "grant",
+      });
+      if (updated) {
+        updatedCount += 1;
+      }
+    }
+
+    if (params.action === "revoke" && updatedCount === 0) {
+      throw new AdminValidationError(
+        `No active course unlock found for ${params.targetUserId} on ${params.levelCode}.`
+      );
+    }
+
+    appendSandboxAudit(
+      params.actor,
+      `course.unlock.${params.action}`,
+      "course_unlock",
+      `${params.targetUserId}:${params.courseSlug}:${params.levelCode}`,
+      null,
+      {
+        courseSlug: params.courseSlug,
         levelCode: params.levelCode,
         levels: targetLevels,
         reason: params.reason,
@@ -716,6 +987,7 @@ class SandboxAdminRepository implements AdminRepository {
   async processAdminRefund(params: {
     actor: AdminActor;
     orderId: string;
+    orderType?: "level" | "course";
     reason: string;
   }): Promise<void> {
     if (!hasAdminPermission(params.actor.role, "manage_transactions_refunds")) {
@@ -723,6 +995,35 @@ class SandboxAdminRepository implements AdminRepository {
         "manage_transactions_refunds",
         params.actor.role
       );
+    }
+
+    if (params.orderType === "course") {
+      try {
+        const res = adminProcessSandboxCourseRefund({
+          orderId: params.orderId,
+          reason: params.reason,
+        });
+
+        appendSandboxAudit(
+          params.actor,
+          "course.finance.refund.processed",
+          "course_order",
+          params.orderId,
+          { status: "paid" },
+          {
+            status: "refunded",
+            courseSlug: res.order.courseSlug,
+            levelCode: res.order.levelCode,
+            reason: params.reason,
+          }
+        );
+      } catch (err) {
+        if (err instanceof CoursePaymentValidationError) {
+          throw new AdminValidationError(err.message);
+        }
+        throw err;
+      }
+      return;
     }
 
     try {
@@ -854,6 +1155,9 @@ class SupabaseAdminRepository implements AdminRepository {
       { data: badgeRows },
       { data: issuanceRows },
       { data: auditRows },
+      { data: courseOrderRows },
+      { data: coursePaymentRows },
+      { data: courseUnlockRows },
     ] = await Promise.all([
       this.admin.from("levels").select("*").order("level_number", { ascending: true }),
       this.admin.from("roles").select("id, slug"),
@@ -870,12 +1174,38 @@ class SupabaseAdminRepository implements AdminRepository {
       this.admin.from("badges").select("*"),
       this.admin.from("badge_issuances").select("*").order("issued_at", { ascending: false }),
       this.admin.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(80),
+      this.admin.from("course_orders").select("*").order("created_at", { ascending: false }),
+      this.admin.from("course_payments").select("*"),
+      this.admin.from("course_unlocks").select("*"),
     ]);
 
     const levelById = new Map((levels ?? []).map((l) => [l.id, l] as const));
     const roleSlugById = new Map((roles ?? []).map((r) => [r.id, r.slug] as const));
     const profileById = new Map((profiles ?? []).map((p) => [p.id, p] as const));
     const badgeById = new Map((badgeRows ?? []).map((b) => [b.id, b] as const));
+    const courseLevelMetaByCode = new Map(
+      PROMPT_COURSE_LEVELS.map((l) => [l.code, l] as const)
+    );
+
+    const canViewCourseSummary =
+      hasAdminPermission(actor.role, "view_analytics") ||
+      hasAdminPermission(actor.role, "manage_students") ||
+      hasAdminPermission(actor.role, "manage_pricing");
+
+    const courses: AdminCourseLevelSummary[] = canViewCourseSummary
+      ? buildCourseSummaries(
+          (courseUnlockRows ?? []).map((u) => ({
+            levelCode: u.level_code,
+            unlockSource: u.unlock_source,
+            revokedAt: u.revoked_at,
+          })),
+          (courseOrderRows ?? []).map((o) => ({
+            levelCode: o.level_code,
+            status: o.status,
+            totalAmountPaise: o.total_amount_paise,
+          }))
+        )
+      : [];
 
     const students: AdminStudentRow[] = hasAdminPermission(
       actor.role,
@@ -883,17 +1213,49 @@ class SupabaseAdminRepository implements AdminRepository {
     )
       ? (profiles ?? []).map((p) => {
           const roleSlug = roleSlugById.get(p.role_id) ?? "student";
-          const hasAllComplimentary =
+          const hasAllLevelComplimentary =
             isSuperAdminRole(roleSlug) ||
             isAssignedAdminRole(roleSlug) ||
             isSuperAdminAllowedEmail(p.email);
-          const userUnlocks: LevelRoomId[] = hasAllComplimentary
+          const userUnlocks: LevelRoomId[] = hasAllLevelComplimentary
             ? [...ALL_LEVEL_CODES]
             : (unlocks ?? [])
                 .filter((u) => u.user_id === p.id && u.revoked_at === null)
                 .map((u) => levelById.get(u.level_id)?.code)
                 .filter((c): c is LevelRoomId => Boolean(c))
                 .sort();
+          const hasAllCourseComplimentary =
+            isSuperAdminRole(roleSlug) || isSuperAdminAllowedEmail(p.email);
+          const courseUnlockSources: AdminStudentRow["courseUnlockSources"] = {};
+          let unlockedCourses: PromptCourseLevelCode[];
+          if (hasAllCourseComplimentary) {
+            unlockedCourses = [...ALL_PROMPT_COURSE_LEVEL_CODES];
+            for (const code of ALL_PROMPT_COURSE_LEVEL_CODES) {
+              courseUnlockSources[code] = "super_admin";
+            }
+          } else {
+            const activeRows = (courseUnlockRows ?? []).filter(
+              (u) =>
+                u.user_id === p.id &&
+                u.course_slug === PROMPT_COURSE_META.slug &&
+                u.revoked_at === null
+            );
+            const codeSet = new Set<PromptCourseLevelCode>();
+            for (const u of activeRows) {
+              codeSet.add(u.level_code);
+              courseUnlockSources[u.level_code] = u.unlock_source;
+            }
+            unlockedCourses = ALL_PROMPT_COURSE_LEVEL_CODES.filter((c) =>
+              codeSet.has(c)
+            );
+          }
+
+          const paidLevelOrders = (orderRows ?? []).filter(
+            (o) => o.user_id === p.id && o.status === "paid"
+          );
+          const paidCourseOrders = (courseOrderRows ?? []).filter(
+            (o) => o.user_id === p.id && o.status === "paid"
+          );
           const masteredCount = (progressRows ?? []).filter(
             (pr) => pr.user_id === p.id && pr.status === "completed"
           ).length;
@@ -912,6 +1274,17 @@ class SupabaseAdminRepository implements AdminRepository {
             studyYear: p.study_year || "",
             roleSlug,
             unlockedLevels: userUnlocks,
+            unlockedCourses,
+            courseUnlockSources,
+            levelsPaidTotalPaise: paidLevelOrders.reduce(
+              (sum, o) => sum + o.total_amount_paise,
+              0
+            ),
+            coursesPaidTotalPaise: paidCourseOrders.reduce(
+              (sum, o) => sum + o.total_amount_paise,
+              0
+            ),
+            paidCourseOrdersCount: paidCourseOrders.length,
             masteredLevelsCount: masteredCount,
             passportVisibility: p.passport_visibility,
             createdAt: p.created_at,
@@ -1021,6 +1394,52 @@ class SupabaseAdminRepository implements AdminRepository {
         })
       : [];
 
+    const courseTransactions: AdminCourseTransactionRow[] = hasAdminPermission(
+      actor.role,
+      "manage_transactions_refunds"
+    )
+      ? (courseOrderRows ?? []).map((o) => {
+          const prof = profileById.get(o.user_id);
+          const notes =
+            o.notes && typeof o.notes === "object" && !Array.isArray(o.notes)
+              ? (o.notes as Record<string, unknown>)
+              : {};
+          const pay =
+            (coursePaymentRows ?? []).find((p) => p.order_id === o.id) ?? null;
+          const lvlMeta = courseLevelMetaByCode.get(o.level_code);
+          return {
+            orderId: o.id,
+            userId: o.user_id,
+            courseSlug: o.course_slug,
+            courseTitle: PROMPT_COURSE_META.title,
+            levelCode: o.level_code,
+            levelTitle:
+              typeof notes.level_title === "string"
+                ? notes.level_title
+                : lvlMeta?.title ?? o.level_code,
+            sku: o.sku,
+            buyerName:
+              prof?.full_name ||
+              (typeof notes.buyer_name === "string"
+                ? notes.buyer_name
+                : "Learner"),
+            buyerEmail:
+              prof?.email ||
+              (typeof notes.buyer_email === "string" ? notes.buyer_email : ""),
+            receiptNumber: o.receipt_number,
+            razorpayOrderId: o.razorpay_order_id,
+            razorpayPaymentId: pay?.razorpay_payment_id ?? null,
+            method: pay?.method ?? null,
+            baseAmountPaise: o.base_amount_paise,
+            gstAmountPaise: o.gst_amount_paise,
+            totalAmountPaise: o.total_amount_paise,
+            orderStatus: o.status,
+            paymentStatus: pay?.status ?? null,
+            createdAt: o.created_at,
+          };
+        })
+      : [];
+
     const badges: AdminBadgeIssuanceRow[] = hasAdminPermission(
       actor.role,
       "revoke_badges"
@@ -1047,6 +1466,9 @@ class SupabaseAdminRepository implements AdminRepository {
 
     let analytics: AdminAggregatedAnalytics | null = null;
     if (hasAdminPermission(actor.role, "view_analytics")) {
+      const catalogByCode = new Map(
+        LEVELS_CATALOG.map((l) => [l.code, l] as const)
+      );
       const levelAggregates: AdminLevelAggregate[] = (levels ?? []).map(
         (lvl) => {
           const lvlUnlocks = (unlocks ?? []).filter(
@@ -1069,10 +1491,22 @@ class SupabaseAdminRepository implements AdminRepository {
           const paid = (orderRows ?? []).filter(
             (o) => o.level_id === lvl.id && o.status === "paid"
           );
+          const activePriceRow = (priceRows ?? []).find(
+            (pr) => pr.level_id === lvl.id && !pr.is_bundle && pr.is_active
+          );
+          const fallbackPrice = catalogByCode.get(lvl.code)?.price;
 
           return {
             levelCode: lvl.code,
             title: lvl.title,
+            baseAmountPaise:
+              activePriceRow?.base_amount_paise ?? fallbackPrice?.basePaise ?? 0,
+            gstAmountPaise:
+              activePriceRow?.gst_amount_paise ?? fallbackPrice?.gstPaise ?? 0,
+            totalAmountPaise:
+              activePriceRow?.total_amount_paise ??
+              fallbackPrice?.totalPaise ??
+              0,
             unlockedStudentsCount: lvlUnlocks,
             completedStudentsCount: completed.length,
             averageBestScore: avgScore,
@@ -1086,13 +1520,28 @@ class SupabaseAdminRepository implements AdminRepository {
         }
       );
 
+      const totalPaidRevenuePaise = (orderRows ?? [])
+        .filter((o) => o.status === "paid")
+        .reduce((s, o) => s + o.total_amount_paise, 0);
+      const totalCoursePaidOrders = (courseOrderRows ?? []).filter(
+        (o) => o.status === "paid"
+      ).length;
+      const totalCoursePaidRevenuePaise = (courseOrderRows ?? [])
+        .filter((o) => o.status === "paid")
+        .reduce((s, o) => s + o.total_amount_paise, 0);
+
       analytics = {
         totalStudents: (profiles ?? []).length,
         totalActiveUnlocks: (unlocks ?? []).filter((u) => u.revoked_at === null)
           .length,
-        totalPaidRevenuePaise: (orderRows ?? [])
-          .filter((o) => o.status === "paid")
-          .reduce((s, o) => s + o.total_amount_paise, 0),
+        totalPaidRevenuePaise,
+        totalCourseActiveUnlocks: (courseUnlockRows ?? []).filter(
+          (u) => u.revoked_at === null
+        ).length,
+        totalCoursePaidOrders,
+        totalCoursePaidRevenuePaise,
+        totalCombinedPaidRevenuePaise:
+          totalPaidRevenuePaise + totalCoursePaidRevenuePaise,
         totalBadgesIssued: (issuanceRows ?? []).filter(
           (i) =>
             i.status === "active" &&
@@ -1107,6 +1556,7 @@ class SupabaseAdminRepository implements AdminRepository {
           (i) => i.status === "revoked"
         ).length,
         levelAggregates,
+        courseAggregates: courses,
         leaderboardsDisabled: true,
       };
     }
@@ -1138,12 +1588,135 @@ class SupabaseAdminRepository implements AdminRepository {
       actor,
       analytics,
       students,
+      courses,
       prices,
       challenges,
       transactions,
+      courseTransactions,
       badges,
       auditLogs,
     };
+  }
+
+  async grantOrRevokeCourseUnlock(params: {
+    actor: AdminActor;
+    courseSlug: "prompt-engineering";
+    targetUserId: string;
+    levelCode: PromptCourseLevelCode | "ALL";
+    action: "grant" | "revoke";
+    reason: string;
+  }): Promise<void> {
+    if (!hasAdminPermission(params.actor.role, "manage_students")) {
+      throw new AdminForbiddenError("manage_students", params.actor.role);
+    }
+
+    const { data: targetProfile } = await this.admin
+      .from("profiles")
+      .select("id, email")
+      .eq("id", params.targetUserId)
+      .maybeSingle();
+
+    if (!targetProfile) {
+      throw new AdminValidationError(
+        `User "${params.targetUserId}" not found.`
+      );
+    }
+
+    if (
+      params.action === "revoke" &&
+      isSuperAdminAllowedEmail(targetProfile.email)
+    ) {
+      throw new AdminValidationError(
+        "Super Admin allowlisted accounts retain full course access."
+      );
+    }
+
+    const now = new Date().toISOString();
+    const targetLevels: readonly PromptCourseLevelCode[] =
+      params.levelCode === "ALL"
+        ? ALL_PROMPT_COURSE_LEVEL_CODES
+        : [params.levelCode];
+
+    if (params.action === "grant") {
+      const { data: existingUnlocks } = await this.admin
+        .from("course_unlocks")
+        .select("level_code, unlock_source, revoked_at")
+        .eq("user_id", params.targetUserId)
+        .eq("course_slug", params.courseSlug);
+
+      const activePaymentCodes = new Set(
+        (existingUnlocks ?? [])
+          .filter((u) => u.revoked_at === null && u.unlock_source === "payment")
+          .map((u) => u.level_code)
+      );
+
+      const rowsToUpsert = targetLevels
+        .filter(
+          (code) =>
+            !(params.levelCode === "ALL" && activePaymentCodes.has(code))
+        )
+        .map((code) => ({
+          user_id: params.targetUserId,
+          course_slug: params.courseSlug,
+          level_code: code,
+          unlock_source: "admin_grant" as const,
+          order_id: null,
+          unlocked_at: now,
+          revoked_at: null,
+        }));
+
+      if (rowsToUpsert.length > 0) {
+        const { error } = await this.admin
+          .from("course_unlocks")
+          .upsert(rowsToUpsert, {
+            onConflict: "user_id,course_slug,level_code",
+          });
+        if (error) {
+          throw new AdminValidationError(
+            `Failed to grant course access: ${error.message}`
+          );
+        }
+      }
+    } else {
+      let query = this.admin
+        .from("course_unlocks")
+        .update({ revoked_at: now })
+        .eq("user_id", params.targetUserId)
+        .eq("course_slug", params.courseSlug)
+        .is("revoked_at", null);
+
+      if (params.levelCode !== "ALL") {
+        query = query.eq("level_code", params.levelCode);
+      }
+
+      const { data: revokedRows, error } = await query.select("id");
+      if (error) {
+        throw new AdminValidationError(
+          `Failed to revoke course access: ${error.message}`
+        );
+      }
+      if (!revokedRows || revokedRows.length === 0) {
+        throw new AdminValidationError(
+          `No active course unlock found for ${targetProfile.email} on ${params.levelCode}.`
+        );
+      }
+    }
+
+    await this.logAudit(
+      params.actor,
+      `course.unlock.${params.action}`,
+      "course_unlock",
+      `${params.targetUserId}:${params.courseSlug}:${params.levelCode}`,
+      null,
+      {
+        courseSlug: params.courseSlug,
+        levelCode: params.levelCode,
+        levels: targetLevels,
+        email: targetProfile.email,
+        reason: params.reason,
+        action: params.action,
+      }
+    );
   }
 
   async grantOrRevokeStudentUnlock(params: {
@@ -1643,6 +2216,7 @@ class SupabaseAdminRepository implements AdminRepository {
   async processAdminRefund(params: {
     actor: AdminActor;
     orderId: string;
+    orderType?: "level" | "course";
     reason: string;
   }): Promise<void> {
     if (!hasAdminPermission(params.actor.role, "manage_transactions_refunds")) {
@@ -1650,6 +2224,56 @@ class SupabaseAdminRepository implements AdminRepository {
         "manage_transactions_refunds",
         params.actor.role
       );
+    }
+
+    if (params.orderType === "course") {
+      const { data: order } = await this.admin
+        .from("course_orders")
+        .select("*")
+        .eq("id", params.orderId)
+        .maybeSingle();
+
+      if (!order) {
+        throw new AdminValidationError("Course order not found.");
+      }
+      if (order.status !== "paid") {
+        throw new AdminValidationError(
+          "Only paid course orders can be refunded."
+        );
+      }
+
+      const now = new Date().toISOString();
+      await this.admin
+        .from("course_payments")
+        .update({ status: "refunded" })
+        .eq("order_id", order.id);
+
+      await this.admin
+        .from("course_orders")
+        .update({ status: "refunded" })
+        .eq("id", order.id);
+
+      await this.admin
+        .from("course_unlocks")
+        .update({ revoked_at: now })
+        .eq("user_id", order.user_id)
+        .eq("course_slug", order.course_slug)
+        .eq("level_code", order.level_code);
+
+      await this.logAudit(
+        params.actor,
+        "course.finance.refund.processed",
+        "course_order",
+        order.id,
+        { status: "paid" },
+        {
+          status: "refunded",
+          courseSlug: order.course_slug,
+          levelCode: order.level_code,
+          reason: params.reason,
+        }
+      );
+      return;
     }
 
     const { data: order } = await this.admin

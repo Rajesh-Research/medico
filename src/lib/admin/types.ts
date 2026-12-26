@@ -1,3 +1,4 @@
+import type { PromptCourseLevelCode } from "@/data/courses/prompt-engineering/types";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import type { BadgeCode } from "@/lib/badges/specs";
 import type {
@@ -57,8 +58,68 @@ export interface AdminStudentRow {
   studyYear: string;
   roleSlug: RoleSlug;
   unlockedLevels: LevelRoomId[];
+  unlockedCourses: PromptCourseLevelCode[];
+  courseUnlockSources: Partial<
+    Record<
+      PromptCourseLevelCode,
+      "free" | "payment" | "admin_grant" | "scholarship" | "super_admin"
+    >
+  >;
+  levelsPaidTotalPaise: number;
+  coursesPaidTotalPaise: number;
+  paidCourseOrdersCount: number;
   masteredLevelsCount: number;
   passportVisibility: PassportVisibility;
+  createdAt: string;
+}
+
+export interface AdminCourseLevelSummary {
+  courseSlug: string;
+  courseTitle: string;
+  levelCode: PromptCourseLevelCode;
+  levelNumber: 1 | 2 | 3 | 4;
+  slug: string;
+  title: string;
+  shortTitle: string;
+  checkoutTitle: string;
+  audience: string;
+  sku: string;
+  priceLabel: string;
+  freeModuleNumbers: number[];
+  paidModuleNumbers: number[];
+  moduleNumbers: number[];
+  caseCount: number;
+  labCount: number;
+  hasStatsAndGraphs: boolean;
+  baseAmountPaise: number;
+  gstAmountPaise: number;
+  totalAmountPaise: number;
+  unlockedStudentsCount: number;
+  adminGrantedCount: number;
+  paidUnlocksCount: number;
+  paidOrdersCount: number;
+  revenueTotalPaise: number;
+}
+
+export interface AdminCourseTransactionRow {
+  orderId: string;
+  userId: string;
+  courseSlug: string;
+  courseTitle: string;
+  levelCode: PromptCourseLevelCode;
+  levelTitle: string;
+  sku: string;
+  buyerName: string;
+  buyerEmail: string;
+  receiptNumber: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string | null;
+  method: string | null;
+  baseAmountPaise: number;
+  gstAmountPaise: number;
+  totalAmountPaise: number;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus | null;
   createdAt: string;
 }
 
@@ -142,6 +203,9 @@ export interface AdminBadgeIssuanceRow {
 export interface AdminLevelAggregate {
   levelCode: LevelRoomId;
   title: string;
+  baseAmountPaise: number;
+  gstAmountPaise: number;
+  totalAmountPaise: number;
   unlockedStudentsCount: number;
   completedStudentsCount: number;
   averageBestScore: number | null;
@@ -154,10 +218,15 @@ export interface AdminAggregatedAnalytics {
   totalStudents: number;
   totalActiveUnlocks: number;
   totalPaidRevenuePaise: number;
+  totalCourseActiveUnlocks: number;
+  totalCoursePaidOrders: number;
+  totalCoursePaidRevenuePaise: number;
+  totalCombinedPaidRevenuePaise: number;
   totalBadgesIssued: number;
   totalWhiteCoatsIssued: number;
   revokedBadgesCount: number;
   levelAggregates: AdminLevelAggregate[];
+  courseAggregates: AdminCourseLevelSummary[];
   leaderboardsDisabled: true;
 }
 
@@ -177,9 +246,11 @@ export interface AdminConsoleSnapshot {
   actor: AdminActor;
   analytics: AdminAggregatedAnalytics | null;
   students: AdminStudentRow[];
+  courses: AdminCourseLevelSummary[];
   prices: AdminPriceRow[];
   challenges: AdminChallengeWorkflowItem[];
   transactions: AdminTransactionRow[];
+  courseTransactions: AdminCourseTransactionRow[];
   badges: AdminBadgeIssuanceRow[];
   auditLogs: AdminAuditLogRow[];
 }

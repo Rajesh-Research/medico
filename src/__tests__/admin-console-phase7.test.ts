@@ -5,6 +5,7 @@ import { POST as revokeBadgePost } from "@/app/api/admin/badges/revoke/route";
 import { GET as challengeBlueprintGet } from "@/app/api/admin/challenges/[stationId]/route";
 import { POST as saveDraftPost } from "@/app/api/admin/challenges/draft/route";
 import { POST as workflowPost } from "@/app/api/admin/challenges/workflow/route";
+import { POST as courseUnlockPost } from "@/app/api/admin/courses/unlock/route";
 import { POST as lockPost } from "@/app/api/admin/lock/route";
 import { GET as overviewGet } from "@/app/api/admin/overview/route";
 import { POST as passwordPost } from "@/app/api/admin/password/route";
@@ -13,6 +14,8 @@ import { POST as refundPost } from "@/app/api/admin/refunds/route";
 import { POST as userRolePost } from "@/app/api/admin/students/role/route";
 import { POST as studentUnlockPost } from "@/app/api/admin/students/unlock/route";
 import { POST as unlockPost } from "@/app/api/admin/unlock/route";
+import { POST as createCourseOrderPost } from "@/app/api/courses/prompt-engineering/checkout/order/route";
+import { POST as verifyCoursePaymentPost } from "@/app/api/courses/prompt-engineering/checkout/verify/route";
 import { POST as createOrderPost } from "@/app/api/payments/orders/route";
 import { POST as sandboxCompletePost } from "@/app/api/payments/sandbox/complete/route";
 import { POST as verifyPaymentPost } from "@/app/api/payments/verify/route";
@@ -26,9 +29,15 @@ import {
 } from "@/lib/admin/security";
 import { resetSandboxAdminStore } from "@/lib/admin/store";
 import {
+  getCoursePaymentRepository,
+  resetSandboxCoursePaymentStore,
+} from "@/lib/courses/payments";
+import {
   getCredentialRepository,
   resetSandboxCredentialStore,
 } from "@/lib/credentials/store";
+import { SANDBOX_RAZORPAY_DEFAULTS } from "@/lib/payments/config";
+import { computeRazorpayPaymentSignature } from "@/lib/payments/razorpay";
 import {
   getPaymentRepository,
   resetSandboxPaymentStore,
@@ -69,6 +78,7 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
     setSandboxAdminRoleOverrideForTests("super_admin");
     resetSandboxAdminSecurityStore();
     resetSandboxPaymentStore();
+    resetSandboxCoursePaymentStore();
     resetSandboxCredentialStore({ empty: false });
     resetSandboxAdminStore();
   });
@@ -128,6 +138,19 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
               levelCode: "L1",
               action: "grant",
               reason: "Unauthorized test",
+            })
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await courseUnlockPost(
+            jsonReq("http://localhost:3000/api/admin/courses/unlock", {
+              courseSlug: "prompt-engineering",
+              targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+              levelCode: "PE2",
+              action: "grant",
+              reason: "Unauthorized course unlock test",
             })
           )
         ).status
@@ -519,6 +542,193 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
         submission: validL3S01Submission,
       })
     ).rejects.toThrow(/LEVEL_LOCKED/);
+  });
+
+  it("surfaces course details, fee breakdowns, grants/revokes PE access for Users and Admins, and processes course refunds", async () => {
+    setSandboxAdminRoleOverrideForTests("super_admin");
+    const courseRepo = getCoursePaymentRepository();
+
+    // 1. Overview includes 4 course levels (PE1–PE4) with exact GST totals and learner course fields
+    const initialSnap = (await (await overviewGet()).json()) as {
+      courses: Array<{
+        levelCode: string;
+        totalAmountPaise: number;
+        baseAmountPaise: number;
+        gstAmountPaise: number;
+      }>;
+      analytics: {
+        courseAggregates: Array<{ levelCode: string }>;
+        totalCoursePaidRevenuePaise: number;
+      };
+      students: Array<{
+        userId: string;
+        unlockedCourses: string[];
+        coursesPaidTotalPaise: number;
+      }>;
+    };
+    expect(initialSnap.courses).toHaveLength(4);
+    expect(initialSnap.courses.map((c) => c.totalAmountPaise)).toEqual([
+      4900, 9900, 29900, 49900,
+    ]);
+    for (const c of initialSnap.courses) {
+      expect(c.baseAmountPaise + c.gstAmountPaise).toBe(c.totalAmountPaise);
+    }
+    expect(initialSnap.analytics.courseAggregates).toHaveLength(4);
+    expect(initialSnap.students[0]?.unlockedCourses).toEqual([]);
+
+    // 2. Grant PE2 to a User -> immediately visible in repository & snapshot
+    const grantPe2Res = await courseUnlockPost(
+      jsonReq("http://localhost:3000/api/admin/courses/unlock", {
+        courseSlug: "prompt-engineering",
+        targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+        levelCode: "PE2",
+        action: "grant",
+        reason: "Granting PE2 for learner review",
+      })
+    );
+    expect(grantPe2Res.status).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["PE2"]);
+
+    // 3. Revoke PE2 cleanly
+    const revokePe2Res = await courseUnlockPost(
+      jsonReq("http://localhost:3000/api/admin/courses/unlock", {
+        courseSlug: "prompt-engineering",
+        targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+        levelCode: "PE2",
+        action: "revoke",
+        reason: "Completed temporary PE2 preview",
+      })
+    );
+    expect(revokePe2Res.status).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual([]);
+
+    // 4. Promote user -> Admin and verify course grant/revoke still strictly applies to Admins
+    expect(
+      (
+        await userRolePost(
+          jsonReq("http://localhost:3000/api/admin/students/role", {
+            targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+            targetRole: "content_admin",
+            reason: "Promote to Admin for course access test",
+          })
+        )
+      ).status
+    ).toBe(200);
+
+    expect(
+      (
+        await courseUnlockPost(
+          jsonReq("http://localhost:3000/api/admin/courses/unlock", {
+            courseSlug: "prompt-engineering",
+            targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+            levelCode: "ALL",
+            action: "grant",
+            reason: "Grant all courses to Admin",
+          })
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["PE1", "PE2", "PE3", "PE4"]);
+
+    expect(
+      (
+        await courseUnlockPost(
+          jsonReq("http://localhost:3000/api/admin/courses/unlock", {
+            courseSlug: "prompt-engineering",
+            targetUserId: SANDBOX_DEFAULT_ACTOR.userId,
+            levelCode: "ALL",
+            action: "revoke",
+            reason: "Revoke all courses from Admin",
+          })
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual([]);
+
+    // 5. Paid PE3 order appears in courseTransactions, updates revenue, and refunds cleanly
+    const orderRes = await createCourseOrderPost(
+      jsonReq(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          levelCode: "PE3",
+          billingName: "Dr. Tapaswi S",
+          billingState: "Karnataka",
+        }
+      )
+    );
+    expect(orderRes.status).toBe(201);
+    const { order } = (await orderRes.json()) as {
+      order: { id: string; razorpayOrderId: string; totalAmountPaise: number };
+    };
+    expect(order.totalAmountPaise).toBe(29900);
+
+    const payId = "pay_admin_course_pe3_001";
+    const sig = computeRazorpayPaymentSignature(
+      order.razorpayOrderId,
+      payId,
+      SANDBOX_RAZORPAY_DEFAULTS.keySecret
+    );
+    const verifyRes = await verifyCoursePaymentPost(
+      jsonReq(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+        {
+          orderId: order.id,
+          razorpayOrderId: order.razorpayOrderId,
+          razorpayPaymentId: payId,
+          razorpaySignature: sig,
+        }
+      )
+    );
+    expect(verifyRes.status).toBe(200);
+
+    const afterPaySnap = (await (await overviewGet()).json()) as {
+      courseTransactions: Array<{ orderId: string; orderStatus: string }>;
+      analytics: { totalCoursePaidRevenuePaise: number };
+      students: Array<{ userId: string; coursesPaidTotalPaise: number }>;
+    };
+    expect(
+      afterPaySnap.courseTransactions.find((tx) => tx.orderId === order.id)
+        ?.orderStatus
+    ).toBe("paid");
+    expect(afterPaySnap.analytics.totalCoursePaidRevenuePaise).toBe(29900);
+    expect(
+      afterPaySnap.students.find(
+        (s) => s.userId === SANDBOX_DEFAULT_ACTOR.userId
+      )?.coursesPaidTotalPaise
+    ).toBe(29900);
+
+    const refundRes = await refundPost(
+      jsonReq("http://localhost:3000/api/admin/refunds", {
+        orderId: order.id,
+        orderType: "course",
+        reason: "Course refund test by Super Admin",
+      })
+    );
+    expect(refundRes.status).toBe(200);
+    expect(await courseRepo.isLevelUnlocked(SANDBOX_DEFAULT_ACTOR.userId, "PE3")).toBe(
+      false
+    );
+
+    const afterRefundSnap = (await (await overviewGet()).json()) as {
+      courseTransactions: Array<{ orderId: string; orderStatus: string }>;
+      auditLogs: Array<{ action: string }>;
+    };
+    expect(
+      afterRefundSnap.courseTransactions.find((tx) => tx.orderId === order.id)
+        ?.orderStatus
+    ).toBe("refunded");
+    const actions = afterRefundSnap.auditLogs.map((a) => a.action);
+    expect(actions).toContain("course.unlock.grant");
+    expect(actions).toContain("course.unlock.revoke");
+    expect(actions).toContain("course.finance.refund.processed");
   });
 
   it("never imports server-only admin store, auth, or security modules into client components", () => {

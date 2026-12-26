@@ -11,6 +11,7 @@ import {
   CreditCard,
   ExternalLink,
   FileClock,
+  GraduationCap,
   KeyRound,
   Lock,
   RefreshCw,
@@ -21,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatInrFromPaise } from "@/data/catalog";
+import type { PromptCourseLevelCode } from "@/data/courses/prompt-engineering/types";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import {
   ADMIN_ROLE_LABELS,
@@ -107,26 +109,46 @@ export function AdminConsoleClient({
   const isValidInitialTab =
     initialTab === "analytics"
       ? can("view_analytics")
-      : initialTab === "students"
-        ? can("manage_students")
-        : initialTab === "pricing"
-          ? can("manage_pricing")
-          : initialTab === "challenges"
-            ? can("edit_content_draft") ||
-              can("review_content") ||
-              can("publish_content")
-            : initialTab === "transactions"
-              ? can("manage_transactions_refunds")
-              : initialTab === "badges"
-                ? can("revoke_badges")
-                : initialTab === "audit"
-                  ? can("view_audit_logs")
-                  : initialTab === "security"
-                    ? can("manage_roles")
-                    : false;
+      : initialTab === "courses"
+        ? can("manage_students") || can("view_analytics")
+        : initialTab === "students"
+          ? can("manage_students")
+          : initialTab === "pricing"
+            ? can("manage_pricing")
+            : initialTab === "challenges"
+              ? can("edit_content_draft") ||
+                can("review_content") ||
+                can("publish_content")
+              : initialTab === "transactions"
+                ? can("manage_transactions_refunds")
+                : initialTab === "badges"
+                  ? can("revoke_badges")
+                  : initialTab === "audit"
+                    ? can("view_audit_logs")
+                    : initialTab === "security"
+                      ? can("manage_roles")
+                      : false;
 
   const [activeTab, setActiveTab] = React.useState(
     isValidInitialTab && initialTab ? initialTab : defaultTab
+  );
+
+  // Courses management state
+  const [courseSearch, setCourseSearch] = React.useState("");
+  const [courseAccessSlug, setCourseAccessSlug] = React.useState<
+    "prompt-engineering"
+  >("prompt-engineering");
+  const [courseTargetUserId, setCourseTargetUserId] = React.useState(
+    initialSnapshot.students[0]?.userId ?? ""
+  );
+  const [courseTargetLevel, setCourseTargetLevel] = React.useState<
+    "ALL" | PromptCourseLevelCode
+  >("ALL");
+  const [courseTargetAction, setCourseTargetAction] = React.useState<
+    "grant" | "revoke"
+  >("grant");
+  const [courseAccessReason, setCourseAccessReason] = React.useState(
+    "Institutional course access verified"
   );
 
   // Users / Learners state
@@ -222,7 +244,11 @@ export function AdminConsoleClient({
   }, [selectedChallenge]);
 
   // Transactions / Refund state
-  const [refundOrderId, setRefundOrderId] = React.useState("");
+  const [refundTarget, setRefundTarget] = React.useState<{
+    orderId: string;
+    orderType: "level" | "course";
+    label: string;
+  } | null>(null);
   const [refundReason, setRefundReason] = React.useState(
     "Duplicate payment adjustment"
   );
@@ -246,6 +272,9 @@ export function AdminConsoleClient({
     );
     if (!unlockTargetUserId && nextSnap.students[0]) {
       setUnlockTargetUserId(nextSnap.students[0].userId);
+    }
+    if (!courseTargetUserId && nextSnap.students[0]) {
+      setCourseTargetUserId(nextSnap.students[0].userId);
     }
     if (!roleTargetUserId) {
       const firstManageable = nextSnap.students.find(
@@ -322,6 +351,46 @@ export function AdminConsoleClient({
       st.institutionName.toLowerCase().includes(q)
     );
   });
+
+  const filteredCourseLearners = snapshot.students.filter((st) => {
+    const q = courseSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      st.fullName.toLowerCase().includes(q) ||
+      st.email.toLowerCase().includes(q) ||
+      st.institutionName.toLowerCase().includes(q) ||
+      ADMIN_ROLE_LABELS[st.roleSlug].toLowerCase().includes(q) ||
+      st.unlockedCourses.some((code) => code.toLowerCase().includes(q))
+    );
+  });
+
+  const formatCourseSource = (
+    source?: "free" | "payment" | "admin_grant" | "scholarship" | "super_admin"
+  ) => {
+    if (source === "payment") return "Paid";
+    if (source === "admin_grant") return "Grant";
+    if (source === "super_admin") return "Super Admin";
+    if (source === "scholarship") return "Scholarship";
+    return "Active";
+  };
+
+  const handleCourseAccessSubmit = () =>
+    runMutation(
+      "/api/admin/courses/unlock",
+      "POST",
+      {
+        courseSlug: courseAccessSlug,
+        targetUserId: courseTargetUserId,
+        levelCode: courseTargetLevel,
+        action: courseTargetAction,
+        reason: courseAccessReason,
+      },
+      `${courseTargetAction === "grant" ? "Granted" : "Revoked"} ${
+        courseTargetLevel === "ALL"
+          ? "all course levels (PE1–PE4)"
+          : courseTargetLevel
+      } access for Prompt Engineering for Medicos.`
+    );
 
   const filteredChallenges = snapshot.challenges.filter((ch) => {
     if (levelFilter !== "ALL" && ch.levelCode !== levelFilter) return false;
@@ -489,6 +558,13 @@ export function AdminConsoleClient({
               <BarChart3 className="h-4 w-4" />
               Analytics
             </TabsTrigger>
+            <TabsTrigger
+              value="courses"
+              disabled={!can("manage_students") && !can("view_analytics")}
+            >
+              <GraduationCap className="h-4 w-4" />
+              Courses
+            </TabsTrigger>
             <TabsTrigger value="students" disabled={!can("manage_students")}>
               <Users className="h-4 w-4" />
               Learners
@@ -533,8 +609,8 @@ export function AdminConsoleClient({
           <TabsContent value="analytics" className="space-y-6">
             <div className="rounded-xl border border-teal-400/40 bg-[#152829] px-4 py-3 text-xs text-teal-100">
               <strong className="font-bold text-[#FFFFFF]">Privacy &amp; Parity Guard:</strong>{" "}
-              Analytics are strictly aggregated by curriculum level. College
-              leaderboards and public rankings are permanently disabled
+              Analytics are strictly aggregated by curriculum level and course.
+              College leaderboards and public rankings are permanently disabled
               per <code>AGENTS.md</code>.
             </div>
 
@@ -543,46 +619,62 @@ export function AdminConsoleClient({
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Card>
                     <CardContent className="p-5">
-                      <p className="text-xs font-bold uppercase text-slate-500">
+                      <p className="text-xs font-bold uppercase text-[#9FA3A6]">
                         Registered Learners
                       </p>
-                      <p className="mt-1 text-2xl font-extrabold text-[var(--brand-slate)]">
+                      <p className="mt-1 text-2xl font-extrabold text-[#FFFFFF]">
                         {snapshot.analytics.totalStudents}
                       </p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-5">
-                      <p className="text-xs font-bold uppercase text-slate-500">
-                        Active Level Unlocks
+                      <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                        Active Unlocks
                       </p>
-                      <p className="mt-1 text-2xl font-extrabold text-[var(--brand-slate)]">
-                        {snapshot.analytics.totalActiveUnlocks}
+                      <p className="mt-1 text-2xl font-extrabold text-[#FFFFFF]">
+                        {snapshot.analytics.totalActiveUnlocks +
+                          snapshot.analytics.totalCourseActiveUnlocks}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                        Levels L1–L5: {snapshot.analytics.totalActiveUnlocks} ·
+                        Courses PE1–PE4:{" "}
+                        {snapshot.analytics.totalCourseActiveUnlocks}
                       </p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-5">
-                      <p className="text-xs font-bold uppercase text-slate-500">
-                        Paid INR Revenue (Incl. GST)
+                      <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                        Combined Paid Revenue (Incl. GST)
                       </p>
-                      <p className="mt-1 text-2xl font-extrabold text-[var(--brand-maroon)]">
+                      <p className="mt-1 text-2xl font-extrabold text-[#BEF264]">
+                        {formatInrFromPaise(
+                          snapshot.analytics.totalCombinedPaidRevenuePaise
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                        Levels:{" "}
                         {formatInrFromPaise(
                           snapshot.analytics.totalPaidRevenuePaise
+                        )}{" "}
+                        · Courses:{" "}
+                        {formatInrFromPaise(
+                          snapshot.analytics.totalCoursePaidRevenuePaise
                         )}
                       </p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-5">
-                      <p className="text-xs font-bold uppercase text-slate-500">
+                      <p className="text-xs font-bold uppercase text-[#9FA3A6]">
                         Active Credentials
                       </p>
-                      <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                      <p className="mt-1 text-xl font-extrabold text-emerald-300">
                         {snapshot.analytics.totalBadgesIssued} Badges ·{" "}
                         {snapshot.analytics.totalWhiteCoatsIssued} Capstone Crests
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
                         Revoked: {snapshot.analytics.revokedBadgesCount}
                       </p>
                     </CardContent>
@@ -590,7 +682,7 @@ export function AdminConsoleClient({
                 </div>
 
                 <Card className="overflow-hidden">
-                  <CardHeader className="border-b border-slate-100">
+                  <CardHeader className="border-b border-[#34383C]">
                     <CardTitle className="text-base">
                       Level-by-Level Aggregated Metrics (L1–L5)
                     </CardTitle>
@@ -599,8 +691,11 @@ export function AdminConsoleClient({
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-left text-xs sm:text-sm">
                         <thead>
-                          <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+                          <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
                             <th className="px-4 py-3">Level</th>
+                            <th className="px-4 py-3 text-right">
+                              Fee (Incl. GST)
+                            </th>
                             <th className="px-4 py-3 text-right">Unlocks</th>
                             <th className="px-4 py-3 text-right">Completed</th>
                             <th className="px-4 py-3 text-right">Avg Score</th>
@@ -613,11 +708,14 @@ export function AdminConsoleClient({
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-200 bg-white">
+                        <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
                           {snapshot.analytics.levelAggregates.map((row) => (
                             <tr key={row.levelCode}>
-                              <td className="px-4 py-3 font-bold">
+                              <td className="px-4 py-3 font-bold text-[#FFFFFF]">
                                 {row.levelCode}: {row.title}
+                              </td>
+                              <td className="px-4 py-3 text-right text-xs text-[#D4D7D9]">
+                                {formatInrFromPaise(row.totalAmountPaise)}
                               </td>
                               <td className="px-4 py-3 text-right">
                                 {row.unlockedStudentsCount}
@@ -636,8 +734,79 @@ export function AdminConsoleClient({
                               <td className="px-4 py-3 text-right">
                                 {row.paidOrdersCount}
                               </td>
-                              <td className="px-4 py-3 text-right font-semibold">
+                              <td className="px-4 py-3 text-right font-semibold text-[#BEF264]">
                                 {formatInrFromPaise(row.revenueTotalPaise)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="overflow-hidden">
+                  <CardHeader className="border-b border-[#34383C]">
+                    <CardTitle className="text-base">
+                      Course-by-Course Aggregated Metrics (Prompt Engineering for Medicos: PE1–PE4)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                            <th className="px-4 py-3">Course Level</th>
+                            <th className="px-4 py-3">Fee Breakdown (18% GST)</th>
+                            <th className="px-4 py-3 text-right">
+                              Active Unlocks
+                            </th>
+                            <th className="px-4 py-3 text-right">Paid Orders</th>
+                            <th className="px-4 py-3 text-right">
+                              Revenue (INR)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
+                          {snapshot.analytics.courseAggregates.map((c) => (
+                            <tr key={c.levelCode}>
+                              <td className="px-4 py-3">
+                                <p className="font-bold text-[#FFFFFF]">
+                                  {c.levelCode}: {c.shortTitle}
+                                </p>
+                                <p className="text-[11px] text-[#9FA3A6]">
+                                  {c.caseCount} cases · {c.labCount} labs
+                                  {c.hasStatsAndGraphs
+                                    ? " · Stats & 20 Graphs"
+                                    : ""}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                                {formatInrFromPaise(c.baseAmountPaise)} +{" "}
+                                {formatInrFromPaise(c.gstAmountPaise)} GST ={" "}
+                                <strong className="text-[#FFFFFF]">
+                                  {formatInrFromPaise(c.totalAmountPaise)}
+                                </strong>
+                                {c.freeModuleNumbers.length > 0 ? (
+                                  <span className="ml-1.5 rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
+                                    Mod {c.freeModuleNumbers.join(",")} Free
+                                  </span>
+                                ) : null}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <span className="font-bold text-[#FFFFFF]">
+                                  {c.unlockedStudentsCount}
+                                </span>
+                                <span className="block text-[11px] text-[#9FA3A6]">
+                                  {c.paidUnlocksCount} paid ·{" "}
+                                  {c.adminGrantedCount} grant
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                {c.paidOrdersCount}
+                              </td>
+                              <td className="px-4 py-3 text-right font-semibold text-[#BEF264]">
+                                {formatInrFromPaise(c.revenueTotalPaise)}
                               </td>
                             </tr>
                           ))}
@@ -650,14 +819,454 @@ export function AdminConsoleClient({
             ) : null}
           </TabsContent>
 
-          {/* 2. LEARNER MANAGEMENT */}
+          {/* 2. COURSES MANAGEMENT (PROMPT ENGINEERING FOR MEDICOS) */}
+          <TabsContent value="courses" className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#474B4F] bg-[#1B1E21] p-5 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="maroonSoft">AVEERANEX Courses</Badge>
+                  <Badge
+                    variant="outline"
+                    className="border-[#61892F] bg-[#24301C] text-[#BEF264]"
+                  >
+                    Static Curriculum · Zero Runtime LLMs
+                  </Badge>
+                </div>
+                <h2 className="text-xl font-bold text-[#FFFFFF]">
+                  Prompt Engineering for Medicos (PE1–PE4)
+                </h2>
+                <p className="text-xs text-[#D4D7D9]">
+                  Manage course levels, fee details (18% GST included), learner
+                  enrollments, and Super Admin access grants or revocations for
+                  both Users and Admins.
+                </p>
+              </div>
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/courses/prompt-engineering">
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Preview Course Portal
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                    Course Scope
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-[#FFFFFF]">
+                    {snapshot.courses.length} Levels · 6 Modules
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                    {snapshot.courses.reduce((s, c) => s + c.caseCount, 0)} cases
+                    · {snapshot.courses.reduce((s, c) => s + c.labCount, 0)} labs
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                    Active Course Unlocks
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-[#FFFFFF]">
+                    {snapshot.courses.reduce(
+                      (s, c) => s + c.unlockedStudentsCount,
+                      0
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                    {snapshot.courses.reduce(
+                      (s, c) => s + c.paidUnlocksCount,
+                      0
+                    )}{" "}
+                    paid ·{" "}
+                    {snapshot.courses.reduce(
+                      (s, c) => s + c.adminGrantedCount,
+                      0
+                    )}{" "}
+                    admin granted
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                    Paid Course Orders
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-[#FFFFFF]">
+                    {snapshot.courses.reduce(
+                      (s, c) => s + c.paidOrdersCount,
+                      0
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                    Verified Razorpay INR receipts
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-bold uppercase text-[#9FA3A6]">
+                    Course Revenue (Incl. GST)
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-[#BEF264]">
+                    {formatInrFromPaise(
+                      snapshot.courses.reduce(
+                        (s, c) => s + c.revenueTotalPaise,
+                        0
+                      )
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
+                    PE1 Mod 1 Free · Paid unlocks gated
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Course Levels & Fee Schedule */}
+            <Card className="overflow-hidden" data-testid="admin-course-levels-table">
+              <CardHeader className="border-b border-[#34383C] pb-4">
+                <CardTitle className="text-base">
+                  Course Levels &amp; Fee Schedule (PE1–PE4)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                        <th className="px-4 py-3">Level</th>
+                        <th className="px-4 py-3">Content</th>
+                        <th className="px-4 py-3">Fee Details (18% GST)</th>
+                        <th className="px-4 py-3 text-right">Active Unlocks</th>
+                        <th className="px-4 py-3 text-right">Paid Orders</th>
+                        <th className="px-4 py-3 text-right">Revenue</th>
+                        <th className="px-4 py-3 text-right">Preview</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
+                      {snapshot.courses.map((c) => (
+                        <tr key={c.levelCode}>
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-[#FFFFFF]">
+                              {c.levelCode}: {c.title}
+                            </p>
+                            <p className="text-[11px] text-[#9FA3A6]">
+                              {c.audience}
+                            </p>
+                            <code className="text-[10px] text-[#A3DA54]">
+                              {c.sku}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                            <p className="font-semibold text-[#FFFFFF]">
+                              Modules {c.moduleNumbers.join(", ")} ·{" "}
+                              {c.caseCount} cases · {c.labCount} labs
+                            </p>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {c.freeModuleNumbers.length > 0 ? (
+                                <span className="rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
+                                  Mod {c.freeModuleNumbers.join(",")} Free
+                                </span>
+                              ) : null}
+                              {c.hasStatsAndGraphs ? (
+                                <span className="rounded-full border border-amber-400/50 bg-[#2E2616] px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                                  Stats &amp; 20 Graphs
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <p className="font-bold text-[#FFFFFF]">
+                              {formatInrFromPaise(c.totalAmountPaise)}
+                            </p>
+                            <p className="text-[11px] text-[#9FA3A6]">
+                              Base {formatInrFromPaise(c.baseAmountPaise)} + GST{" "}
+                              {formatInrFromPaise(c.gstAmountPaise)}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <span className="font-bold text-[#FFFFFF]">
+                              {c.unlockedStudentsCount}
+                            </span>
+                            <span className="block text-[11px] text-[#9FA3A6]">
+                              {c.paidUnlocksCount} paid · {c.adminGrantedCount}{" "}
+                              grant
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {c.paidOrdersCount}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold text-[#BEF264]">
+                            {formatInrFromPaise(c.revenueTotalPaise)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button size="sm" variant="outline" asChild>
+                              <Link
+                                href={`/courses/prompt-engineering/${c.slug}`}
+                              >
+                                Open
+                              </Link>
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Learners Roster + Course Access Control Card */}
+            <div className="grid gap-6 lg:grid-cols-12">
+              <Card
+                className="lg:col-span-8"
+                data-testid="admin-course-learners-table"
+              >
+                <CardHeader className="border-b border-[#34383C] pb-4">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <CardTitle className="text-base">
+                      Course Learners &amp; Access Roster
+                    </CardTitle>
+                    <Input
+                      value={courseSearch}
+                      onChange={(e) => setCourseSearch(e.target.value)}
+                      placeholder="Filter by name, email, role, or PE1–PE4"
+                      className="max-w-xs"
+                    />
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                          <th className="px-4 py-3">Learner / Admin</th>
+                          <th className="px-4 py-3">Role</th>
+                          <th className="px-4 py-3">Unlocked Courses</th>
+                          <th className="px-4 py-3 text-right">
+                            Course Fee Paid
+                          </th>
+                          <th className="px-4 py-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#34383C] bg-[#2A2E32]">
+                        {filteredCourseLearners.map((st) => (
+                          <tr key={`course-row-${st.userId}`}>
+                            <td className="px-4 py-3">
+                              <p className="font-bold text-[#FFFFFF]">
+                                {st.fullName}
+                              </p>
+                              <p className="text-[11px] text-[#9FA3A6]">
+                                {st.email}
+                                {st.phone ? ` · ${st.phone}` : ""}
+                              </p>
+                              <p className="text-[11px] text-[#D4D7D9]">
+                                {st.institutionName || "—"} ({st.studyYear})
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${ROLE_BADGE_CLASS(st.roleSlug)}`}
+                              >
+                                {ADMIN_ROLE_LABELS[st.roleSlug]}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              {st.unlockedCourses.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {st.unlockedCourses.map((code) => (
+                                    <span
+                                      key={`${st.userId}-${code}`}
+                                      className="inline-flex items-center gap-1 rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]"
+                                    >
+                                      {code}
+                                      <span className="font-normal text-[#D4D7D9]">
+                                        ·{" "}
+                                        {formatCourseSource(
+                                          st.courseUnlockSources[code]
+                                        )}
+                                      </span>
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[#9FA3A6]">
+                                  Mod 1 Free Only
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <p className="font-bold text-[#FFFFFF]">
+                                {formatInrFromPaise(st.coursesPaidTotalPaise)}
+                              </p>
+                              <p className="text-[11px] text-[#9FA3A6]">
+                                {st.paidCourseOrdersCount} order
+                                {st.paidCourseOrdersCount === 1 ? "" : "s"}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setCourseTargetUserId(st.userId)}
+                                className="h-7 px-2.5 text-[11px]"
+                              >
+                                Manage
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredCourseLearners.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={5}
+                              className="px-4 py-6 text-center text-xs text-[#9FA3A6]"
+                            >
+                              No learners match your filter.
+                            </td>
+                          </tr>
+                        ) : null}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card
+                className="lg:col-span-4"
+                data-testid="admin-course-access-card"
+              >
+                <CardHeader className="border-b border-[#34383C] pb-4">
+                  <CardTitle className="text-base">
+                    Grant or Revoke Course Access
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-5 text-xs">
+                  <p className="rounded-lg border border-[#61892F]/60 bg-[#1B2416] p-2.5 leading-relaxed text-[#D4D7D9]">
+                    Assign or revoke{" "}
+                    <strong className="text-[#FFFFFF]">
+                      Prompt Engineering for Medicos
+                    </strong>{" "}
+                    access for any User or Admin. Both Users and assigned Admins
+                    follow these course unlock records directly.
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="admin-course-slug">Course</Label>
+                    <select
+                      id="admin-course-slug"
+                      value={courseAccessSlug}
+                      onChange={(e) =>
+                        setCourseAccessSlug(
+                          e.target.value as "prompt-engineering"
+                        )
+                      }
+                      className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                    >
+                      <option value="prompt-engineering">
+                        Prompt Engineering for Medicos
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="admin-course-user-id">
+                      User / Admin Account
+                    </Label>
+                    <select
+                      id="admin-course-user-id"
+                      value={courseTargetUserId}
+                      onChange={(e) => setCourseTargetUserId(e.target.value)}
+                      className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                    >
+                      {snapshot.students.map((st) => (
+                        <option key={st.userId} value={st.userId}>
+                          {st.fullName} — {ADMIN_ROLE_LABELS[st.roleSlug]} (
+                          {st.email || st.userId})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-course-level">Course Level</Label>
+                      <select
+                        id="admin-course-level"
+                        value={courseTargetLevel}
+                        onChange={(e) =>
+                          setCourseTargetLevel(
+                            e.target.value as "ALL" | PromptCourseLevelCode
+                          )
+                        }
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                      >
+                        <option value="ALL">ALL (PE1–PE4)</option>
+                        <option value="PE1">PE1 · Mod 2 (₹49)</option>
+                        <option value="PE2">PE2 · Doctors (₹99)</option>
+                        <option value="PE3">PE3 · Clinicians (₹299)</option>
+                        <option value="PE4">PE4 · Researchers (₹499)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-course-action">Action</Label>
+                      <select
+                        id="admin-course-action"
+                        value={courseTargetAction}
+                        onChange={(e) =>
+                          setCourseTargetAction(
+                            e.target.value as "grant" | "revoke"
+                          )
+                        }
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                      >
+                        <option value="grant">Grant Course Access</option>
+                        <option value="revoke">Revoke Course Access</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="admin-course-reason">Audit Reason</Label>
+                    <Input
+                      id="admin-course-reason"
+                      value={courseAccessReason}
+                      onChange={(e) => setCourseAccessReason(e.target.value)}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="w-full"
+                    data-testid="admin-course-unlock-btn"
+                    disabled={!courseTargetUserId || isRefreshing}
+                    onClick={handleCourseAccessSubmit}
+                  >
+                    {courseTargetAction === "grant" ? (
+                      <Unlock className="h-3.5 w-3.5" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" />
+                    )}
+                    Apply Course Access Update
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* 3. LEARNER MANAGEMENT */}
           <TabsContent value="students" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-12">
               <Card className="lg:col-span-8">
-                <CardHeader className="border-b border-slate-100 pb-4">
+                <CardHeader className="border-b border-[#34383C] pb-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <CardTitle className="text-base">
-                      Learner Roster &amp; Level Unlocks
+                      Learner Roster, Level &amp; Course Unlocks
                     </CardTitle>
                     <Input
                       value={studentSearch}
@@ -676,6 +1285,8 @@ export function AdminConsoleClient({
                           <th className="px-4 py-3">Role</th>
                           <th className="px-4 py-3">Institution</th>
                           <th className="px-4 py-3">Unlocked Wings</th>
+                          <th className="px-4 py-3">Unlocked Courses</th>
+                          <th className="px-4 py-3 text-right">Fees Paid</th>
                           <th className="px-4 py-3">Passport</th>
                           <th className="px-4 py-3 text-right">Role Action</th>
                         </tr>
@@ -741,6 +1352,38 @@ export function AdminConsoleClient({
                                     None unlocked
                                   </span>
                                 )}
+                              </td>
+                              <td className="px-4 py-3">
+                                {st.unlockedCourses.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {st.unlockedCourses.map((code) => (
+                                      <span
+                                        key={`${st.userId}-roster-${code}`}
+                                        className="rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]"
+                                      >
+                                        {code}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[#9FA3A6]">
+                                    Mod 1 Free
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right text-[11px] whitespace-nowrap">
+                                <p className="font-bold text-[#FFFFFF]">
+                                  {formatInrFromPaise(
+                                    st.levelsPaidTotalPaise +
+                                      st.coursesPaidTotalPaise
+                                  )}
+                                </p>
+                                <p className="text-[#9FA3A6]">
+                                  L:{" "}
+                                  {formatInrFromPaise(st.levelsPaidTotalPaise)}{" "}
+                                  · C:{" "}
+                                  {formatInrFromPaise(st.coursesPaidTotalPaise)}
+                                </p>
                               </td>
                               <td className="px-4 py-3 text-xs text-[#D4D7D9] capitalize">
                                 {st.passportVisibility}
@@ -972,19 +1615,110 @@ export function AdminConsoleClient({
                     </Button>
                   </CardContent>
                 </Card>
+
+                <Card>
+                  <CardHeader className="border-b border-[#34383C] pb-4">
+                    <CardTitle className="text-base">
+                      Grant or Revoke Course Access
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pt-5 text-xs">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="learners-course-user-id">
+                        User / Admin Account
+                      </Label>
+                      <select
+                        id="learners-course-user-id"
+                        value={courseTargetUserId}
+                        onChange={(e) => setCourseTargetUserId(e.target.value)}
+                        className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                      >
+                        {snapshot.students.map((st) => (
+                          <option key={st.userId} value={st.userId}>
+                            {st.fullName} — {ADMIN_ROLE_LABELS[st.roleSlug]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="learners-course-level">
+                          Course Level
+                        </Label>
+                        <select
+                          id="learners-course-level"
+                          value={courseTargetLevel}
+                          onChange={(e) =>
+                            setCourseTargetLevel(
+                              e.target.value as "ALL" | PromptCourseLevelCode
+                            )
+                          }
+                          className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                        >
+                          <option value="ALL">ALL (PE1–PE4)</option>
+                          <option value="PE1">PE1 · Mod 2 (₹49)</option>
+                          <option value="PE2">PE2 (₹99)</option>
+                          <option value="PE3">PE3 (₹299)</option>
+                          <option value="PE4">PE4 (₹499)</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="learners-course-action">Action</Label>
+                        <select
+                          id="learners-course-action"
+                          value={courseTargetAction}
+                          onChange={(e) =>
+                            setCourseTargetAction(
+                              e.target.value as "grant" | "revoke"
+                            )
+                          }
+                          className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
+                        >
+                          <option value="grant">Grant Access</option>
+                          <option value="revoke">Revoke Access</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="learners-course-reason">Reason</Label>
+                      <Input
+                        id="learners-course-reason"
+                        value={courseAccessReason}
+                        onChange={(e) => setCourseAccessReason(e.target.value)}
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="w-full"
+                      disabled={!courseTargetUserId || isRefreshing}
+                      onClick={handleCourseAccessSubmit}
+                    >
+                      {courseTargetAction === "grant" ? (
+                        <Unlock className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
+                      Apply Course Access Update
+                    </Button>
+                  </CardContent>
+                </Card>
               </div>
             </div>
           </TabsContent>
 
-          {/* 3. PRICING CONFIG */}
-          <TabsContent value="pricing" className="space-y-4">
+          {/* 4. PRICING CONFIG */}
+          <TabsContent value="pricing" className="space-y-6">
             <Card>
-              <CardHeader className="border-b border-slate-100 pb-4">
+              <CardHeader className="border-b border-[#34383C] pb-4">
                 <CardTitle className="text-base">
                   Pay-Per-Level INR Pricing &amp; Bundle Controls (18% GST)
                 </CardTitle>
               </CardHeader>
-              <CardContent className="divide-y divide-slate-200 p-0">
+              <CardContent className="divide-y divide-[#34383C] p-0">
                 {snapshot.prices.map((row: AdminPriceRow) => {
                   const draft = priceEdits[row.sku] ?? {
                     baseRupees: String(row.baseRupees),
@@ -1011,7 +1745,7 @@ export function AdminConsoleClient({
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <code className="font-mono text-xs font-bold text-[var(--brand-maroon)]">
+                          <code className="font-mono text-xs font-bold text-[#BEF264]">
                             {row.sku}
                           </code>
                           {row.isBundle ? (
@@ -1023,13 +1757,15 @@ export function AdminConsoleClient({
                             {draft.isActive ? "Active" : "Disabled"}
                           </Badge>
                         </div>
-                        <p className="text-sm font-bold text-[var(--brand-slate)]">
+                        <p className="text-sm font-bold text-[#FFFFFF]">
                           {row.label}
                         </p>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-[#D4D7D9]">
                           Calculated: {formatInrFromPaise(estBasePaise)} + 18%
                           GST ({formatInrFromPaise(estGstPaise)}) ={" "}
-                          <strong>{formatInrFromPaise(estTotalPaise)}</strong>
+                          <strong className="text-[#FFFFFF]">
+                            {formatInrFromPaise(estTotalPaise)}
+                          </strong>
                         </p>
                       </div>
 
@@ -1060,7 +1796,7 @@ export function AdminConsoleClient({
                           />
                         </div>
 
-                        <label className="flex items-center gap-1.5 text-xs font-semibold">
+                        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#E6E9EB]">
                           <input
                             type="checkbox"
                             checked={draft.isActive}
@@ -1100,6 +1836,65 @@ export function AdminConsoleClient({
                     </div>
                   );
                 })}
+              </CardContent>
+            </Card>
+
+            <Card
+              className="overflow-hidden"
+              data-testid="admin-course-pricing-card"
+            >
+              <CardHeader className="border-b border-[#34383C] pb-4">
+                <CardTitle className="text-base">
+                  Course Fee Schedule — Prompt Engineering for Medicos (18% GST Included)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                        <th className="px-4 py-3">Course Level &amp; SKU</th>
+                        <th className="px-4 py-3">Module Split</th>
+                        <th className="px-4 py-3 text-right">Base INR</th>
+                        <th className="px-4 py-3 text-right">18% GST</th>
+                        <th className="px-4 py-3 text-right">Total INR</th>
+                        <th className="px-4 py-3 text-right">Active Unlocks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
+                      {snapshot.courses.map((c) => (
+                        <tr key={`price-${c.sku}`}>
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-[#FFFFFF]">
+                              {c.levelCode}: {c.title}
+                            </p>
+                            <code className="font-mono text-[11px] text-[#BEF264]">
+                              {c.sku}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                            {c.freeModuleNumbers.length > 0
+                              ? `Mod ${c.freeModuleNumbers.join(",")} Free · `
+                              : ""}
+                            Paid Mod {c.paidModuleNumbers.join(", ")}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {formatInrFromPaise(c.baseAmountPaise)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {formatInrFromPaise(c.gstAmountPaise)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-[#BEF264]">
+                            {formatInrFromPaise(c.totalAmountPaise)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {c.unlockedStudentsCount}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -1482,24 +2277,24 @@ export function AdminConsoleClient({
             </div>
           </TabsContent>
 
-          {/* 5. TRANSACTIONS & REFUNDS */}
+          {/* 6. TRANSACTIONS & REFUNDS */}
           <TabsContent value="transactions" className="space-y-6">
             <Card className="overflow-hidden">
-              <CardHeader className="border-b border-slate-100 pb-4">
+              <CardHeader className="border-b border-[#34383C] pb-4">
                 <CardTitle className="text-base">
-                  Razorpay Orders &amp; Refund Governance
+                  Razorpay Orders &amp; Refund Governance (Levels L1–L5)
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {snapshot.transactions.length === 0 ? (
-                  <p className="p-6 text-sm text-slate-500">
-                    No Razorpay transactions recorded in this session yet.
+                  <p className="p-6 text-sm text-[#9FA3A6]">
+                    No level Razorpay transactions recorded in this session yet.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+                        <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
                           <th className="px-4 py-3">Receipt &amp; Buyer</th>
                           <th className="px-4 py-3">Level</th>
                           <th className="px-4 py-3">Razorpay IDs</th>
@@ -1508,29 +2303,29 @@ export function AdminConsoleClient({
                           <th className="px-4 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
                         {snapshot.transactions.map((tx) => (
                           <tr key={tx.orderId}>
                             <td className="px-4 py-3">
-                              <p className="font-mono font-bold">
+                              <p className="font-mono font-bold text-[#FFFFFF]">
                                 {tx.receiptNumber}
                               </p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-[11px] text-[#9FA3A6]">
                                 {tx.buyerName} ({tx.buyerEmail})
                               </p>
                             </td>
-                            <td className="px-4 py-3 font-bold">
+                            <td className="px-4 py-3 font-bold text-[#FFFFFF]">
                               {tx.levelCode}
                             </td>
                             <td className="px-4 py-3 font-mono text-[11px]">
                               <p>{tx.razorpayOrderId}</p>
                               {tx.razorpayPaymentId ? (
-                                <p className="text-slate-500">
+                                <p className="text-[#9FA3A6]">
                                   {tx.razorpayPaymentId}
                                 </p>
                               ) : null}
                             </td>
-                            <td className="px-4 py-3 text-right font-bold">
+                            <td className="px-4 py-3 text-right font-bold text-[#BEF264]">
                               {formatInrFromPaise(tx.totalAmountPaise)}
                             </td>
                             <td className="px-4 py-3">
@@ -1544,12 +2339,18 @@ export function AdminConsoleClient({
                                   type="button"
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => setRefundOrderId(tx.orderId)}
+                                  onClick={() =>
+                                    setRefundTarget({
+                                      orderId: tx.orderId,
+                                      orderType: "level",
+                                      label: `${tx.receiptNumber} (${tx.levelCode})`,
+                                    })
+                                  }
                                 >
                                   Select for Refund
                                 </Button>
                               ) : tx.refundReason ? (
-                                <span className="text-[11px] text-amber-800">
+                                <span className="text-[11px] text-amber-200">
                                   {tx.refundReason}
                                 </span>
                               ) : null}
@@ -1563,12 +2364,111 @@ export function AdminConsoleClient({
               </CardContent>
             </Card>
 
-            {refundOrderId ? (
+            <Card
+              className="overflow-hidden"
+              data-testid="admin-course-transactions-card"
+            >
+              <CardHeader className="border-b border-[#34383C] pb-4">
+                <CardTitle className="text-base">
+                  Course Razorpay Orders &amp; Fee Receipts (Prompt Engineering for Medicos)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {snapshot.courseTransactions.length === 0 ? (
+                  <p className="p-6 text-sm text-[#9FA3A6]">
+                    No course Razorpay transactions recorded yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#474B4F] bg-[#1B1E21] text-[11px] font-bold uppercase text-[#9FA3A6]">
+                          <th className="px-4 py-3">Receipt &amp; Buyer</th>
+                          <th className="px-4 py-3">Course Level</th>
+                          <th className="px-4 py-3">Razorpay IDs</th>
+                          <th className="px-4 py-3 text-right">
+                            Fee Breakdown
+                          </th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#34383C] bg-[#2A2E32] text-[#E6E9EB]">
+                        {snapshot.courseTransactions.map((tx) => (
+                          <tr key={tx.orderId}>
+                            <td className="px-4 py-3">
+                              <p className="font-mono font-bold text-[#FFFFFF]">
+                                {tx.receiptNumber}
+                              </p>
+                              <p className="text-[11px] text-[#9FA3A6]">
+                                {tx.buyerName} ({tx.buyerEmail})
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-bold text-[#FFFFFF]">
+                                {tx.levelCode}
+                              </p>
+                              <p className="text-[11px] text-[#9FA3A6]">
+                                {tx.sku}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-[11px]">
+                              <p>{tx.razorpayOrderId}</p>
+                              {tx.razorpayPaymentId ? (
+                                <p className="text-[#9FA3A6]">
+                                  {tx.razorpayPaymentId}
+                                </p>
+                              ) : null}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <p className="font-bold text-[#BEF264]">
+                                {formatInrFromPaise(tx.totalAmountPaise)}
+                              </p>
+                              <p className="text-[11px] text-[#9FA3A6]">
+                                {formatInrFromPaise(tx.baseAmountPaise)} +{" "}
+                                {formatInrFromPaise(tx.gstAmountPaise)} GST
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <Badge variant="outline" className="uppercase">
+                                {tx.orderStatus}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {tx.orderStatus === "paid" ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setRefundTarget({
+                                      orderId: tx.orderId,
+                                      orderType: "course",
+                                      label: `${tx.receiptNumber} (${tx.levelCode})`,
+                                    })
+                                  }
+                                >
+                                  Select for Refund
+                                </Button>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {refundTarget ? (
               <Card className="border-amber-400/50 bg-[#2B2418]">
                 <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
                   <div className="flex-1 space-y-1">
                     <Label htmlFor="admin-refund-reason">
-                      Refund Reason for Order <code>{refundOrderId}</code>
+                      Refund Reason for{" "}
+                      {refundTarget.orderType === "course" ? "Course" : "Level"}{" "}
+                      Order <code>{refundTarget.label}</code>
                     </Label>
                     <Input
                       id="admin-refund-reason"
@@ -1584,10 +2484,18 @@ export function AdminConsoleClient({
                       await runMutation(
                         "/api/admin/refunds",
                         "POST",
-                        { orderId: refundOrderId, reason: refundReason },
-                        `Refund processed and level unlock revoked for order ${refundOrderId}.`
+                        {
+                          orderId: refundTarget.orderId,
+                          orderType: refundTarget.orderType,
+                          reason: refundReason,
+                        },
+                        `Refund processed and ${
+                          refundTarget.orderType === "course"
+                            ? "course"
+                            : "level"
+                        } unlock revoked for order ${refundTarget.label}.`
                       );
-                      setRefundOrderId("");
+                      setRefundTarget(null);
                     }}
                   >
                     Process Refund &amp; Revoke Unlock

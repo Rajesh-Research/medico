@@ -9,6 +9,14 @@ export const adminUnlockLevelSchema = z.enum([
   "L5",
 ]);
 
+export const adminCourseUnlockLevelSchema = z.enum([
+  "ALL",
+  "PE1",
+  "PE2",
+  "PE3",
+  "PE4",
+]);
+
 const BANNED_CLINICAL_PHRASES: readonly string[] = [
   ["Certified", "Digital", "Doctor"].join(" "),
   ["Licensed", "AI", "Doctor"].join(" "),
@@ -30,6 +38,20 @@ export function containsBannedClinicalPhrase(text: string): string | null {
 export const adminStudentUnlockSchema = z.object({
   targetUserId: z.string().trim().min(1, "Learner user ID is required."),
   levelCode: adminUnlockLevelSchema,
+  action: z.enum(["grant", "revoke"]),
+  reason: z
+    .string()
+    .trim()
+    .min(4, "Provide an administrative reason (minimum 4 characters).")
+    .max(240),
+});
+
+export const adminCourseUnlockSchema = z.object({
+  courseSlug: z
+    .enum(["prompt-engineering"])
+    .default("prompt-engineering"),
+  targetUserId: z.string().trim().min(1, "Learner user ID is required."),
+  levelCode: adminCourseUnlockLevelSchema,
   action: z.enum(["grant", "revoke"]),
   reason: z
     .string()
@@ -83,6 +105,7 @@ export const adminChallengeWorkflowSchema = z.object({
 
 export const adminRefundSchema = z.object({
   orderId: z.string().trim().min(1, "Order ID is required."),
+  orderType: z.enum(["level", "course"]).optional().default("level"),
   reason: z
     .string()
     .trim()

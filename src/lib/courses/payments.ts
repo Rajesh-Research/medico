@@ -7,7 +7,8 @@ import {
   type PaidPromptCourseLevelCode,
   type PromptCourseLevelCode,
 } from "@/data/courses/prompt-engineering";
-import { isAssignedAdminRole, isSuperAdminRole } from "@/lib/admin/rbac";
+import { isSuperAdminRole } from "@/lib/admin/rbac";
+import { isSuperAdminAllowedEmail } from "@/lib/admin/security";
 import { GST_SUPPLIER_INFO } from "@/lib/payments/config";
 import { resolveCurrentPaymentActor } from "@/lib/payments/store";
 import type {
@@ -272,6 +273,128 @@ export function resetSandboxCoursePaymentStore(): void {
   state.unlocks.clear();
   state.processedWebhookEvents.clear();
   state.auditLogs.length = 0;
+}
+
+export function getSandboxCourseSnapshotForAdmin(): {
+  orders: CourseOrderRecord[];
+  payments: CoursePaymentRecord[];
+  unlocks: CourseUnlockRecord[];
+  auditLogs: Array<{
+    id: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    afterState?: Record<string, unknown> | null;
+    createdAt: string;
+  }>;
+} {
+  const state = getSandboxCourseState();
+  return {
+    orders: Array.from(state.orders.values()),
+    payments: Array.from(state.payments.values()),
+    unlocks: Array.from(state.unlocks.values()),
+    auditLogs: [...state.auditLogs],
+  };
+}
+
+export function adminSetSandboxCourseUnlock(params: {
+  targetUserId: string;
+  courseSlug: string;
+  levelCode: PromptCourseLevelCode;
+  action: "grant" | "revoke";
+  preserveActivePayment?: boolean;
+}): boolean {
+  const state = getSandboxCourseState();
+  const key = `${params.targetUserId}:${params.levelCode}`;
+  const existing = state.unlocks.get(key);
+  const now = new Date().toISOString();
+
+  if (params.action === "grant") {
+    if (
+      params.preserveActivePayment &&
+      existing &&
+      existing.revokedAt === null &&
+      existing.unlockSource === "payment"
+    ) {
+      return false;
+    }
+    state.unlocks.set(key, {
+      id: existing?.id ?? crypto.randomUUID(),
+      userId: params.targetUserId,
+      courseSlug: params.courseSlug,
+      levelCode: params.levelCode,
+      unlockSource: "admin_grant",
+      orderId: null,
+      unlockedAt: now,
+      revokedAt: null,
+    });
+    return true;
+  }
+
+  if (!existing || existing.revokedAt !== null) {
+    return false;
+  }
+
+  state.unlocks.set(key, {
+    ...existing,
+    revokedAt: now,
+  });
+  return true;
+}
+
+export function adminProcessSandboxCourseRefund(params: {
+  orderId: string;
+  reason: string;
+}): { order: CourseOrderRecord } {
+  const state = getSandboxCourseState();
+  const order = state.orders.get(params.orderId);
+  if (!order) {
+    throw new CoursePaymentValidationError("Course order not found.");
+  }
+  if (order.status !== "paid") {
+    throw new CoursePaymentValidationError(
+      "Only paid course orders can be refunded."
+    );
+  }
+
+  const now = new Date().toISOString();
+  for (const pay of state.payments.values()) {
+    if (pay.orderId === order.id) {
+      state.payments.set(pay.id, {
+        ...pay,
+        status: "refunded",
+        updatedAt: now,
+      });
+    }
+  }
+
+  const updatedOrder: CourseOrderRecord = {
+    ...order,
+    status: "refunded",
+    updatedAt: now,
+  };
+  state.orders.set(order.id, updatedOrder);
+
+  const key = `${order.userId}:${order.levelCode}`;
+  const unlock = state.unlocks.get(key);
+  if (unlock && unlock.revokedAt === null) {
+    state.unlocks.set(key, { ...unlock, revokedAt: now });
+  }
+
+  state.auditLogs.push({
+    id: crypto.randomUUID(),
+    action: "course.refund.processed",
+    entityType: "course_order",
+    entityId: order.id,
+    afterState: {
+      levelCode: order.levelCode,
+      totalAmountPaise: order.totalAmountPaise,
+      reason: params.reason,
+    },
+    createdAt: now,
+  });
+
+  return { order: updatedOrder };
 }
 
 function toStringRecord(input: unknown): Record<string, string> {
@@ -814,9 +937,13 @@ class SupabaseCoursePaymentRepository implements CoursePaymentRepository {
 
     const { data: profileRow } = await this.admin
       .from("profiles")
-      .select("role_id")
+      .select("role_id, email")
       .eq("id", userId)
       .maybeSingle();
+
+    if (isSuperAdminAllowedEmail(profileRow?.email ?? "")) {
+      return [...ALL_PROMPT_COURSE_LEVEL_CODES];
+    }
 
     if (profileRow?.role_id) {
       const { data: roleRow } = await this.admin
@@ -824,10 +951,7 @@ class SupabaseCoursePaymentRepository implements CoursePaymentRepository {
         .select("slug")
         .eq("id", profileRow.role_id)
         .maybeSingle();
-      if (
-        roleRow?.slug &&
-        (isSuperAdminRole(roleRow.slug) || isAssignedAdminRole(roleRow.slug))
-      ) {
+      if (roleRow?.slug && isSuperAdminRole(roleRow.slug)) {
         return [...ALL_PROMPT_COURSE_LEVEL_CODES];
       }
     }
