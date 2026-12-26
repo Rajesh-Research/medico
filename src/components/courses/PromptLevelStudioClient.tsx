@@ -4,7 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  BarChart3,
   BookOpen,
+  Calculator,
   Check,
   CheckCircle2,
   Copy,
@@ -14,12 +16,15 @@ import {
   FlaskConical,
   Lock,
   Sparkles,
+  Table2,
   Unlock,
   Wrench,
 } from "lucide-react";
 import {
+  DESCRIPTIVE_STATS_PROMPTS,
   EQUATOR_GUIDELINES,
   getStaticSimulationForCase,
+  GRAPH_VISUALIZATION_PROMPTS,
   PROMPT_COURSE_META,
   THESIS_STAGES,
   THESIS_TEMPLATES,
@@ -30,6 +35,7 @@ import {
   type PromptPracticeLab,
 } from "@/data/courses/prompt-engineering";
 import { CourseCheckoutModal } from "@/components/courses/CourseCheckoutModal";
+import { Level4StatsGraphsSection } from "@/components/courses/Level4StatsGraphsSection";
 import { ModuleWorkflowSvg } from "@/components/courses/ModuleWorkflowSvg";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
 import { Button } from "@/components/ui/button";
@@ -43,7 +49,7 @@ interface PromptLevelStudioClientProps {
   initialUnlocked: boolean;
   initialCaseId?: string;
   initialLabId?: string;
-  initialTab?: "cases" | "labs" | "toolkit";
+  initialTab?: "cases" | "labs" | "stats" | "toolkit";
   initialModuleFilter?: number;
   actor: {
     fullName: string;
@@ -71,7 +77,17 @@ export function PromptLevelStudioClient({
   );
   const [checkoutOpen, setCheckoutOpen] = React.useState(false);
 
-  const [tab, setTab] = React.useState<"cases" | "labs" | "toolkit">(initialTab);
+  const [tab, setTab] = React.useState<"cases" | "labs" | "stats" | "toolkit">(
+    initialTab
+  );
+  const [statsAnchor, setStatsAnchor] = React.useState<
+    "descriptive" | "models" | "graphs" | null
+  >(null);
+
+  const openStatsSection = (anchor: "descriptive" | "models" | "graphs") => {
+    setStatsAnchor(anchor);
+    setTab("stats");
+  };
   const [modFilter, setModFilter] = React.useState<number | "ALL">(
     initialModuleFilter && modules.some((m) => m.moduleNumber === initialModuleFilter)
       ? initialModuleFilter
@@ -321,6 +337,25 @@ export function PromptLevelStudioClient({
                 <FlaskConical className="h-3.5 w-3.5" />
                 Labs ({labs.length})
               </button>
+              {level.hasThesisToolkit ? (
+                <button
+                  type="button"
+                  data-testid="level4-stats-graphs-tab"
+                  onClick={() => {
+                    setStatsAnchor(null);
+                    setTab("stats");
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors",
+                    tab === "stats"
+                      ? "bg-[#26321D] text-[#BEF264]"
+                      : "text-[#D4D7D9] hover:text-white"
+                  )}
+                >
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  Stats &amp; 20 Graphs
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setTab("toolkit")}
@@ -733,6 +768,16 @@ export function PromptLevelStudioClient({
           </div>
         ) : null}
 
+        {/* Level 4 Exclusive Statistics & 20 Graph Prompts Tab */}
+        {tab === "stats" && level.hasThesisToolkit ? (
+          <Level4StatsGraphsSection
+            isUnlocked={isUnlocked}
+            priceRupees={level.priceRupees}
+            onRequestUnlock={() => setCheckoutOpen(true)}
+            focusAnchor={statsAnchor}
+          />
+        ) : null}
+
         {/* Toolkit & Direct PDF Material Tab */}
         {tab === "toolkit" ? (
           <div className="space-y-6">
@@ -913,8 +958,154 @@ export function PromptLevelStudioClient({
                       <p className="mt-1 text-xs leading-relaxed text-[#D4D7D9]">
                         {stage.description}
                       </p>
+                      {stage.stageNumber === 5 ? (
+                        <button
+                          type="button"
+                          onClick={() => openStatsSection("graphs")}
+                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#A3DA54] hover:underline"
+                        >
+                          Open Stats &amp; 20 Graphs →
+                        </button>
+                      ) : null}
                     </div>
                   ))}
+                </div>
+
+                {/* Result Generation: Statistics, Models & 20 Graphs */}
+                <div
+                  data-testid="result-generation-stats-panel"
+                  className="space-y-4 rounded-xl border border-[#61892F]/70 bg-[#182114] p-5"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold tracking-wider text-[#BEF264] uppercase">
+                        Result Generation · Stage 5 Companion
+                      </p>
+                      <h3 className="text-lg font-bold text-[#FFFFFF]">
+                        Result Generation: Statistics &amp; 20 Graph Prompts
+                      </h3>
+                      <p className="max-w-2xl text-xs leading-relaxed text-[#D4D7D9]">
+                        Pair clean descriptive statistics, the right statistical
+                        model for your research question, and a publication-ready
+                        graph when writing your Results section. Static prompts
+                        only — paste verified software outputs, never patient IDs.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openStatsSection("descriptive")}
+                    >
+                      <Table2 className="h-3.5 w-3.5" />
+                      Descriptive Stats (6)
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openStatsSection("models")}
+                    >
+                      <Calculator className="h-3.5 w-3.5" />
+                      Statistical Models (10)
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => openStatsSection("graphs")}
+                    >
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      20 Graph Prompts
+                    </Button>
+                  </div>
+
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {(
+                      [
+                        {
+                          key: "rg-table1",
+                          label: "Table 1 Demographics",
+                          kind: "Descriptive",
+                          text: DESCRIPTIVE_STATS_PROMPTS[0].prompt,
+                          locked: false,
+                        },
+                        {
+                          key: "rg-para",
+                          label: "Neutral Results Paragraph",
+                          kind: "Descriptive",
+                          text: DESCRIPTIVE_STATS_PROMPTS[5].prompt,
+                          locked: !isUnlocked,
+                        },
+                        {
+                          key: "rg-bar",
+                          label: "Bar Chart + Error Bars",
+                          kind: "Graph #1",
+                          text: GRAPH_VISUALIZATION_PROMPTS[0].prompt,
+                          locked: false,
+                        },
+                        {
+                          key: "rg-box",
+                          label: "Box Plot (IQR)",
+                          kind: "Graph #3",
+                          text: GRAPH_VISUALIZATION_PROMPTS[2].prompt,
+                          locked: !isUnlocked,
+                        },
+                        {
+                          key: "rg-km",
+                          label: "Kaplan–Meier Curve",
+                          kind: "Graph #9",
+                          text: GRAPH_VISUALIZATION_PROMPTS[8].prompt,
+                          locked: !isUnlocked,
+                        },
+                        {
+                          key: "rg-forest",
+                          label: "Forest Plot (Meta-Analysis)",
+                          kind: "Graph #10",
+                          text: GRAPH_VISUALIZATION_PROMPTS[9].prompt,
+                          locked: !isUnlocked,
+                        },
+                      ] as const
+                    ).map((item) => (
+                      <div
+                        key={item.key}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#34383C] bg-[#14171A] px-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold text-[#A3DA54] uppercase">
+                            {item.kind}
+                          </p>
+                          <p className="truncate text-xs font-bold text-[#FFFFFF]">
+                            {item.label}
+                          </p>
+                        </div>
+                        {item.locked ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setCheckoutOpen(true)}
+                            className="shrink-0"
+                          >
+                            <Lock className="h-3 w-3" />
+                            Unlock
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => copyText(item.key, item.text)}
+                            className="shrink-0"
+                          >
+                            {copiedId === item.key ? (
+                              <Check className="h-3 w-3 text-[#86C232]" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                            Copy
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* 7 Templates */}

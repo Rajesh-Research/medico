@@ -141,8 +141,8 @@ export const PROMPT_COURSE_LEVELS: readonly PromptCourseLevel[] = [
     highlights: [
       "Module 4: Advanced Prompting & Evidence Appraisal (25 cases, 8 labs)",
       "Module 6: Thesis Writing — Outline, Evidence & Framing (25 cases, 8 labs)",
-      "7-Stage Thesis Prompt Sequence, 7 Thesis Templates & EQUATOR Selector",
-      "Direct download after unlock: Watermarked Level 4 Practice Workbook PDF",
+      "Medical Statistics Functions (6 Descriptive + 10 Models) & 20 Graph Generation Prompts for Result Generation",
+      "7-Stage Thesis Sequence, 7 Thesis Templates & EQUATOR Selector",
     ],
     pdfFilename: "AVEERANEX-Prompt-Engineering-PE4-Professionals-Researchers.pdf",
     hasThesisToolkit: true,
@@ -296,7 +296,7 @@ export const THESIS_STAGES: readonly ThesisStage[] = [
     stageNumber: 5,
     title: "Results",
     description:
-      "Supply verified tables or statistical outputs. Request neutral descriptions preserving denominators, units, and uncertainty.",
+      "Supply verified tables or statistical outputs. Pair descriptive statistics, appropriate models, and 20 publication graph prompts with neutral prose preserving denominators, units, and uncertainty.",
   },
   {
     stageNumber: 6,

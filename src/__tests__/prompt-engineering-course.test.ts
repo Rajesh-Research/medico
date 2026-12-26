@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   ALL_PROMPT_CASES,
   ALL_PROMPT_LABS,
+  DESCRIPTIVE_STATS_PROMPTS,
   FEATURED_STATIC_SIMULATIONS,
   getStaticSimulationForCase,
+  GRAPH_VISUALIZATION_PROMPTS,
   PROMPT_COURSE_LEVELS,
   PROMPT_COURSE_META,
   PROMPT_MODULES,
+  STATISTICAL_MODEL_PROMPTS,
 } from "@/data/courses/prompt-engineering";
 import {
   getAuthoritativeCoursePrice,
@@ -34,6 +37,17 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
     expect(ALL_PROMPT_CASES).toHaveLength(150);
     expect(ALL_PROMPT_LABS).toHaveLength(48);
     expect(Object.keys(FEATURED_STATIC_SIMULATIONS)).toHaveLength(32);
+    expect(DESCRIPTIVE_STATS_PROMPTS).toHaveLength(6);
+    expect(STATISTICAL_MODEL_PROMPTS).toHaveLength(10);
+    expect(GRAPH_VISUALIZATION_PROMPTS).toHaveLength(20);
+    const graphNames = GRAPH_VISUALIZATION_PROMPTS.map((g) => g.name.toLowerCase());
+    expect(graphNames.some((n) => n.includes("bar chart"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("box plot"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("line graph"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("histogram"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("kaplan"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("forest"))).toBe(true);
+    expect(graphNames.some((n) => n.includes("roc"))).toBe(true);
 
     const [pe1, pe2, pe3, pe4] = PROMPT_COURSE_LEVELS;
     expect(pe1.freeModuleNumbers).toEqual([1]);
@@ -80,6 +94,9 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
       cases: ALL_PROMPT_CASES,
       labs: ALL_PROMPT_LABS,
       featured: FEATURED_STATIC_SIMULATIONS,
+      descriptiveStats: DESCRIPTIVE_STATS_PROMPTS,
+      statisticalModels: STATISTICAL_MODEL_PROMPTS,
+      graphs: GRAPH_VISUALIZATION_PROMPTS,
     }).toLowerCase();
 
     for (const phrase of banned) {
@@ -365,5 +382,71 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
       { params: Promise.resolve({ levelCode: "PE3" }) }
     );
     expect(pe3PdfAfterRefund.status).toBe(403);
+  });
+
+  it("gates PE4 (₹499) PDF until verified HMAC payment and renders the Level 4 Stats & 20 Graphs PDF cleanly", async () => {
+    const lockedRes = await downloadCoursePdf(
+      new Request("http://localhost:3000/api/courses/prompt-engineering/PE4/pdf"),
+      { params: Promise.resolve({ levelCode: "PE4" }) }
+    );
+    expect(lockedRes.status).toBe(403);
+    expect(((await lockedRes.json()) as { error: string }).error).toBe(
+      "COURSE_LEVEL_LOCKED"
+    );
+
+    const orderRes = await createCourseOrder(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            levelCode: "PE4",
+            billingName: "Dr. Tapaswi S",
+            billingState: "Karnataka",
+          }),
+        }
+      )
+    );
+    expect(orderRes.status).toBe(201);
+    const orderPayload = (await orderRes.json()) as {
+      order: { id: string; razorpayOrderId: string; totalAmountPaise: number };
+    };
+    expect(orderPayload.order.totalAmountPaise).toBe(49900);
+
+    const payId = "pay_pe4_stats_001";
+    const validSig = computeRazorpayPaymentSignature(
+      orderPayload.order.razorpayOrderId,
+      payId,
+      SANDBOX_RAZORPAY_DEFAULTS.keySecret
+    );
+    const verifyRes = await verifyCoursePayment(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: orderPayload.order.id,
+            razorpayOrderId: orderPayload.order.razorpayOrderId,
+            razorpayPaymentId: payId,
+            razorpaySignature: validSig,
+          }),
+        }
+      )
+    );
+    expect(verifyRes.status).toBe(200);
+
+    const pdfRes = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE4/pdf?download=1"
+      ),
+      { params: Promise.resolve({ levelCode: "PE4" }) }
+    );
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers.get("content-type")).toContain("application/pdf");
+    const pdfBytes = new Uint8Array(await pdfRes.arrayBuffer());
+    expect(Buffer.from(pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    expect(pdfBytes.byteLength).toBeGreaterThan(10000);
   });
 });

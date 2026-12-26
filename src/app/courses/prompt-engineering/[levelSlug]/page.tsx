@@ -59,9 +59,11 @@ export default async function PromptEngineeringLevelPage({
   const initialTab =
     resolvedSearch.tab === "labs"
       ? "labs"
-      : resolvedSearch.tab === "toolkit"
-        ? "toolkit"
-        : "cases";
+      : resolvedSearch.tab === "stats" && level.hasThesisToolkit
+        ? "stats"
+        : resolvedSearch.tab === "toolkit"
+          ? "toolkit"
+          : "cases";
   const initialModuleFilter = resolvedSearch.module
     ? Number(resolvedSearch.module)
     : undefined;

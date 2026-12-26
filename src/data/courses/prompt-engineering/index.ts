@@ -14,6 +14,7 @@ export * from "@/data/courses/prompt-engineering/types";
 export * from "@/data/courses/prompt-engineering/catalog";
 export * from "@/data/courses/prompt-engineering/modules-data";
 export * from "@/data/courses/prompt-engineering/static-responses";
+export * from "@/data/courses/prompt-engineering/level-4-stats-graphs";
 
 export const ALL_PROMPT_CASES: readonly PromptCase[] = [
   ...PE1_CASES,

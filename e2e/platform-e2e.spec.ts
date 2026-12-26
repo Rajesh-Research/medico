@@ -468,6 +468,31 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     expect(pe2Unlocked.status()).toBe(200);
     expect(pe2Unlocked.headers()["content-type"]).toContain("application/pdf");
 
+    // Level 4: Separate Stats & 20 Graphs heading + Result Generation integration
+    await page.goto("/courses/prompt-engineering/professionals-researchers");
+    await page.getByTestId("level4-stats-graphs-tab").click();
+    await expect(page.getByTestId("level4-stats-graphs-section")).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: /Descriptive Statistics Prompts \(6 Tasks\)/i,
+      })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: /Statistical Models & Functions by Research Task \(10 Models\)/i,
+      })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: /20 Data Visualization & Graph Generation Prompts/i,
+      })
+    ).toBeVisible();
+    await expect(page.getByTestId("pe4-graph-card-1")).toBeVisible();
+    await expect(page.getByTestId("pe4-graph-card-20")).toBeVisible();
+
+    await page.getByRole("button", { name: /Thesis Toolkit & PDF/i }).click();
+    await expect(page.getByTestId("result-generation-stats-panel")).toBeVisible();
+
     expect(errors).toEqual([]);
   });
 });

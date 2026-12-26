@@ -18,14 +18,17 @@ import {
 import {
   CORE_PROMPT_RECIPE,
   COURSE_REFERENCES,
+  DESCRIPTIVE_STATS_PROMPTS,
   EQUATOR_GUIDELINES,
   FEATURED_STATIC_SIMULATIONS,
   getPromptCasesForLevel,
   getPromptLabsForLevel,
   getPromptLevelByCode,
   getPromptModulesForLevel,
+  GRAPH_VISUALIZATION_PROMPTS,
   PROMPT_COURSE_META,
   SAFETY_AND_INTEGRITY_RULES,
+  STATISTICAL_MODEL_PROMPTS,
   THESIS_STAGES,
   THESIS_TEMPLATES,
   type PromptCourseLevelCode,
@@ -39,9 +42,12 @@ function pdfSafe(input: string): string {
     .replace(/–|—/g, "-")
     .replace(/≥/g, ">=")
     .replace(/≤/g, "<=")
+    .replace(/≈/g, "~")
     .replace(/×/g, "x")
     .replace(/÷/g, "/")
     .replace(/≠/g, "!=")
+    .replace(/ρ/g, "rho")
+    .replace(/β/g, "beta")
     .replace(/₹/g, "INR ")
     .replace(/•|·/g, "|")
     .replace(/[\u2018\u2019]/g, "'")
@@ -839,6 +845,60 @@ function PromptWorkbookDocument({
                   {pdfSafe(`${eq.guideline} - ${eq.studyDesign}`)}
                 </Text>
                 <Text style={styles.ruleBody}>{pdfSafe(`${eq.focus} (${eq.url})`)}</Text>
+              </View>
+            ))}
+
+            <Text style={styles.sectionTitle} break>
+              Level 4 Result Generation: Descriptive Statistics Prompts (6 Tasks)
+            </Text>
+            {DESCRIPTIVE_STATS_PROMPTS.map((item) => (
+              <View key={item.id} style={styles.caseCard} wrap={false}>
+                <Text style={styles.caseTitle}>
+                  {pdfSafe(`${item.number}. ${item.title}`)}
+                </Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Measures: ${item.measures} | ${item.whenToUse}`)}
+                </Text>
+                <Text style={styles.casePrompt}>{pdfSafe(`"${item.prompt}"`)}</Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Quick Check: ${item.quickCheck}`)}
+                </Text>
+              </View>
+            ))}
+
+            <Text style={styles.sectionTitle} break>
+              Level 4 Result Generation: Statistical Models &amp; Functions (10 Models)
+            </Text>
+            {STATISTICAL_MODEL_PROMPTS.map((model) => (
+              <View key={model.id} style={styles.caseCard} wrap={false}>
+                <Text style={styles.caseTitle}>
+                  {pdfSafe(`${model.number}. ${model.taskTitle}`)}
+                </Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Models: ${model.models} | Data: ${model.dataType}`)}
+                </Text>
+                <Text style={styles.casePrompt}>{pdfSafe(`"${model.prompt}"`)}</Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Quick Check: ${model.quickCheck}`)}
+                </Text>
+              </View>
+            ))}
+
+            <Text style={styles.sectionTitle} break>
+              Level 4 Result Generation: 20 Graph Generation Prompts
+            </Text>
+            {GRAPH_VISUALIZATION_PROMPTS.map((graph) => (
+              <View key={graph.id} style={styles.caseCard} wrap={false}>
+                <Text style={styles.caseTitle}>
+                  {pdfSafe(`#${graph.number} ${graph.name} (${graph.category})`)}
+                </Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Best for: ${graph.bestUsedFor}`)}
+                </Text>
+                <Text style={styles.casePrompt}>{pdfSafe(`"${graph.prompt}"`)}</Text>
+                <Text style={styles.caseMeta}>
+                  {pdfSafe(`Quick Check: ${graph.quickCheck}`)}
+                </Text>
               </View>
             ))}
           </View>
