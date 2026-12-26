@@ -141,10 +141,18 @@ export function PromptLevelStudioClient({
       ? cases
       : cases.filter((c) => c.moduleNumber === modFilter);
 
+  const isModuleFree = (modNum: number) =>
+    level.freeModuleNumbers.some((n) => n === modNum);
+  const isCaseOpen = (c: PromptCase) =>
+    isUnlocked ||
+    isModuleFree(c.moduleNumber) ||
+    (level.freeModuleNumbers.length === 0 && c.id === firstCaseId);
+  const isLabOpen = (lab: PromptPracticeLab) =>
+    isUnlocked || isModuleFree(lab.moduleNumber);
+
   const activeCase =
     cases.find((c) => c.id === selectedCaseId) ?? cases[0];
-  const isActiveCasePreviewAllowed = activeCase?.id === firstCaseId;
-  const canViewActiveCase = isUnlocked || isActiveCasePreviewAllowed;
+  const canViewActiveCase = activeCase ? isCaseOpen(activeCase) : false;
 
   const activeSim = React.useMemo(
     () => (activeCase ? getStaticSimulationForCase(activeCase) : null),
@@ -152,12 +160,14 @@ export function PromptLevelStudioClient({
   );
 
   const activeLab = labs.find((l) => l.id === selectedLabId) ?? labs[0];
+  const canViewActiveLab = activeLab ? isLabOpen(activeLab) : false;
+  const hasFreeModule = level.freeModuleNumbers.length > 0;
 
   const handleSelectCase = (c: PromptCase) => {
     setSelectedCaseId(c.id);
     setShowFollowUp(false);
     setPromptView("engineered");
-    if (!isUnlocked && c.id !== firstCaseId) {
+    if (!isCaseOpen(c)) {
       setCheckoutOpen(true);
     }
   };
@@ -198,7 +208,33 @@ export function PromptLevelStudioClient({
             </Link>
 
             <div className="flex flex-wrap items-center gap-2">
-              {isUnlocked ? (
+              {level.code === "PE1" ? (
+                <>
+                  <Button size="sm" variant="outline" asChild>
+                    <a href="/api/courses/prompt-engineering/PE1/pdf?module=1&download=1">
+                      <Download className="h-3.5 w-3.5" />
+                      Download Module 1 PDF (Free)
+                    </a>
+                  </Button>
+                  {isUnlocked ? (
+                    <Button size="sm" asChild data-testid="level-download-pdf-btn">
+                      <a href="/api/courses/prompt-engineering/PE1/pdf?download=1">
+                        <Download className="h-3.5 w-3.5" />
+                        Download Full Level 1 PDF
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      data-testid="level-unlock-btn"
+                      onClick={() => setCheckoutOpen(true)}
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      Unlock Module 2 (₹49)
+                    </Button>
+                  )}
+                </>
+              ) : isUnlocked ? (
                 <Button size="sm" asChild data-testid="level-download-pdf-btn">
                   <a
                     href={`/api/courses/prompt-engineering/${level.code}/pdf?download=1`}
@@ -233,7 +269,12 @@ export function PromptLevelStudioClient({
                   {isUnlocked ? (
                     <>
                       <Unlock className="h-3 w-3" />
-                      {level.isFree ? "FREE ACCESS" : "UNLOCKED"}
+                      {level.code === "PE1" ? "FULL LEVEL 1 UNLOCKED" : "UNLOCKED"}
+                    </>
+                  ) : hasFreeModule ? (
+                    <>
+                      <Unlock className="h-3 w-3" />
+                      MOD 1 FREE &middot; MOD 2 ₹{level.priceRupees}
                     </>
                   ) : (
                     <>
@@ -339,7 +380,7 @@ export function PromptLevelStudioClient({
               <div className="max-h-[680px] space-y-1.5 overflow-y-auto rounded-2xl border border-[#474B4F] bg-[#1B1E21] p-2.5">
                 {filteredCases.map((c) => {
                   const selected = c.id === activeCase.id;
-                  const locked = !isUnlocked && c.id !== firstCaseId;
+                  const locked = !isCaseOpen(c);
                   return (
                     <button
                       key={c.id}
@@ -358,7 +399,10 @@ export function PromptLevelStudioClient({
                           {c.isIndependentCapstone ? " · Capstone" : ""}
                         </span>
                         {locked ? (
-                          <Lock className="h-3 w-3 text-amber-300" />
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <Lock className="h-3 w-3" />
+                            ₹{level.priceRupees}
+                          </span>
                         ) : (
                           <span className="text-[#9FA3A6]">{c.technique}</span>
                         )}
@@ -423,16 +467,19 @@ export function PromptLevelStudioClient({
                   <div className="mt-5 space-y-3 rounded-xl border border-amber-400/40 bg-[#2A2417] p-6 text-center">
                     <Lock className="mx-auto h-7 w-7 text-amber-300" />
                     <p className="text-sm font-bold text-[#FFFFFF]">
-                      Unlock {level.title} to access Case {activeCase.id} and all{" "}
-                      {level.caseCount} practice simulations
+                      {level.code === "PE1"
+                        ? `Unlock Module 2 (Textbooks, Documents & Images) to access Case ${activeCase.id}`
+                        : `Unlock ${level.title} to access Case ${activeCase.id} and all ${level.caseCount} practice simulations`}
                     </p>
                     <p className="text-xs text-[#D4D7D9]">
                       One-time ₹{level.priceRupees} payment (incl. 18% GST) via
-                      existing AVEERANEX Razorpay checkout, including direct
-                      download of the watermarked PDF workbook.
+                      AVEERANEX Razorpay checkout, including direct PDF workbook
+                      download.
                     </p>
                     <Button onClick={() => setCheckoutOpen(true)}>
-                      Unlock for ₹{level.priceRupees}
+                      {level.code === "PE1"
+                        ? `Unlock Module 2 for ₹${level.priceRupees}`
+                        : `Unlock for ₹${level.priceRupees}`}
                     </Button>
                   </div>
                 ) : (
@@ -577,26 +624,37 @@ export function PromptLevelStudioClient({
         {tab === "labs" && activeLab ? (
           <div className="grid gap-6 lg:grid-cols-12">
             <aside className="max-h-[640px] space-y-1.5 overflow-y-auto rounded-2xl border border-[#474B4F] bg-[#1B1E21] p-2.5 lg:col-span-4">
-              {labs.map((lab) => (
-                <button
-                  key={lab.id}
-                  type="button"
-                  onClick={() => setSelectedLabId(lab.id)}
-                  className={cn(
-                    "w-full rounded-xl border p-3 text-left",
-                    lab.id === activeLab.id
-                      ? "border-[#86C232] bg-[#26321D]"
-                      : "border-transparent bg-[#222629] hover:border-[#474B4F]"
-                  )}
-                >
-                  <p className="text-[10px] font-bold text-[#A3DA54]">
-                    {lab.title} &middot; {lab.caseRange}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#E6E9EB]">
-                    {lab.purpose}
-                  </p>
-                </button>
-              ))}
+              {labs.map((lab) => {
+                const locked = !isLabOpen(lab);
+                return (
+                  <button
+                    key={lab.id}
+                    type="button"
+                    onClick={() => setSelectedLabId(lab.id)}
+                    className={cn(
+                      "w-full rounded-xl border p-3 text-left",
+                      lab.id === activeLab.id
+                        ? "border-[#86C232] bg-[#26321D]"
+                        : "border-transparent bg-[#222629] hover:border-[#474B4F]"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                      <span className="text-[#A3DA54]">
+                        {lab.title} &middot; {lab.caseRange}
+                      </span>
+                      {locked ? (
+                        <span className="inline-flex items-center gap-0.5 text-amber-300">
+                          <Lock className="h-3 w-3" />
+                          ₹{level.priceRupees}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs text-[#E6E9EB]">
+                      {lab.purpose}
+                    </p>
+                  </button>
+                );
+              })}
             </aside>
 
             <div className="space-y-4 rounded-2xl border border-[#474B4F] bg-[#1B1E21] p-6 lg:col-span-8">
@@ -612,15 +670,18 @@ export function PromptLevelStudioClient({
                 </p>
               </div>
 
-              {!isUnlocked ? (
+              {!canViewActiveLab ? (
                 <div className="space-y-3 rounded-xl border border-amber-400/40 bg-[#2A2417] p-6 text-center">
                   <Lock className="mx-auto h-6 w-6 text-amber-300" />
                   <p className="text-sm font-bold text-white">
-                    Unlock {level.title} to complete all {labs.length} guided
-                    practice labs &amp; download the printable lab PDF
+                    {level.code === "PE1"
+                      ? `Unlock Module 2 (₹${level.priceRupees}) to open Module 2 practice labs and the Module 2 PDF`
+                      : `Unlock ${level.title} to complete all ${labs.length} guided practice labs & download the printable lab PDF`}
                   </p>
                   <Button onClick={() => setCheckoutOpen(true)}>
-                    Unlock for ₹{level.priceRupees}
+                    {level.code === "PE1"
+                      ? `Unlock Module 2 for ₹${level.priceRupees}`
+                      : `Unlock for ₹${level.priceRupees}`}
                   </Button>
                 </div>
               ) : (
@@ -675,50 +736,123 @@ export function PromptLevelStudioClient({
         {/* Toolkit & Direct PDF Material Tab */}
         {tab === "toolkit" ? (
           <div className="space-y-6">
-            {/* Direct Download PDF Card */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#61892F] bg-[#1E2B18] p-6 sm:flex-row sm:items-center">
-              <div className="space-y-1">
-                <p className="text-[11px] font-bold tracking-wider text-[#BEF264] uppercase">
-                  Watermarked &amp; Hologram AVEERANEX Material
-                </p>
-                <h2 className="text-xl font-bold text-[#FFFFFF]">
-                  {level.title} Practice Workbook PDF
-                </h2>
-                <p className="text-xs text-[#D4D7D9]">
-                  Includes module workflow diagrams, 7-part Core Prompt Recipe,
-                  featured static weak vs. engineered LLM responses, all{" "}
-                  {level.caseCount} copy-and-adapt prompts, and all{" "}
-                  {level.labCount} guided lab worksheets.
-                </p>
-              </div>
-              {isUnlocked ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild>
-                    <a
-                      href={`/api/courses/prompt-engineering/${level.code}/pdf?download=1`}
-                    >
-                      <Download className="h-4 w-4" />
-                      Download PDF
-                    </a>
-                  </Button>
-                  <Button variant="secondary" asChild>
-                    <a
-                      href={`/api/courses/prompt-engineering/${level.code}/pdf`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <FileText className="h-4 w-4" />
-                      Preview
-                    </a>
-                  </Button>
+            {/* Direct Download PDF Card(s) */}
+            {level.code === "PE1" ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#61892F] bg-[#1E2B18] p-6">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-bold tracking-wider text-[#BEF264] uppercase">
+                      Free Download · Module 1
+                    </p>
+                    <h2 className="text-lg font-bold text-[#FFFFFF]">
+                      Module 1 Practice Workbook PDF (FREE)
+                    </h2>
+                    <p className="text-xs text-[#D4D7D9]">
+                      Covers Foundations (25 cases &amp; 8 labs) with watermarked
+                      AVEERANEX layout and sample AI replies.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild size="sm">
+                      <a href="/api/courses/prompt-engineering/PE1/pdf?module=1&download=1">
+                        <Download className="h-4 w-4" />
+                        Download Module 1 PDF
+                      </a>
+                    </Button>
+                    <Button variant="secondary" size="sm" asChild>
+                      <a
+                        href="/api/courses/prompt-engineering/PE1/pdf?module=1"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <FileText className="h-4 w-4" />
+                        Preview
+                      </a>
+                    </Button>
+                  </div>
                 </div>
-              ) : (
-                <Button onClick={() => setCheckoutOpen(true)}>
-                  <Lock className="h-4 w-4" />
-                  Unlock to Download (₹{level.priceRupees})
-                </Button>
-              )}
-            </div>
+
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-400/50 bg-[#2A2417] p-6">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-bold tracking-wider text-amber-200 uppercase">
+                      {isUnlocked ? "Unlocked · Module 2" : "₹49 One-Time · Module 2"}
+                    </p>
+                    <h2 className="text-lg font-bold text-[#FFFFFF]">
+                      Module 2 Practice Workbook PDF
+                    </h2>
+                    <p className="text-xs text-[#D4D7D9]">
+                      Textbooks, Documents &amp; Educational Images (25 cases &amp;
+                      8 labs) with watermarked AVEERANEX hologram seal.
+                    </p>
+                  </div>
+                  {isUnlocked ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild size="sm">
+                        <a href="/api/courses/prompt-engineering/PE1/pdf?module=2&download=1">
+                          <Download className="h-4 w-4" />
+                          Download Module 2 PDF
+                        </a>
+                      </Button>
+                      <Button variant="secondary" size="sm" asChild>
+                        <a href="/api/courses/prompt-engineering/PE1/pdf?download=1">
+                          <FileText className="h-4 w-4" />
+                          Full L1 PDF
+                        </a>
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button size="sm" onClick={() => setCheckoutOpen(true)}>
+                      <Lock className="h-4 w-4" />
+                      Unlock Module 2 (₹49)
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#61892F] bg-[#1E2B18] p-6 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-bold tracking-wider text-[#BEF264] uppercase">
+                    Watermarked &amp; Hologram AVEERANEX Material
+                  </p>
+                  <h2 className="text-xl font-bold text-[#FFFFFF]">
+                    {level.title} Practice Workbook PDF
+                  </h2>
+                  <p className="text-xs text-[#D4D7D9]">
+                    Includes module workflow diagrams, 7-part Core Prompt Recipe,
+                    featured sample AI replies, all {level.caseCount}{" "}
+                    copy-and-adapt prompts, and all {level.labCount} guided lab
+                    worksheets.
+                  </p>
+                </div>
+                {isUnlocked ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild>
+                      <a
+                        href={`/api/courses/prompt-engineering/${level.code}/pdf?download=1`}
+                      >
+                        <Download className="h-4 w-4" />
+                        Download PDF
+                      </a>
+                    </Button>
+                    <Button variant="secondary" asChild>
+                      <a
+                        href={`/api/courses/prompt-engineering/${level.code}/pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <FileText className="h-4 w-4" />
+                        Preview
+                      </a>
+                    </Button>
+                  </div>
+                ) : (
+                  <Button onClick={() => setCheckoutOpen(true)}>
+                    <Lock className="h-4 w-4" />
+                    Unlock to Download (₹{level.priceRupees})
+                  </Button>
+                )}
+              </div>
+            )}
 
             {/* Module Workflows */}
             <div className="grid gap-5 lg:grid-cols-2">

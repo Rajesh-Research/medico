@@ -27,9 +27,47 @@ export async function GET(
   }
 
   const levelMeta = getPromptLevelByCode(normalized)!;
+  const url = new URL(request.url);
+  const asDownload = url.searchParams.get("download") === "1";
+  const moduleParam = url.searchParams.get("module");
 
-  // PE1 (Level 1 Basics) is FREE for direct download by all visitors and learners.
-  if (!levelMeta.isFree) {
+  let moduleNumbers: readonly number[] | undefined;
+  let filename = levelMeta.pdfFilename;
+  let isPublicFreePdf = false;
+
+  if (normalized === "PE1") {
+    if (moduleParam === "1") {
+      // Level 1 Module 1 is always FREE for everyone.
+      moduleNumbers = [1];
+      filename = "AVEERANEX-Prompt-Engineering-PE1-Module-1-Free.pdf";
+      isPublicFreePdf = true;
+    } else if (moduleParam === "2") {
+      // Level 1 Module 2 requires ₹49 unlock (or Admin/Super Admin).
+      const { unlockedLevels } = await getUnlockedPromptCourseLevelsForCurrentUser();
+      if (!unlockedLevels.includes("PE1")) {
+        return NextResponse.json(
+          {
+            error: "COURSE_LEVEL_LOCKED",
+            message:
+              "Unlock Level 1 Module 2 (INR 49) to download the Module 2 Practice Workbook PDF.",
+          },
+          { status: 403 }
+        );
+      }
+      moduleNumbers = [2];
+      filename = "AVEERANEX-Prompt-Engineering-PE1-Module-2.pdf";
+    } else {
+      // No module query: unpaid users get ONLY free Module 1; paid users get full PE1 (Modules 1 & 2).
+      const { unlockedLevels } = await getUnlockedPromptCourseLevelsForCurrentUser();
+      if (unlockedLevels.includes("PE1")) {
+        filename = "AVEERANEX-Prompt-Engineering-PE1-Complete.pdf";
+      } else {
+        moduleNumbers = [1];
+        filename = "AVEERANEX-Prompt-Engineering-PE1-Module-1-Free.pdf";
+        isPublicFreePdf = true;
+      }
+    }
+  } else {
     const { unlockedLevels } = await getUnlockedPromptCourseLevelsForCurrentUser();
     if (!unlockedLevels.includes(normalized)) {
       return NextResponse.json(
@@ -43,16 +81,16 @@ export async function GET(
   }
 
   try {
-    const pdfBuffer = await renderPromptWorkbookPdfBuffer(normalized);
-    const url = new URL(request.url);
-    const asDownload = url.searchParams.get("download") === "1";
+    const pdfBuffer = await renderPromptWorkbookPdfBuffer(normalized, {
+      moduleNumbers,
+    });
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `${asDownload ? "attachment" : "inline"}; filename="${levelMeta.pdfFilename}"`,
-        "Cache-Control": levelMeta.isFree
+        "Content-Disposition": `${asDownload ? "attachment" : "inline"}; filename="${filename}"`,
+        "Cache-Control": isPublicFreePdf
           ? "public, max-age=3600"
           : "private, no-store, max-age=0",
       },

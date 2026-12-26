@@ -724,7 +724,7 @@ export function HomeCoatShowcase() {
                       Courses &middot; AVEERANEX
                     </span>
                     <span className="rounded-full border border-[#474B4F] bg-[#222629] px-3 py-0.5 text-[10px] font-bold tracking-[0.1em] text-[#D4D7D9] uppercase">
-                      Level 1 Free &middot; Static Standard Responses &middot; Direct PDFs
+                      Mod 1 Free &middot; Mod 2 ₹49 &middot; Sample AI Responses &middot; Direct PDFs
                     </span>
                   </div>
                   <h2 className="text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">
@@ -747,7 +747,7 @@ export function HomeCoatShowcase() {
                 <div className="flex flex-wrap gap-3">
                   <Button size="lg" asChild>
                     <Link href="/courses/prompt-engineering/basics">
-                      Start Level 1 Free
+                      Start Module 1 Free
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>
                   </Button>
@@ -781,12 +781,12 @@ export function HomeCoatShowcase() {
                           </span>
                           <span
                             className={
-                              lvl.isFree
-                                ? "rounded-full border border-[#61892F] bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]"
+                              lvl.freeModuleNumbers.length > 0
+                                ? "rounded-full border border-[#61892F] bg-[#26321D] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]"
                                 : "text-sm font-bold text-[#FFFFFF]"
                             }
                           >
-                            {lvl.isFree ? "FREE" : `₹${lvl.priceRupees}`}
+                            {lvl.priceLabel}
                           </span>
                         </div>
                         <p className="mt-2.5 text-sm font-bold text-[#FFFFFF]">
@@ -803,10 +803,10 @@ export function HomeCoatShowcase() {
                         {lvl.caseCount} cases &middot; {lvl.labCount} labs
                       </span>
                       <span className="inline-flex items-center gap-1 text-[#86C232] group-hover:underline">
-                        {lvl.isFree ? (
+                        {lvl.freeModuleNumbers.length > 0 ? (
                           <>
                             <Download className="h-3 w-3" />
-                            Free PDF
+                            Mod 1 Free PDF
                           </>
                         ) : (
                           "Open →"

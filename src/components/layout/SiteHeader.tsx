@@ -20,7 +20,7 @@ const COURSE_QUICK_LINKS = [
     href: "/courses/prompt-engineering/basics",
     code: "L1",
     label: "Basics",
-    priceLabel: "Free",
+    priceLabel: "Mod 1 Free · ₹49",
     color: "#2563EB",
   },
   {
@@ -255,7 +255,7 @@ export function SiteHeader() {
                       <span
                         className={cn(
                           "font-bold",
-                          item.priceLabel === "Free"
+                          item.priceLabel.includes("Free")
                             ? "text-[#BEF264]"
                             : "text-[#D4D7D9]"
                         )}
@@ -421,7 +421,7 @@ export function SiteHeader() {
               >
                 Prompt Engineering Overview
                 <span className="mt-0.5 block text-[11px] font-normal text-[#BEF264]">
-                  SAVE YOUR TIME &amp; TOKENS &middot; 4 Levels (L1 Free)
+                  SAVE YOUR TIME &amp; TOKENS &middot; 4 Levels &middot; Mod 1 Free &middot; Mod 2 ₹49
                 </span>
               </Link>
               <div className="mt-1.5 grid grid-cols-2 gap-1">

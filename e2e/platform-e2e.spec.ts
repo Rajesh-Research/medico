@@ -371,7 +371,7 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     );
   });
 
-  test("6. Prompt Engineering for Medicos course nav, 150-case index, free PE1 studio/PDF, and PE2 Razorpay unlock", async ({
+  test("6. Prompt Engineering for Medicos course nav, 150-case index, PE1 Mod 1 free / Mod 2 ₹49 unlock, and PE2 ₹99 unlock", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -396,13 +396,18 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     ).toBeVisible();
     await expect(page.getByTestId("course-index-section")).toBeVisible();
 
-    // Direct free PE1 PDF download works
-    const pe1Pdf = await page.request.get(
-      "/api/courses/prompt-engineering/PE1/pdf?download=1"
+    // PE1 Module 1 PDF is free; PE1 Module 2 PDF starts locked (₹49)
+    const pe1Mod1Pdf = await page.request.get(
+      "/api/courses/prompt-engineering/PE1/pdf?module=1&download=1"
     );
-    expect(pe1Pdf.status()).toBe(200);
-    expect(pe1Pdf.headers()["content-type"]).toContain("application/pdf");
-    expect((await pe1Pdf.body()).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    expect(pe1Mod1Pdf.status()).toBe(200);
+    expect(pe1Mod1Pdf.headers()["content-type"]).toContain("application/pdf");
+    expect((await pe1Mod1Pdf.body()).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+
+    const pe1Mod2Locked = await page.request.get(
+      "/api/courses/prompt-engineering/PE1/pdf?module=2"
+    );
+    expect(pe1Mod2Locked.status()).toBe(403);
 
     // PE2 PDF starts locked
     const pe2Locked = await page.request.get(
@@ -410,13 +415,32 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     );
     expect(pe2Locked.status()).toBe(403);
 
-    // Open Level 1 Free Studio and toggle static LLM response
+    // Open Level 1 Studio: Module 1 is free and interactive
     await page.goto("/courses/prompt-engineering/basics");
     await expect(page.getByTestId("static-llm-response-panel")).toBeVisible();
     await page.getByRole("button", { name: /Weak Prompt/i }).click();
     await expect(page.getByTestId("static-llm-response-panel")).toContainText(
       "Unstructured"
     );
+
+    // Unlock Level 1 Module 2 (₹49) via Razorpay sandbox modal
+    await page.getByTestId("level-unlock-btn").click();
+    await expect(page.getByTestId("course-checkout-modal")).toBeVisible();
+    await page.getByRole("button", { name: /Pay ₹49 via Razorpay/i }).click();
+    await page
+      .getByRole("button", {
+        name: /Complete Verified Test Payment \(Valid HMAC-SHA256\)/i,
+      })
+      .click();
+    await expect(page.getByTestId("course-checkout-verified")).toContainText(
+      "Unlocked!"
+    );
+
+    const pe1Mod2Unlocked = await page.request.get(
+      "/api/courses/prompt-engineering/PE1/pdf?module=2"
+    );
+    expect(pe1Mod2Unlocked.status()).toBe(200);
+    expect(pe1Mod2Unlocked.headers()["content-type"]).toContain("application/pdf");
 
     // Unlock Level 2 (₹99) via sandbox Razorpay modal with tamper rejection then valid HMAC
     await page.goto("/courses/prompt-engineering");

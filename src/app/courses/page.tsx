@@ -69,8 +69,14 @@ export default function CoursesHubPage() {
                     >
                       Level {lvl.levelNumber}
                     </span>
-                    <span className={lvl.isFree ? "text-[#BEF264]" : "text-white"}>
-                      {lvl.isFree ? "FREE" : `₹${lvl.priceRupees}`}
+                    <span
+                      className={
+                        lvl.freeModuleNumbers.length > 0
+                          ? "text-[11px] text-[#BEF264]"
+                          : "text-white"
+                      }
+                    >
+                      {lvl.priceLabel}
                     </span>
                   </div>
                   <p className="mt-2 text-sm font-bold text-[#FFFFFF]">
@@ -92,7 +98,7 @@ export default function CoursesHubPage() {
               </Button>
               <Button size="lg" variant="secondary" asChild>
                 <Link href="/courses/prompt-engineering/basics">
-                  Start Level 1 Free
+                  Start Module 1 Free
                 </Link>
               </Button>
             </div>

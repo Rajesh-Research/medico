@@ -549,23 +549,52 @@ function WatermarkOverlay({ levelCode }: { levelCode: PromptCourseLevelCode }) {
 
 function PromptWorkbookDocument({
   levelCode,
+  moduleNumbers,
 }: {
   levelCode: PromptCourseLevelCode;
+  moduleNumbers?: readonly number[];
 }) {
   const level = getPromptLevelByCode(levelCode);
   if (!level) {
     throw new Error(`Unknown prompt engineering level code: ${levelCode}`);
   }
-  const modules = getPromptModulesForLevel(levelCode);
-  const cases = getPromptCasesForLevel(levelCode);
-  const labs = getPromptLabsForLevel(levelCode);
+  const allModules = getPromptModulesForLevel(levelCode);
+  const allCases = getPromptCasesForLevel(levelCode);
+  const allLabs = getPromptLabsForLevel(levelCode);
+
+  const hasFilter = Boolean(moduleNumbers && moduleNumbers.length > 0);
+  const filterSet = new Set(moduleNumbers ?? []);
+  const modules = hasFilter
+    ? allModules.filter((m) => filterSet.has(m.moduleNumber))
+    : allModules;
+  const cases = hasFilter
+    ? allCases.filter((c) => filterSet.has(c.moduleNumber))
+    : allCases;
+  const labs = hasFilter
+    ? allLabs.filter((l) => filterSet.has(l.moduleNumber))
+    : allLabs;
   const featuredCases = cases.filter((c) => Boolean(FEATURED_STATIC_SIMULATIONS[c.id]));
+
+  const scopeLabel =
+    levelCode === "PE1" && hasFilter && moduleNumbers?.length === 1
+      ? moduleNumbers[0] === 1
+        ? "Module 1 (FREE)"
+        : "Module 2 (Textbooks, Documents & Images)"
+      : level.title;
+  const feeTierLabel =
+    levelCode === "PE1" && hasFilter && moduleNumbers?.length === 1
+      ? moduleNumbers[0] === 1
+        ? "FREE (INR 0)"
+        : "INR 49 (incl. 18% GST)"
+      : level.isFree
+        ? "FREE (INR 0)"
+        : `INR ${level.priceRupees} (incl. 18% GST)`;
 
   return (
     <Document
-      title={pdfSafe(`AVEERANEX Prompt Engineering for Medicos - ${level.title}`)}
+      title={pdfSafe(`AVEERANEX Prompt Engineering for Medicos - ${scopeLabel}`)}
       author="AVEERANEX (OPC) PRIVATE LIMITED"
-      subject={pdfSafe(`${PROMPT_COURSE_META.tagline} | ${level.shortTitle}`)}
+      subject={pdfSafe(`${PROMPT_COURSE_META.tagline} | ${scopeLabel}`)}
       creator="AVEERANEX Static Course Workbook Engine"
     >
       <Page size="A4" style={styles.page}>
@@ -583,7 +612,11 @@ function PromptWorkbookDocument({
           </View>
           <View style={[styles.levelPill, { backgroundColor: level.accentHex }]}>
             <Text style={styles.levelPillText}>
-              {pdfSafe(`${level.code} | ${level.shortTitle.toUpperCase()}`)}
+              {pdfSafe(
+                hasFilter && moduleNumbers?.length === 1
+                  ? `${level.code} | MOD ${moduleNumbers[0]}`
+                  : `${level.code} | ${level.shortTitle.toUpperCase()}`
+              )}
             </Text>
           </View>
         </View>
@@ -599,11 +632,11 @@ function PromptWorkbookDocument({
               <Text style={styles.heroTagline}>
                 {pdfSafe(`${PROMPT_COURSE_META.tagline} ${PROMPT_COURSE_META.byline}`)}
               </Text>
-              <Text style={styles.heroTitle}>{pdfSafe(level.title)}</Text>
+              <Text style={styles.heroTitle}>{pdfSafe(scopeLabel)}</Text>
               <Text style={styles.heroSubtitle}>{pdfSafe(level.audience)}</Text>
               <Text style={styles.heroBody}>
                 {pdfSafe(
-                  `${level.description} Includes ${level.caseCount} worked prompt cases, ${level.labCount} guided practice labs, static standard LLM response examples, and verification checklists.`
+                  `Includes ${cases.length} worked prompt cases, ${labs.length} guided practice labs, static sample AI response examples, and quick checks.`
                 )}
               </Text>
             </View>
@@ -614,9 +647,7 @@ function PromptWorkbookDocument({
         <View style={styles.noticeBox}>
           <Text style={styles.noticeText}>
             {pdfSafe(
-              `Educational Notice: ${PROMPT_COURSE_META.disclaimer} Fee Tier: ${
-                level.isFree ? "FREE (INR 0)" : `INR ${level.priceRupees} (incl. 18% GST)`
-              }.`
+              `Educational Notice: ${PROMPT_COURSE_META.disclaimer} Fee Tier: ${feeTierLabel}.`
             )}
           </Text>
         </View>
@@ -844,7 +875,13 @@ function PromptWorkbookDocument({
 }
 
 export async function renderPromptWorkbookPdfBuffer(
-  levelCode: PromptCourseLevelCode
+  levelCode: PromptCourseLevelCode,
+  options?: { moduleNumbers?: readonly number[] }
 ): Promise<Buffer> {
-  return renderToBuffer(<PromptWorkbookDocument levelCode={levelCode} />);
+  return renderToBuffer(
+    <PromptWorkbookDocument
+      levelCode={levelCode}
+      moduleNumbers={options?.moduleNumbers}
+    />
+  );
 }

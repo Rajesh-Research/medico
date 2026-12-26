@@ -213,14 +213,14 @@ export function PromptCourseOverviewClient({
             <div className="flex flex-wrap gap-3 pt-2">
               <Button size="lg" asChild>
                 <Link href="/courses/prompt-engineering/basics">
-                  Start Level 1 Free
+                  Start Module 1 Free
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="secondary" asChild>
-                <a href="/api/courses/prompt-engineering/PE1/pdf?download=1">
+                <a href="/api/courses/prompt-engineering/PE1/pdf?module=1&download=1">
                   <Download className="h-4 w-4" />
-                  Free Level 1 PDF
+                  Free Module 1 PDF
                 </a>
               </Button>
             </div>
@@ -395,15 +395,16 @@ export function PromptCourseOverviewClient({
               Choose Your Level &amp; Download Practice PDF
             </h2>
             <p className="text-sm text-[#D4D7D9]">
-              Level 1 Basics is free with immediate practice and PDF download.
-              Levels 2–4 unlock one-time via AVEERANEX&apos;s existing Razorpay
-              checkout with itemized 18% GST receipts.
+              Level 1 Module 1 is free with direct PDF download. Unlock Level 1
+              Module 2 (₹49) and Levels 2–4 one-time via AVEERANEX&apos;s
+              Razorpay checkout with itemized 18% GST receipts.
             </p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             {PROMPT_COURSE_LEVELS.map((lvl) => {
-              const isUnlocked = lvl.isFree || unlockedLevels.includes(lvl.code);
+              const isUnlocked = unlockedLevels.includes(lvl.code);
+              const isPartialFree = lvl.code === "PE1" && !isUnlocked;
               return (
                 <div
                   key={lvl.code}
@@ -428,7 +429,14 @@ export function PromptCourseOverviewClient({
                             {isUnlocked ? (
                               <span className="inline-flex items-center gap-1 rounded-full border border-[#61892F] bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]">
                                 <Unlock className="h-3 w-3" />
-                                {lvl.isFree ? "Free Access" : "Unlocked"}
+                                {lvl.code === "PE1"
+                                  ? "Full Level 1 Unlocked"
+                                  : "Unlocked"}
+                              </span>
+                            ) : isPartialFree ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#61892F] bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]">
+                                <Unlock className="h-3 w-3" />
+                                Mod 1 Free &middot; Mod 2 ₹{lvl.priceRupees}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
@@ -446,13 +454,22 @@ export function PromptCourseOverviewClient({
                         </div>
 
                         <div className="text-right">
-                          <p className="text-2xl font-bold text-[#FFFFFF]">
-                            {lvl.isFree ? "FREE" : `₹${lvl.priceRupees}`}
-                          </p>
+                          {lvl.code === "PE1" ? (
+                            <>
+                              <p className="text-sm font-bold text-[#BEF264]">
+                                Mod 1: FREE
+                              </p>
+                              <p className="text-xl font-bold text-[#FFFFFF]">
+                                Mod 2: ₹{lvl.priceRupees}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-2xl font-bold text-[#FFFFFF]">
+                              ₹{lvl.priceRupees}
+                            </p>
+                          )}
                           <p className="text-[10px] font-semibold text-[#9FA3A6]">
-                            {lvl.isFree
-                              ? "No payment required"
-                              : "One-time · Incl. 18% GST"}
+                            One-time · Incl. 18% GST
                           </p>
                         </div>
                       </div>
@@ -478,7 +495,13 @@ export function PromptCourseOverviewClient({
                   <div className="flex flex-wrap items-center gap-2.5 border-t border-[#34383C] bg-[#14171A]/80 px-6 py-4">
                     <Button asChild size="sm">
                       <Link href={`/courses/prompt-engineering/${lvl.slug}`}>
-                        {isUnlocked ? "Open Practice Studio" : "Preview Level"}
+                        {isUnlocked
+                          ? lvl.code === "PE1"
+                            ? "Open Full Level 1"
+                            : "Open Practice Studio"
+                          : isPartialFree
+                            ? "Open Module 1 Free"
+                            : "Preview Level"}
                         <ArrowUpRight className="h-4 w-4" />
                       </Link>
                     </Button>
@@ -490,7 +513,9 @@ export function PromptCourseOverviewClient({
                         data-testid={`unlock-course-${lvl.code}`}
                         onClick={() => openUnlock(lvl)}
                       >
-                        Unlock for ₹{lvl.priceRupees}
+                        {isPartialFree
+                          ? `Unlock Module 2 (₹${lvl.priceRupees})`
+                          : `Unlock for ₹${lvl.priceRupees}`}
                       </Button>
                     ) : null}
 
@@ -500,7 +525,16 @@ export function PromptCourseOverviewClient({
                           href={`/api/courses/prompt-engineering/${lvl.code}/pdf?download=1`}
                         >
                           <Download className="h-3.5 w-3.5" />
-                          Download PDF
+                          {lvl.code === "PE1"
+                            ? "Download Full PDF"
+                            : "Download PDF"}
+                        </a>
+                      </Button>
+                    ) : isPartialFree ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <a href="/api/courses/prompt-engineering/PE1/pdf?module=1&download=1">
+                          <Download className="h-3.5 w-3.5" />
+                          Free Mod 1 PDF
                         </a>
                       </Button>
                     ) : (
@@ -613,12 +647,23 @@ export function PromptCourseOverviewClient({
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white"
-                        style={{ backgroundColor: mod.accentHex }}
-                      >
-                        Module {mod.moduleNumber} &middot; {mod.levelCode}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white"
+                          style={{ backgroundColor: mod.accentHex }}
+                        >
+                          Module {mod.moduleNumber} &middot; {mod.levelCode}
+                        </span>
+                        {mod.moduleNumber === 1 ? (
+                          <span className="rounded-full border border-[#61892F] bg-[#26321D] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
+                            FREE
+                          </span>
+                        ) : mod.moduleNumber === 2 ? (
+                          <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                            {unlockedLevels.includes("PE1") ? "Unlocked" : "₹49"}
+                          </span>
+                        ) : null}
+                      </div>
                       <span className="text-xs font-semibold text-[#D4D7D9]">
                         {mod.caseCount} cases &middot; {mod.labCount} labs
                       </span>

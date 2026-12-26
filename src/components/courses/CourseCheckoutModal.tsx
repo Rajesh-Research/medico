@@ -140,9 +140,14 @@ export function CourseCheckoutModal({
     }
   }, [open, actor, level?.code]);
 
-  if (!level || level.isFree || !level.price) {
+  if (!level || !level.price) {
     return null;
   }
+
+  const unlockedPdfUrl =
+    level.code === "PE1"
+      ? "/api/courses/prompt-engineering/PE1/pdf?module=2&download=1"
+      : `/api/courses/prompt-engineering/${level.code}/pdf?download=1`;
 
   const verifyPayment = async (payload: {
     orderId: string;
@@ -354,12 +359,12 @@ export function CourseCheckoutModal({
             )}
           </div>
           <DialogTitle className="pt-1 text-xl font-bold text-[#FFFFFF]">
-            Unlock {level.title}
+            Unlock {level.checkoutTitle}
           </DialogTitle>
           <DialogDescription className="text-xs text-[#D4D7D9]">
-            One-time payment via AVEERANEX Razorpay with itemized 18% GST tax
-            receipt. Unlocks all {level.caseCount} practice cases,{" "}
-            {level.labCount} labs, and direct watermarked PDF download.
+            {level.code === "PE1"
+              ? "One-time ₹49 payment via AVEERANEX Razorpay (incl. 18% GST). Module 1 stays free. This unlocks all 25 Module 2 cases, 8 labs, and the Module 2 PDF workbook."
+              : `One-time payment via AVEERANEX Razorpay with itemized 18% GST tax receipt. Unlocks all ${level.caseCount} practice cases, ${level.labCount} labs, and direct watermarked PDF download.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -371,7 +376,7 @@ export function CourseCheckoutModal({
             </p>
             <p className="text-xs text-[#D4D7D9]">
               Your purchase and downloadable PDF workbook stay permanently
-              linked to your AVEERANEX account. Level 1 Basics remains free for
+              linked to your AVEERANEX account. Level 1 Module 1 stays free for
               everyone.
             </p>
             <div className="flex flex-wrap justify-center gap-2.5">
@@ -396,22 +401,22 @@ export function CourseCheckoutModal({
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#86C232]" />
               <div>
                 <p className="text-sm font-bold text-[#FFFFFF]">
-                  Payment Verified &amp; {level.title} Unlocked!
+                  Payment Verified &amp; {level.checkoutTitle} Unlocked!
                 </p>
                 <p className="mt-1 text-xs text-[#D4D7D9]">
-                  HMAC-SHA256 verification succeeded. All {level.caseCount} static
-                  cases, {level.labCount} labs, and your Practice Workbook PDF
-                  are ready.
+                  {level.code === "PE1"
+                    ? "Module 2 cases, labs, and your downloadable Module 2 Practice Workbook PDF are now unlocked."
+                    : `HMAC-SHA256 verification succeeded. All ${level.caseCount} practice cases, ${level.labCount} labs, and your Practice Workbook PDF are ready.`}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm">
-                <a
-                  href={`/api/courses/prompt-engineering/${level.code}/pdf?download=1`}
-                >
+                <a href={unlockedPdfUrl}>
                   <Download className="h-4 w-4" />
-                  Download Level PDF
+                  {level.code === "PE1"
+                    ? "Download Module 2 PDF"
+                    : "Download Level PDF"}
                 </a>
               </Button>
               <Button variant="secondary" size="sm" asChild>

@@ -30,7 +30,7 @@ export const ALL_PROMPT_COURSE_LEVEL_CODES: readonly PromptCourseLevelCode[] = [
 export interface ActiveCoursePrice {
   courseSlug: string;
   levelCode: PaidPromptCourseLevelCode;
-  levelNumber: 2 | 3 | 4;
+  levelNumber: 1 | 2 | 3 | 4;
   title: string;
   shortTitle: string;
   sku: string;
@@ -121,9 +121,7 @@ export function getAuthoritativeCoursePrice(
   const normalized = levelCode.trim().toUpperCase();
   if (!isPaidPromptCourseLevel(normalized)) {
     throw new CoursePaymentValidationError(
-      normalized === "PE1"
-        ? "Level 1 (Basics) is FREE and does not require checkout."
-        : `Unsupported course level code: ${levelCode}. Expected PE2, PE3, or PE4.`
+      `Unsupported course level code: ${levelCode}. Expected PE1, PE2, PE3, or PE4.`
     );
   }
   const lvl = getPromptLevelByCode(normalized);
@@ -136,8 +134,8 @@ export function getAuthoritativeCoursePrice(
   return {
     courseSlug: PROMPT_COURSE_META.slug,
     levelCode: normalized,
-    levelNumber: lvl.levelNumber as 2 | 3 | 4,
-    title: lvl.title,
+    levelNumber: lvl.levelNumber,
+    title: lvl.checkoutTitle,
     shortTitle: lvl.shortTitle,
     sku: lvl.sku,
     currency: "INR",
@@ -335,9 +333,9 @@ class SandboxCoursePaymentRepository implements CoursePaymentRepository {
   async getUnlockedLevelCodes(
     userId: string | null | undefined
   ): Promise<PromptCourseLevelCode[]> {
-    const unlocked = new Set<PromptCourseLevelCode>(["PE1"]);
+    const unlocked = new Set<PromptCourseLevelCode>();
     if (!userId) {
-      return ["PE1"];
+      return [];
     }
     const state = getSandboxCourseState();
     for (const u of state.unlocks.values()) {
@@ -352,7 +350,6 @@ class SandboxCoursePaymentRepository implements CoursePaymentRepository {
     userId: string | null | undefined,
     levelCode: PromptCourseLevelCode
   ): Promise<boolean> {
-    if (levelCode === "PE1") return true;
     const codes = await this.getUnlockedLevelCodes(userId);
     return codes.includes(levelCode);
   }
@@ -810,9 +807,9 @@ class SupabaseCoursePaymentRepository implements CoursePaymentRepository {
   async getUnlockedLevelCodes(
     userId: string | null | undefined
   ): Promise<PromptCourseLevelCode[]> {
-    const unlocked = new Set<PromptCourseLevelCode>(["PE1"]);
+    const unlocked = new Set<PromptCourseLevelCode>();
     if (!userId) {
-      return ["PE1"];
+      return [];
     }
 
     const { data: profileRow } = await this.admin
@@ -853,7 +850,6 @@ class SupabaseCoursePaymentRepository implements CoursePaymentRepository {
     userId: string | null | undefined,
     levelCode: PromptCourseLevelCode
   ): Promise<boolean> {
-    if (levelCode === "PE1") return true;
     const codes = await this.getUnlockedLevelCodes(userId);
     return codes.includes(levelCode);
   }

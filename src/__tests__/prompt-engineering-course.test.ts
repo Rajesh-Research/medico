@@ -28,7 +28,7 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
     resetSandboxCoursePaymentStore();
   });
 
-  it("contains exact 4 levels, pricing invariants (Free/99/299/499), 6 modules, 150 cases, and 48 labs", () => {
+  it("contains exact 4 levels, pricing invariants (PE1 Mod1 Free + Mod2 ₹49 / 99 / 299 / 499), 6 modules, 150 cases, and 48 labs", () => {
     expect(PROMPT_COURSE_LEVELS).toHaveLength(4);
     expect(PROMPT_MODULES).toHaveLength(6);
     expect(ALL_PROMPT_CASES).toHaveLength(150);
@@ -36,10 +36,11 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
     expect(Object.keys(FEATURED_STATIC_SIMULATIONS)).toHaveLength(32);
 
     const [pe1, pe2, pe3, pe4] = PROMPT_COURSE_LEVELS;
-    expect(pe1.isFree).toBe(true);
-    expect(pe1.priceRupees).toBe(0);
+    expect(pe1.freeModuleNumbers).toEqual([1]);
+    expect(pe1.paidModuleNumbers).toEqual([2]);
 
     for (const [lvl, expectedInr] of [
+      [pe1, 49],
       [pe2, 99],
       [pe3, 299],
       [pe4, 499],
@@ -53,8 +54,7 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
       );
     }
 
-    // Rejects checkout price lookup for free level PE1
-    expect(() => getAuthoritativeCoursePrice("PE1")).toThrow(/FREE/i);
+    expect(getAuthoritativeCoursePrice("PE1").totalAmountPaise).toBe(4900);
 
     // Every single one of the 150 cases resolves to a valid static simulation
     for (const c of ALL_PROMPT_CASES) {
@@ -87,16 +87,84 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
     }
   });
 
-  it("allows free direct PE1 PDF download, gates PE2 until verified HMAC payment, and supports webhook unlock/refund for PE3", async () => {
-    // 1. PE1 (Free Basics) PDF works immediately with %PDF- signature
-    const pe1PdfRes = await downloadCoursePdf(
-      new Request("http://localhost:3000/api/courses/prompt-engineering/PE1/pdf?download=1"),
+  it("allows free PE1 Module 1 PDF, gates PE1 Module 2 (₹49) and PE2 (₹99) until verified HMAC payment, and supports webhook unlock/refund for PE3", async () => {
+    // 1. PE1 Module 1 (Free) PDF works immediately with %PDF- signature
+    const pe1Mod1Res = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE1/pdf?module=1&download=1"
+      ),
       { params: Promise.resolve({ levelCode: "PE1" }) }
     );
-    expect(pe1PdfRes.status).toBe(200);
-    expect(pe1PdfRes.headers.get("content-type")).toContain("application/pdf");
-    const pe1Bytes = new Uint8Array(await pe1PdfRes.arrayBuffer());
+    expect(pe1Mod1Res.status).toBe(200);
+    expect(pe1Mod1Res.headers.get("content-type")).toContain("application/pdf");
+    const pe1Bytes = new Uint8Array(await pe1Mod1Res.arrayBuffer());
     expect(Buffer.from(pe1Bytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+
+    // 1b. PE1 Module 2 PDF is locked until ₹49 payment
+    const pe1Mod2LockedRes = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE1/pdf?module=2"
+      ),
+      { params: Promise.resolve({ levelCode: "PE1" }) }
+    );
+    expect(pe1Mod2LockedRes.status).toBe(403);
+    expect(((await pe1Mod2LockedRes.json()) as { error: string }).error).toBe(
+      "COURSE_LEVEL_LOCKED"
+    );
+
+    // 1c. Create ₹49 PE1 Module 2 order & verify valid HMAC unlocks Module 2 PDF
+    const pe1OrderRes = await createCourseOrder(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            levelCode: "PE1",
+            billingName: "Dr. Tapaswi S",
+            billingState: "Karnataka",
+          }),
+        }
+      )
+    );
+    expect(pe1OrderRes.status).toBe(201);
+    const pe1OrderPayload = (await pe1OrderRes.json()) as {
+      order: { id: string; totalAmountPaise: number; razorpayOrderId: string };
+    };
+    expect(pe1OrderPayload.order.totalAmountPaise).toBe(4900);
+
+    const pe1PayId = "pay_pe1_mod2_001";
+    const pe1ValidSig = computeRazorpayPaymentSignature(
+      pe1OrderPayload.order.razorpayOrderId,
+      pe1PayId,
+      SANDBOX_RAZORPAY_DEFAULTS.keySecret
+    );
+    const pe1VerifyRes = await verifyCoursePayment(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: pe1OrderPayload.order.id,
+            razorpayOrderId: pe1OrderPayload.order.razorpayOrderId,
+            razorpayPaymentId: pe1PayId,
+            razorpaySignature: pe1ValidSig,
+          }),
+        }
+      )
+    );
+    expect(pe1VerifyRes.status).toBe(200);
+
+    const pe1Mod2UnlockedRes = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE1/pdf?module=2"
+      ),
+      { params: Promise.resolve({ levelCode: "PE1" }) }
+    );
+    expect(pe1Mod2UnlockedRes.status).toBe(200);
+    const pe1Mod2Bytes = new Uint8Array(await pe1Mod2UnlockedRes.arrayBuffer());
+    expect(Buffer.from(pe1Mod2Bytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
 
     // 2. PE2 PDF is strictly locked before payment
     const pe2LockedRes = await downloadCoursePdf(

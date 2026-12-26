@@ -69,15 +69,29 @@ export default async function CourseGstReceiptPage({
             <PrintReceiptButton />
             <Button size="sm" variant="secondary" asChild>
               <a
-                href={`/api/courses/prompt-engineering/${order.levelCode}/pdf?download=1`}
+                href={
+                  order.levelCode === "PE1"
+                    ? "/api/courses/prompt-engineering/PE1/pdf?module=2&download=1"
+                    : `/api/courses/prompt-engineering/${order.levelCode}/pdf?download=1`
+                }
               >
                 <Download className="h-4 w-4" />
-                Download {order.levelCode} PDF
+                {order.levelCode === "PE1"
+                  ? "Download Module 2 PDF"
+                  : `Download ${order.levelCode} PDF`}
               </a>
             </Button>
             <Button size="sm" asChild>
-              <Link href={`/courses/prompt-engineering/${levelSlug}`}>
-                Open Level Studio
+              <Link
+                href={
+                  order.levelCode === "PE1"
+                    ? "/courses/prompt-engineering/basics?module=2"
+                    : `/courses/prompt-engineering/${levelSlug}`
+                }
+              >
+                {order.levelCode === "PE1"
+                  ? "Open Module 2 Studio"
+                  : "Open Level Studio"}
               </Link>
             </Button>
           </div>

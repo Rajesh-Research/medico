@@ -35,20 +35,24 @@ export const PROMPT_COURSE_LEVELS: readonly PromptCourseLevel[] = [
     audience: "Medical Students & Beginners (First-year to early clinical learners)",
     tagline: "Clear Prompts, Quick Learning & Textbook / Image Literacy",
     description:
-      "Master structured prompting fundamentals, output control, and grounded textbook/diagram study habits using Modules 1 & 2.",
+      "Start Module 1 free for clear prompts and quick study habits. Unlock Module 2 (₹49 one-time) for textbook excerpts, documents, and educational image workflows.",
     accentHex: "#2563EB",
-    sku: "PE_COURSE_L1_FREE",
-    isFree: true,
-    priceRupees: 0,
-    price: null,
+    sku: "PE_COURSE_L1_MOD2",
+    isFree: false,
+    priceRupees: 49,
+    price: calculatePriceBreakdownFromTotal(49),
     moduleNumbers: [1, 2],
+    freeModuleNumbers: [1],
+    paidModuleNumbers: [2],
+    checkoutTitle: "Level 1 — Module 2 (Textbooks, Documents & Images)",
+    priceLabel: "Mod 1 Free · Mod 2 ₹49",
     caseCount: 50,
     labCount: 16,
     highlights: [
-      "Module 1: Foundations — Clear Prompts & Quick Learning (25 cases, 8 labs)",
-      "Module 2: Textbooks, Documents & Educational Images (25 cases, 8 labs)",
-      "Interactive Weak vs. Engineered prompt token-saver studio (static)",
-      "Free direct download: Watermarked Level 1 Practice Workbook PDF",
+      "Module 1: Foundations — Clear Prompts & Quick Learning (25 cases, 8 labs — FREE)",
+      "Module 2: Textbooks, Documents & Educational Images (25 cases, 8 labs — ₹49)",
+      "Compare weak vs. better prompts with sample AI replies",
+      "Free Module 1 PDF + downloadable Module 2 PDF after ₹49 unlock",
     ],
     pdfFilename: "AVEERANEX-Prompt-Engineering-PE1-Basics.pdf",
   },
@@ -68,6 +72,10 @@ export const PROMPT_COURSE_LEVELS: readonly PromptCourseLevel[] = [
     priceRupees: 99,
     price: calculatePriceBreakdownFromTotal(99),
     moduleNumbers: [3],
+    freeModuleNumbers: [],
+    paidModuleNumbers: [3],
+    checkoutTitle: "Level 2: For Medical Doctors",
+    priceLabel: "₹99",
     caseCount: 25,
     labCount: 8,
     highlights: [
@@ -94,6 +102,10 @@ export const PROMPT_COURSE_LEVELS: readonly PromptCourseLevel[] = [
     priceRupees: 299,
     price: calculatePriceBreakdownFromTotal(299),
     moduleNumbers: [5],
+    freeModuleNumbers: [],
+    paidModuleNumbers: [5],
+    checkoutTitle: "Level 3: For Clinicians & Medical Doctor Practitioners",
+    priceLabel: "₹299",
     caseCount: 25,
     labCount: 8,
     highlights: [
@@ -120,6 +132,10 @@ export const PROMPT_COURSE_LEVELS: readonly PromptCourseLevel[] = [
     priceRupees: 499,
     price: calculatePriceBreakdownFromTotal(499),
     moduleNumbers: [4, 6],
+    freeModuleNumbers: [],
+    paidModuleNumbers: [4, 6],
+    checkoutTitle: "Level 4: For Professionals & Researchers",
+    priceLabel: "₹499",
     caseCount: 50,
     labCount: 16,
     highlights: [
@@ -488,7 +504,7 @@ export function getPromptLevelBySlug(
 export function isPaidPromptCourseLevel(
   code: string
 ): code is PaidPromptCourseLevelCode {
-  return code === "PE2" || code === "PE3" || code === "PE4";
+  return code === "PE1" || code === "PE2" || code === "PE3" || code === "PE4";
 }
 
 export function isPromptCourseLevelCode(

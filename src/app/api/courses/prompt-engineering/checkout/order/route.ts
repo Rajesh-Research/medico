@@ -18,7 +18,7 @@ import { resolveCurrentPaymentActor } from "@/lib/payments/store";
 import { gstinRegex } from "@/lib/validators/payments";
 
 const createCourseOrderSchema = z.object({
-  levelCode: z.enum(["PE2", "PE3", "PE4"]),
+  levelCode: z.enum(["PE1", "PE2", "PE3", "PE4"]),
   billingName: z.string().trim().min(2).max(120).optional(),
   billingState: z.string().trim().max(80).optional(),
   buyerGstin: z
