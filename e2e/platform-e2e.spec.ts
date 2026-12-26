@@ -167,11 +167,16 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     ).toBeVisible();
 
     await page
-      .getByRole("button", { name: /L1-S01.*Probabilistic Token Pedestal/i })
+      .getByRole("button", { name: /L1-S01.*How AI Makes Up Facts/i })
       .click();
-    await page.getByRole("button", { name: /Fabricated Pore Statistic/i }).click();
-    await page.getByRole("button", { name: /Invented Anatomical Valve/i }).click();
-    await page.getByRole("button", { name: /Verify Terminal Flags/i }).click();
+    await expect(page.getByTestId("station-scenario-card")).toBeVisible();
+    await page
+      .getByRole("button", { name: /Statement 2 · Oxygen Pump Percentage/i })
+      .click();
+    await page
+      .getByRole("button", { name: /Statement 4 · Air Sac Valve/i })
+      .click();
+    await page.getByRole("button", { name: /Submit Answer/i }).click();
 
     await expect(page.getByText("Station Passed")).toBeVisible();
     await expect(page.getByText("10 / 10 pts")).toBeVisible();
@@ -179,6 +184,9 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
 
     // Verify 3D canvas remounts cleanly when switching back to High 3D (and also in ?adminPreview=1)
     await page.getByRole("button", { name: "High 3D" }).click();
+    await expect(page.getByTestId("fullscreen-question-view")).toBeVisible();
+    await expect(page.getByTestId("station-scenario-card")).toBeVisible();
+    await page.getByRole("button", { name: /3D Room View/i }).click();
     await expect(page.locator("canvas")).toHaveCount(1);
 
     await page.goto("/hospital?adminPreview=1");
@@ -187,6 +195,12 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
     expect(adminCanvasBox?.width ?? 0).toBeGreaterThan(300);
     expect(adminCanvasBox?.height ?? 0).toBeGreaterThan(300);
     await expect(page.getByText("Switched to 2D Accessible View")).toHaveCount(0);
+    // Enter L1 from Lobby in 3D mode -> full-screen question view opens immediately with Scenario card
+    await page.getByRole("button", { name: /AI Discovery Lab/i }).click();
+    await expect(page.getByTestId("fullscreen-question-view")).toBeVisible();
+    await expect(page.getByTestId("station-scenario-card")).toBeVisible();
+    await page.getByRole("button", { name: /3D Room View/i }).click();
+    await expect(page.getByTestId("fullscreen-question-view")).toHaveCount(0);
 
     page.off("console", onConsole);
     expect(consoleErrors).toEqual([]);

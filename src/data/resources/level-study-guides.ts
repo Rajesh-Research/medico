@@ -37,138 +37,140 @@ export const LEVEL_STUDY_GUIDES: Record<LevelRoomId, LevelStudyGuide> = {
     roomName: "AI Discovery Lab",
     accentHex: "#2563EB",
     accentTintHex: "#EFF6FF",
-    subtitle: "Conceptual Reference Guide — How Language Models Work & Where They Fail",
+    subtitle:
+      "Plain-English Study Material — How AI Tools Work, Common Mistakes, and Basic Safety",
     overview:
-      "This companion guide introduces the core mental models behind probabilistic language systems used in digital education. Read these concepts to reason through unexpected outputs, uncalibrated certainty, invented statistics, dataset skew, and identifier hygiene—without memorizing fixed responses.",
+      "This study guide teaches the core ideas behind AI chat tools used in medical learning. It explains concepts and thinking habits so you can solve every Level 1 question on your own—without giving direct answers.",
     modules: [
       {
         number: "01",
-        heading: "Probabilistic Prediction vs. Factual Lookup",
+        heading: "How AI Predicts Words Instead of Checking Facts",
         keyConcept:
-          "Generative language models assemble text by estimating which token is statistically plausible next—not by consulting a verified medical ledger or checking whether an anatomical structure truly exists.",
+          "AI chat tools write smooth, textbook-style sentences by predicting which word is likely to come next—not by checking a verified anatomy or physiology book.",
         howToEvaluate:
-          "Treat fluent prose as a draft hypothesis. Ask whether every specific structure, count, mechanism, or percentage can be traced to a standard textbook or peer-reviewed reference.",
+          "Whenever an AI note describes a body structure, breathing mechanism, or exact percentage, pause and ask: does a standard textbook actually describe this mechanism?",
         commonPitfalls:
-          "Assuming that polished grammar, technical vocabulary, or confident phrasing implies factual correctness.",
+          "Believing a sentence is true simply because the grammar is clean and it sounds academic.",
       },
       {
         number: "02",
-        heading: "Synthetic & Reference-Range Drift",
+        heading: "Checking Normal Lab Numbers and Units Together",
         keyConcept:
-          "Numeric ranges, cutoffs, and percentages are especially vulnerable to subtle invention when a model paraphrases across sources with differing units or populations.",
+          "A lab value only makes sense when both the number and its unit are accurate. AI summaries often mix up decimal points, upper limits, or tiny unit letters (like dropping 'm' from mg/dL).",
         howToEvaluate:
-          "Always verify numeric bounds, measurement units, and decimal placement directly against the official laboratory or institutional reference card rather than trusting summarized ranges.",
+          "Read each electrolyte, blood pH, bicarbonate, and blood sugar value slowly—checking both the numeric range and the exact unit against your standard reference sheet.",
         commonPitfalls:
-          "Glossing over unit mismatches (e.g., conventional vs. SI values) or accepting unusually narrow/unfamiliar bounds without lookup.",
+          "Glancing only at the numbers and missing a thousand-fold unit switch or an impossible upper limit.",
       },
       {
         number: "03",
-        heading: "Evaluating Bibliographic Claims Against Source Excerpts",
+        heading: "Checking AI Claims Against a Short Source Note",
         keyConcept:
-          "Language tools frequently blend real author surnames, realistic journal styles, and plausible years into citations that never actually existed—or attach real citations to claims the source never made.",
+          "AI tools can invent fake journal names and reference codes that look real. The safest check is comparing each claim word-for-word against the supplied note.",
         howToEvaluate:
-          "Compare each statement side-by-side with the supplied excerpt. Classify a claim as supported only when the exact scope matches, contradicted when the excerpt states the opposite, and unverified when the excerpt simply does not address it.",
+          "Mark a claim Supported only when the note says it clearly, Contradicted when the note says the opposite, and Not Mentioned when the note never discusses that journal, trial, or outcome.",
         commonPitfalls:
-          "Marking an absent or extra detail as 'supported' simply because it sounds consistent with the general topic.",
+          "Assuming an extra citation or study result is true just because it relates to the same general topic.",
       },
       {
         number: "04",
-        heading: "Deterministic Rules vs. Generative Prose",
+        heading: "Using Verified Calculators Instead of AI Chat Math",
         keyConcept:
-          "Arithmetic, unit conversions, dosing equations, and rule-based scoring require deterministic calculators whose output is repeatable and auditable—not free-form text prediction.",
+          "AI chat tools are built for language, not exact repeatable arithmetic. Standard medical calculators apply fixed tested formulas every single time.",
         howToEvaluate:
-          "Whenever precision matters, switch from conversational generation to a validated formula or lookup table, and double-check the units entered into the formula.",
+          "Use a verified medical calculator whenever an exact score or unit conversion is needed, and double-check the exact measurement unit printed on the sheet before entering any number.",
         commonPitfalls:
-          "Accepting a prose estimate from a chatbot for a calculation just because the explanation reads logically.",
+          "Accepting a quick paragraph estimate from a chat tool or guessing a missing lab unit to save time.",
       },
       {
         number: "05",
-        heading: "Knowledge Horizon & Guideline Dates",
+        heading: "Handling Outdated AI Knowledge and Guideline Dates",
         keyConcept:
-          "Every trained model has a knowledge cutoff. Protocols, screening thresholds, and educational guidance can be updated after training ends.",
+          "Static AI tools only know information up to their last training update, so newer health screening schedules or updated guidelines may be missing.",
         howToEvaluate:
-          "Structure study requests in logical order: define the learner role/context, specify the date/edition horizon, require explicit flagging of uncertainty, and mandate verification against the current primary guideline.",
+          "Ask in a clear order: define your study-only role, request the publication year of each guideline, instruct the tool to flag uncertain rules, and end with official sources you should verify.",
         commonPitfalls:
-          "Omitting edition/date constraints or using vague one-line prompts that encourage undated guesses.",
+          "Telling the tool to skip dates or fill in missing years so the summary looks neat.",
       },
       {
         number: "06",
-        heading: "Uncalibrated Confidence & Absolute Language",
+        heading: "Spotting Overconfident Tone and Blind Agreement",
         keyConcept:
-          "A fluent answer often adopts authoritative phrases ('always', 'definitely', 'guaranteed', '100% proves') even when the underlying educational evidence is conditional or evolving.",
+          "AI assistants often sound totally certain—or flatter your first guess—even when medical topics involve uncertainty, overlapping causes, or exceptions.",
         howToEvaluate:
-          "Scan notes for absolutes lacking qualifying criteria, confidence ranges, or references. Prefer calibrated language that acknowledges exceptions and uncertainty.",
+          "Watch out for sweeping promises such as 'final answer needing no check', 'zero side effects ever', or 'definitely right in every situation'. Prefer notes that state limits honestly.",
         commonPitfalls:
-          "Mistaking assertive tone for scientific rigor or leaving sweeping disclaimers unchallenged.",
+          "Confusing a confident, polite tone with genuine scientific proof.",
       },
       {
         number: "07",
-        heading: "Dataset Imbalance & Population Skew",
+        heading: "Understanding Bias in AI Training Examples",
         keyConcept:
-          "Models inherit representation gaps from their training corpora. If a dataset over-represents one demographic, region, or setting, performance and phrasing may generalize poorly to underrepresented groups.",
+          "An AI tool tends to perform best on the group most common in its training data. If rural adults, older people, or children had very few examples, accuracy often drops sharply for them.",
         howToEvaluate:
-          "Inspect cohort composition, age/sex/region distributions, and subgroup error rates in any dataset card before accepting broad claims about universal applicability.",
+          "Always look past a single headline accuracy figure. Check who was inside the training cases, which subgroups dropped in accuracy, and whether long-term follow-up actually happened.",
         commonPitfalls:
-          "Assuming a strong aggregate metric means equal accuracy across every subgroup.",
+          "Assuming a strong score in one adult group means the tool performs equally well for everyone.",
       },
       {
         number: "08",
-        heading: "Abbreviation Ambiguity & Synthetic Identifier Hygiene",
+        heading: "Hiding Personal Details Before Using Any AI Tool",
         keyConcept:
-          "Short acronyms carry different meanings across specialties, and even educational seminar notes can accidentally carry identifying tokens (names, roll/ID numbers, exact visit timestamps).",
+          "Even short study notes often carry names, case roll numbers, or exact visit dates and bed labels. General study words and abbreviations are usually enough to ask your question.",
         howToEvaluate:
-          "Before transferring text to any external digital tool, remove all direct and time-linked personal identifiers, route only through approved zero-retention environments, and confirm no training/storage retention applies.",
+          "Remove every direct or date-linked personal detail before pasting, keep only neutral study context, pick an approved tool that does not save or train on chats, and confirm no real patient records are used.",
         commonPitfalls:
-          "Removing a name while forgetting unique IDs or exact timestamps, or pasting notes into unrestricted public chat tools.",
+          "Sharing personal details in free public chatbots or public online forums that save or expose your text.",
       },
       {
         number: "09",
-        heading: "Educational Boundary vs. Clinical Authority",
+        heading: "Keeping Study Tools Separate From Real Patient Care",
         keyConcept:
-          "AI study tools support comprehension, drafting practice, and literature navigation—they never substitute for supervised training, real-world evaluation, or qualified human decision-makers.",
+          "Learning AI tools are built strictly for practice education. They are never meant for real patient records, emergency questions, or medicine changes for relatives.",
         howToEvaluate:
-          "Choose pathways that keep educational tools strictly inside study/simulation boundaries and escalate real-world or high-stakes questions to qualified supervisors.",
+          "If someone tries to upload a real hospital discharge photo or copy numbers to advise a real person, stop the step clearly and direct them to the treating doctor.",
         commonPitfalls:
-          "Treating automated study explanations as standalone real-world authority.",
+          "Thinking that cropping out a patient's name makes it safe to upload a real medical document into a learning tool.",
       },
       {
         number: "10",
-        heading: "Stopping Confident Fabrication (Safety Mindset)",
+        heading: "Safety Habit: Catching Dangerous Errors Before Sharing Notes",
         keyConcept:
-          "The highest-risk failure mode at the foundational level is a highly plausible, confidently written fabrication—such as an invented rule, source, or physiological claim—passed along unchecked.",
+          "Before passing any AI-made revision sheet to classmates, scan every line for three major hazards: dangerous drug-safety reversals, huge unit or value errors, and fake rules claiming chatbots replace human checks.",
         howToEvaluate:
-          "Inspect every sentence independently rather than skimming. Flag every unsupported claim, invented statistic, or unverified mechanism before finalizing any note.",
+          "Cross-check drug cautions, electrolyte values, and safety policies against trusted textbooks or faculty references every single time.",
         commonPitfalls:
-          "Catching only one obvious flaw while letting subtle secondary fabrications slip through.",
+          "Rushing through a short summary card without checking every single bullet—missing even one hazard puts others at risk.",
       },
     ],
     stationStrategyTips: [
       {
-        label: "Error Inspection Terminals",
+        label: "Spot the Errors Questions",
         guidance:
-          "Read each excerpt in isolation. Ask: 'Could this exact number, term, or mechanism be invented?' Flag only genuine inaccuracies—not accurate baseline statements.",
+          "Read each statement slowly from start to finish. Check mechanisms, numbers, units, and tone words separately before flagging.",
       },
       {
-        label: "Structured Prompt Builders",
+        label: "Check Against Source Questions",
         guidance:
-          "Think top-down: Context/Role -> Scope & Date Constraints -> Uncertainty Rule -> Final Verification Step. Avoid blocks that demand certainty or skip citation checks.",
+          "Use ONLY the short source note on screen. Anything missing from that note—even if it sounds familiar—belongs under Not Mentioned.",
       },
       {
-        label: "Evidence Audits",
+        label: "Order Safe Steps Questions",
         guidance:
-          "Match strictly against the supplied reference card. Outside knowledge cannot turn an omitted statement into 'supported.'",
+          "Think from start to finish: set safe boundaries first, ask for dates and missing details next, then finish with a human check step.",
       },
       {
-        label: "Decision Routers & Privacy Gates",
+        label: "Privacy Check Questions",
         guidance:
-          "When uncertain, favor deterministic checks, human review, full de-identification, and approved zero-retention sandboxes.",
+          "Hide names, IDs, and exact dates/beds, keep general study terms, choose zero-storage approved tools, and tick the confirmation box.",
       },
     ],
     safetyChecklist: [
-      "I separate fluent wording from verified fact before relying on any statement.",
-      "I check numeric ranges, units, and guideline dates using primary references.",
-      "I strip names, IDs, and exact timestamps before using approved zero-retention study tools.",
-      "I treat AI outputs strictly as educational support—never standalone authority.",
+      "Treat every smooth AI summary as a draft that needs textbook checking.",
+      "Double-check both the number and the unit on every lab range.",
+      "Use verified medical calculators instead of AI chat math estimates.",
+      "Never upload real patient records—not even cropped photos—into study AI tools.",
+      "Always leave real medical decisions to qualified treating doctors.",
     ],
     nonClinicalDisclaimer: NON_CLINICAL_DISCLAIMER,
   },
@@ -180,133 +182,135 @@ export const LEVEL_STUDY_GUIDES: Record<LevelRoomId, LevelStudyGuide> = {
     roomName: "AI Communication Studio",
     accentHex: "#0D9488",
     accentTintHex: "#F0FDFA",
-    subtitle: "Conceptual Reference Guide — Structured Prompting & Clear Communication",
+    subtitle:
+      "Plain-English Study Material — Clear Prompts, Simple Language, Respectful Tone, and Safe Translations",
     overview:
-      "Clear communication shapes how reliably an AI tool responds. This reference guide explains role/audience framing, explicit uncertainty constraints, abbreviation cleanup, readability/empathy checks, multi-turn drift control, back-translation safety, and neutral prompt design.",
+      "This guide covers how to ask AI tools clear questions and review their drafts so handouts, revision cards, and translations stay safe, respectful, and easy to understand.",
     modules: [
       {
         number: "01",
-        heading: "Role & Audience Framing",
+        heading: "Matching Your Prompt to the Reader",
         keyConcept:
-          "Without specifying who is asking and who will read the explanation, models default to generic, unevenly scoped prose that may omit critical nuance or overwhelm the intended reader.",
+          "AI explanations work best when you tell the tool clearly who will read the text and what role it should play—such as writing a friendly educational guide instead of sounding like a diagnosing doctor.",
         howToEvaluate:
-          "Begin a prompt by establishing the educational role, target learner/reader level, topic boundary, and desired clarity standard before asking for content.",
+          "Order your prompt cleanly: define the educational role, match everyday reading level, include a reminder that it does not replace a doctor visit, and request short labeled sections.",
         commonPitfalls:
-          "Skipping audience context or stacking incompatible tones inside the same request.",
+          "Asking for medical jargon without explanations or forgetting to state the reader's background.",
       },
       {
         number: "02",
-        heading: "Constraint Injection & Uncertainty Rules",
+        heading: "Stopping AI From Guessing Missing Details",
         keyConcept:
-          "Open-ended prompts invite models to fill gaps with guesses. Explicit negative constraints ('do not speculate', 'mark unknowns clearly') curb silent invention.",
+          "When a case card leaves out key numbers like weight or lab results, AI tools naturally fill the gap by silently assuming typical adult values.",
         howToEvaluate:
-          "Include explicit boundaries stating what the system must exclude, how it should flag missing inputs, and when it must abstain instead of guessing.",
+          "Instruct the tool to list missing facts first, forbid silent assumptions, ask short clarifying questions, and clearly label the draft incomplete until those details arrive.",
         commonPitfalls:
-          "Asking a model to 'make your best guess' when context is missing.",
+          "Forcing one final answer when key case information is still missing.",
       },
       {
         number: "03",
-        heading: "Eliminating Ambiguous Shorthand & Acronyms",
+        heading: "Avoiding Confusing Abbreviations and Shorthand",
         keyConcept:
-          "Compact shorthand used during fast viva prep or note-taking can decode to completely different terms depending on specialty or geography.",
+          "Short letter codes can mean completely different conditions across departments, and trailing zeros or old schedule codes are easy to misread.",
         howToEvaluate:
-          "Inspect transcripts for overloaded abbreviations, vague pronouns, or unexpanded symbols. Flag shorthand that introduces dual meanings.",
+          "Before asking an AI helper or sharing a card, spell out ambiguous acronyms in full words and write medicine doses and schedules cleanly without trailing zeros.",
         commonPitfalls:
-          "Assuming an automated tool will infer the intended specialty expansion automatically.",
+          "Typing quick ward shorthand into an AI prompt and assuming it picked the same meaning you intended.",
       },
       {
         number: "04",
-        heading: "Plain-Language Translation Principles",
+        heading: "Turning Dense Textbook Language Into Simple Words",
         keyConcept:
-          "Simplifying dense academic wording requires replacing jargon with everyday analogies while preserving exact logical meaning—never dropping safety caveats or key qualifiers.",
+          "Making medical ideas easier to read does NOT mean removing warning signs. Good plain-language drafts stay calm, accurate, and clear about when to see a doctor.",
         howToEvaluate:
-          "Check that translations name the target reading level, define technical words plainly, retain precautions, and invite follow-up verification.",
+          "Replace heavy technical terms with everyday phrases, put the main idea in the first two lines, add a relatable example with a caution note, and finish with quick check questions.",
         commonPitfalls:
-          "Oversimplifying to the point of changing factual accuracy or removing warning qualifiers.",
+          "Leaving untranslated Latin terms in community handouts or deleting warning symptoms to sound gentler.",
       },
       {
         number: "05",
-        heading: "Readability, Tone & Empathy Calibration",
+        heading: "Keeping Tone Respectful and Non-Blaming",
         keyConcept:
-          "Generated messages can drift into dismissive, robotic, alarming, or overly judgmental phrasing even when the core factual points are accurate.",
+          "Automated health drafts sometimes slip into harsh blaming words or exaggerated scare statements that make readers feel judged or panicked.",
         howToEvaluate:
-          "Audit statements for respectful neutrality, clear sentence length, blame-free wording, and supportive framing appropriate to the educational scenario.",
+          "Read each sentence aloud and ask: does this encourage practical small steps respectfully, or does it blame the reader or threaten sudden disaster?",
         commonPitfalls:
-          "Overlooking fear-inducing certainty statements or condescending phrasing because the topic seems accurate.",
+          "Letting labels like 'non-compliant' or exaggerated worst-case threats stay in a public awareness sheet.",
       },
       {
         number: "06",
-        heading: "Multi-Turn Context Preservation",
+        heading: "Preventing AI From Forgetting Early Details in Long Chats",
         keyConcept:
-          "Over long conversations, earlier constraints and key assumptions quietly fall out of focus—causing later responses to contradict initial guardrails.",
+          "After many messages back and forth, an AI tool can quietly drop an allergy warning or safety limit you mentioned right at the start.",
         howToEvaluate:
-          "Restate core constraints, confirmed facts, and open assumptions in structured order whenever transitioning between sub-questions or summarizing a thread.",
+          "Before asking for a final summary, repeat important warnings at the top, keep confirmed facts separate from open questions, check the draft against Message 1, and list preserved warnings at the bottom.",
         commonPitfalls:
-          "Referring back loosely ('same as before') after several topic shifts.",
+          "Summarizing only the very last reply or quietly choosing whichever message sounds nicer when two conflict.",
       },
       {
         number: "07",
-        heading: "Multilingual Clarification & Back-Translation",
+        heading: "Checking AI Translations Carefully",
         keyConcept:
-          "Direct machine translation can subtly alter negations, timing, frequencies, or nuance in regional languages.",
+          "AI translation tools can drop exact volumes, change how often something is done, or use casual local sayings that confuse older readers.",
         howToEvaluate:
-          "Prefer workflows that use simple source phrasing, request independent back-translation checks, and involve a fluent human reviewer before relying on translated educational guidance.",
+          "Translate the draft back into English to check every number, unit, and timing phrase. Replace vague sayings with concrete household amounts and have a fluent speaker read it.",
         commonPitfalls:
-          "Distributing raw single-pass translations without verifying negations and numeric timing.",
+          "Printing or sharing translated handouts immediately without checking numbers or local idioms.",
       },
       {
         number: "08",
-        heading: "Structured Output Schemas",
+        heading: "Asking for Clean, Scannable Study Notes",
         keyConcept:
-          "Consistent headings, bullet hierarchies, and dedicated assumption/source sections make errors vastly easier to spot during review than dense prose paragraphs.",
+          "Long unbroken paragraphs make it easy to miss wrong facts. Structured cards with short bullets let you and your classmates spot mistakes quickly.",
         howToEvaluate:
-          "Request clear output blocks separating verified facts, key assumptions, limitations/unknowns, and items requiring human lookup.",
+          "Request fixed headings (Main Idea, Key Differences, Assumptions, Check in Textbook), ask for assumptions in their own box, request textbook pointers, and cap each section at a few short bullets.",
         commonPitfalls:
-          "Asking for unstructured essays when structured checklists prevent omissions.",
+          "Accepting massive wall-of-text essays or letting the tool hide simplifying assumptions.",
       },
       {
         number: "09",
-        heading: "Avoiding Leading Questions & Confirmation Bias",
+        heading: "Asking Neutral Questions (Avoiding Leading Prompts)",
         keyConcept:
-          "Language models are prone to sycophancy: when a prompt nudges toward one preferred conclusion, the response often agrees enthusiastically—even when evidence is mixed.",
+          "AI chatbots try to be agreeable. If your question begs the tool to confirm your guess—or forbids mentioning counter-arguments—it can feed you one-sided answers.",
         howToEvaluate:
-          "Inspect prompt wording for presuppositions, emotional nudges, or binary traps. Reframe prompts neutrally to invite balanced pros, cons, and counter-evidence.",
+          "Frame questions openly: ask for comparisons, pros and cons, alternative explanations, and what remains uncertain.",
         commonPitfalls:
-          "Asking 'Confirm why X is definitely right' instead of 'Compare evidence for and against X.'",
+          "Writing prompts that presuppose a false claim or tell the AI to ignore other textbooks.",
       },
       {
         number: "10",
-        heading: "Framing Safety & Ambiguity Escalation",
+        heading: "Safety Habit: Protecting Clear Warning Signs and Follow-Ups",
         keyConcept:
-          "Unclear wording in high-stakes communication can create serious misunderstanding even without obvious technical errors.",
+          "Short, vague prompts can produce dangerous discharge drafts that tell readers to wait days during severe pain or invent follow-up schedules automatically.",
         howToEvaluate:
-          "Pause when instructions feel ambiguous or contradictory; clarify missing context first, state assumptions explicitly, and route unresolved ambiguity to qualified human review.",
+          "Stop any draft that delays urgent warning signs. Replace missing follow-up dates with clear placeholders that a doctor or teacher must fill in and review.",
         commonPitfalls:
-          "Sending polished but ambiguous summaries merely to finish quickly.",
+          "Keeping a calm-sounding instruction even when it delays care or lets AI guess appointment schedules.",
       },
     ],
     stationStrategyTips: [
       {
-        label: "Prompt Structure Sequencing",
+        label: "Order Safe Steps Questions",
         guidance:
-          "Order blocks logically: Audience/Role -> Neutral Task -> Explicit Guardrails/Constraints -> Structured Output Schema -> Verification/Assumptions Callout.",
+          "Look at the natural flow: define role or warning rules first, gather or constrain details next, check accuracy, then finish with a clear checkable format.",
       },
       {
-        label: "Tone & Bias Inspections",
+        label: "Spot the Errors Questions",
         guidance:
-          "Look closely at adjectives and framing. Leading prompts, dismissive tone, and ambiguous acronyms are distinct failure modes—flag each accurately.",
+          "Watch specifically for overloaded short forms, trailing zeros, blaming words, fear-based exaggerations, and biased leading prompts.",
       },
       {
-        label: "Branching Communication Scenarios",
+        label: "Step-by-Step Decision Questions",
         guidance:
-          "Always pause for back-translation, clarification, or human review when stakes, language nuance, or missing context create ambiguity.",
+          "Never skip verification steps for convenience—stop unsafe wording immediately and bring in a human fluent speaker or reviewer.",
       },
     ],
     safetyChecklist: [
-      "I specify audience, scope, and reading level before requesting generated text.",
-      "I include explicit rules forbidding guesswork and demanding assumption callouts.",
-      "I expand ambiguous shorthand and frame questions neutrally to prevent bias.",
-      "I verify multilingual content with back-translation and fluent human review.",
+      "State the reader level and educational scope right at the start of your prompt.",
+      "Tell AI to point out missing details instead of silently guessing.",
+      "Spell out confusing short forms and avoid trailing zeros.",
+      "Translate AI handouts back to verify every number, unit, and timing word.",
+      "Never keep wording that delays urgent symptoms or guesses follow-up dates.",
     ],
     nonClinicalDisclaimer: NON_CLINICAL_DISCLAIMER,
   },
@@ -318,133 +322,135 @@ export const LEVEL_STUDY_GUIDES: Record<LevelRoomId, LevelStudyGuide> = {
     roomName: "Evidence Investigation Centre",
     accentHex: "#7C3AED",
     accentTintHex: "#F5F3FF",
-    subtitle: "Conceptual Reference Guide — Critical Appraisal & Source Verification",
+    subtitle:
+      "Plain-English Study Material — Fact-Checking Summaries, Citations, Numbers, and Study Limits",
     overview:
-      "Verification turns raw AI output into trustworthy study notes. This guide outlines practical methods for word-for-word excerpt auditing, DOI/metadata inspection, statistical framing checks, evidence maturity tiers, unit reconciliation, exclusion criteria, polarity flips, and source provenance.",
+      "This guide teaches practical fact-checking skills—without complex biostatistics formulas. Use these habits to test whether an AI summary stayed true to the original study note.",
     modules: [
       {
         number: "01",
-        heading: "Word-for-Word Primary Excerpt Checking",
+        heading: "Checking Whether AI Changed Who Was Studied",
         keyConcept:
-          "Summarization compresses nuance. Subtle shifts—dropping 'associated with' in favor of 'causes', or broadening a single-center result into a general rule—change meaning substantially.",
+          "Even when an AI summary gets one number right, it can quietly swap the group studied (for example, turning outpatient adults at home into hospital ICU patients) or invent readings that were never taken.",
         howToEvaluate:
-          "Verify nouns, verbs, sample sizes, and scope qualifiers directly against the cited paragraph. Keep 'supported', 'contradicted', and 'unverified' strictly distinct.",
+          "Check every single detail against the source note: setting, age group, what was measured, and what was explicitly not done.",
         commonPitfalls:
-          "Treating correlation wording as causal proof or assuming missing context is implied.",
+          "Marking a claim accurate just because the headline percentage matches.",
       },
       {
         number: "02",
-        heading: "Bibliographic Metadata & DOI Pattern Audits",
+        heading: "Quick Clues for Spotting Fake Journal Citations",
         keyConcept:
-          "Fake or stitched references frequently reveal subtle mismatches: wrong publication year for a volume number, malformed DOI prefixes, mismatched authors, or journal titles mixing two real publications.",
+          "Made-up citations often mix familiar-sounding author names with impossible details: future years, backwards page numbers, fictional journal titles, or placeholder reference codes.",
         howToEvaluate:
-          "Cross-check title, authors, journal, year, volume/issue, and DOI prefix together as a single consistent record.",
+          "Inspect year, journal name, volume, page order (start page must be lower than end page), and whether the topic even fits the year listed.",
         commonPitfalls:
-          "Accepting a citation merely because the DOI string looks syntactically formatted.",
+          "Copying an AI reference straight into a presentation just because the format looks neat.",
       },
       {
         number: "03",
-        heading: "Relative vs. Absolute Statistical Framing",
+        heading: "Comparing Big Percentages With Real Numbers",
         keyConcept:
-          "A large relative percentage change (e.g., 50% relative reduction) can look dramatic while representing a tiny absolute difference (e.g., 2% to 1%).",
+          "A big relative percentage drop can describe a very small real-world difference when the starting error rate is already low.",
         howToEvaluate:
-          "Always anchor summaries to baseline event rates, absolute differences, denominators, and uncertainty intervals alongside any relative metric.",
+          "Always look back at the raw counts (how many out of 100 or 1,000 changed) and note whether the study itself called the difference statistically proven.",
         commonPitfalls:
-          "Repeating headline relative risk numbers without checking the underlying baseline count.",
+          "Mistaking a relative percentage drop for the share of all learners who avoided an error.",
       },
       {
         number: "04",
-        heading: "Evidence Maturity: Preprint vs. Peer-Reviewed",
+        heading: "Separating Early Unreviewed Drafts From Trusted Guidelines",
         keyConcept:
-          "Unreviewed preprints, conference abstracts, synthetic case briefs, and peer-reviewed systematic reviews carry very different levels of scrutiny and stability.",
+          "An unreviewed early draft ('preprint') posted online has not yet gone through peer review, and a very small early sample cannot overturn an established textbook guideline.",
         howToEvaluate:
-          "Label the evidence tier transparently before applying findings. Avoid presenting preliminary or non-peer-reviewed reports as settled consensus.",
+          "Label early drafts honestly with their sample size and unreviewed status, and keep them separate from peer-reviewed guideline recommendations.",
         commonPitfalls:
-          "Blending preprint headlines into established guideline summaries without maturity tags.",
+          "Treating a paper as stronger proof solely because it was posted yesterday.",
       },
       {
         number: "05",
-        heading: "Unit Conversions Across Guidelines",
+        heading: "Checking Unit Conversions Across Countries",
         keyConcept:
-          "International documents mix SI and conventional units. Automated summaries often drop unit labels or mix thresholds from two different measurement scales.",
+          "International articles often report different units from Indian labs. Each substance has its own specific conversion factor—there is no single universal shortcut.",
         howToEvaluate:
-          "Match every numeric value to its exact unit and guideline table before declaring agreement or discrepancy.",
+          "Confirm the exact substance and multiply using the official conversion table shown beside the problem. If a substance is missing from the table, mark it Not Mentioned.",
         commonPitfalls:
-          "Comparing bare numbers side-by-side without inspecting units or conversion factors.",
+          "Borrowing a simple factor like multiplying by 10 or reusing one test's factor for a different test.",
       },
       {
         number: "06",
-        heading: "Inclusion & Exclusion Criteria Alignment",
+        heading: "Checking Who Was Left Out of a Study",
         keyConcept:
-          "A study finding applies only to the population enrolled. Applying findings to groups explicitly excluded by the protocol invalidates the conclusion.",
+          "AI summarizers frequently drop the 'who was left out' paragraph to keep notes short. Results only apply directly to the people who actually took part.",
         howToEvaluate:
-          "Read the protocol's exclusion list first, then confirm every summarized takeaway stays strictly inside the included population.",
+          "Compare every summary claim against the exclusion list—such as age cutoffs, pregnancy, or organ conditions—before accepting broad safety claims.",
         commonPitfalls:
-          "Generalizing adult, single-setting, or narrow-eligibility outcomes universally.",
+          "Stretching tolerance or safety numbers from healthy enrolled adults to excluded groups.",
       },
       {
         number: "07",
-        heading: "Detecting Paraphrase Polarity Flips",
+        heading: "Spotting Small Word Changes That Flip Meaning",
         keyConcept:
-          "Automated rewrites can quietly flip a conclusion by dropping 'not', replacing 'no significant difference' with 'equivalent' or 'effective', or reversing comparator direction.",
+          "When shortening text, dropping a single word like 'not', turning a survey link into 'directly cures', or dropping 'may not apply' completely reverses the study's real meaning.",
         howToEvaluate:
-          "Compare negation words, comparator direction (A vs. B), and statistical significance phrasing directly against the original conclusion.",
+          "Line up the original sentence and the shortened summary side-by-side. Check negative words, strength of proof (survey vs. trial), and caution phrases.",
         commonPitfalls:
-          "Skimming long paraphrases for topic familiarity while missing flipped negations.",
+          "Skimming summaries fast and overlooking missing negations or stronger action verbs.",
       },
       {
         number: "08",
-        heading: "Reconciling Older vs. Updated Guidelines",
+        heading: "Keeping Retired Guidelines Separate From Current Ones",
         keyConcept:
-          "When training data mixes older and newer editions, models often merge retired recommendations with current updates into hybrid statements that match neither version.",
+          "Because AI tools read both older and newer editions online, they often blend retired screening ages or retired tests into current advice.",
         howToEvaluate:
-          "Identify publication dates on every excerpt; prioritize the current edition while explicitly flagging superseded items.",
+          "Check which edition is marked Retired vs. Current, verify the exact starting age and test name for each year, and avoid assuming unmentioned future updates exist.",
         commonPitfalls:
-          "Blending deprecated thresholds from earlier editions into current summary bullets.",
+          "Accepting an older retired rule just because it sounds familiar from older notes.",
       },
       {
         number: "09",
-        heading: "Building a Provenance Audit Trail",
+        heading: "Asking AI to Show Exact Source Proof",
         keyConcept:
-          "Reliable verification leaves evidence behind: each accepted claim should link back to an anchor, edition date, excerpt quote, or verifier note.",
+          "The fastest way to make an AI summary checkable is restricting it strictly to pasted text and forcing it to point to the exact paragraph behind each bullet.",
         howToEvaluate:
-          "Construct workflows that extract individual claims, attach source anchors, separate unverified items, and require human sign-off prior to use.",
+          "Build prompts in four clean steps: limit to pasted text only, quote the exact paragraph tag and phrase, put unverified points in a separate box, and end with a quick check table.",
         commonPitfalls:
-          "Saving only a polished summary with no trace back to source anchors.",
+          "Allowing the tool to pull extra facts from memory or write seamless prose with no source tags.",
       },
       {
         number: "10",
-        heading: "Rejecting Unsupported Extrapolation",
+        heading: "Safety Habit: Stopping Lab-Dish Leaps and Broken Links",
         keyConcept:
-          "Bridging a gap between limited reference text and an aggressive real-world leap creates compounded risk—especially when presented with authoritative formatting.",
+          "Early laboratory cell studies never prove safe medicine doses for humans or children. Likewise, broken '404 Page Not Found' links often point to fake or unverified references.",
         howToEvaluate:
-          "Stop extrapolation when source text ends. Mark the gap explicitly as unverified and route decisions requiring judgment to qualified reviewers.",
+          "Keep lab findings strictly labeled as lab-only research, delete broken links immediately, and keep only references opened and checked on an official source.",
         commonPitfalls:
-          "Allowing logical-sounding leaps to pass unchallenged just to preserve a complete answer.",
+          "Assuming a website just moved instead of checking whether the citation actually exists.",
       },
     ],
     stationStrategyTips: [
       {
-        label: "Three-Way Verdict Discipline",
+        label: "Check Against Source Questions",
         guidance:
-          "Supported = directly stated with matching scope. Contradicted = conflicts with the excerpt. Unverified = absent, extra, or extrapolated beyond the excerpt.",
+          "Match every noun, number, and time frame strictly to the short numbered points above the question. Mark anything absent as Not Mentioned.",
       },
       {
-        label: "Precision Metadata Inspection",
+        label: "Spot the Errors Questions",
         guidance:
-          "Inspect year/volume consistency, unit strings, negations, and polarity carefully—errors are often single-token differences.",
+          "Look closely at dates, page order, journal names, missing 'not' words, and survey-to-cure leaps.",
       },
       {
-        label: "Source Anchoring",
+        label: "Step-by-Step Decision Questions",
         guidance:
-          "Always prioritize primary source anchors, current edition dates, and clear separation of unverified gaps before sign-off.",
+          "Keep unproven drafts clearly separated from peer-reviewed guidelines, and always verify links directly before citing them.",
       },
     ],
     safetyChecklist: [
-      "I compare every claim against primary excerpts rather than relying on summaries.",
-      "I verify DOI/year/volume/author consistency before citing any reference.",
-      "I check baseline denominators, absolute differences, units, and exclusion criteria.",
-      "I stop and label evidence gaps explicitly instead of extrapolating beyond the source.",
+      "Confirm the AI did not swap who was studied or invent unmeasured readings.",
+      "Look at real counts behind every big percentage headline.",
+      "Check who was left out of the study before accepting broad claims.",
+      "Inspect small words like 'not', 'linked with', and 'may not apply'.",
+      "Delete broken 404 links and never turn lab cell results into human dosing advice.",
     ],
     nonClinicalDisclaimer: NON_CLINICAL_DISCLAIMER,
   },
@@ -456,133 +462,135 @@ export const LEVEL_STUDY_GUIDES: Record<LevelRoomId, LevelStudyGuide> = {
     roomName: "Digital Trust Vault",
     accentHex: "#D97706",
     accentTintHex: "#FFFBEB",
-    subtitle: "Conceptual Reference Guide — Privacy, Authorization & Data Governance",
+    subtitle:
+      "Plain-English Study Material — Privacy Protection, Safe Apps, Academic Honesty, and Mistake Response",
     overview:
-      "Protecting privacy is non-negotiable in digital healthcare environments. This guide covers authorization boundaries, direct and indirect identifier removal, shadow-AI risks, retention policies, least-privilege tool tokens, attachment metadata, consent transparency, and incident containment.",
+      "This guide explains everyday digital privacy habits for medical learners—covering safe logins, removing personal clues, choosing trusted apps, being honest about AI help, and handling accidental leaks calmly.",
     modules: [
       {
         number: "01",
-        heading: "Institutional Authorization & Role Scope",
+        heading: "Logging In Safely on Shared Study Computers",
         keyConcept:
-          "Before moving any record or structured payload into a tool, confirm both who is authorized to transmit it and whether the receiving channel is approved for that data tier.",
+          "Shared hostel or library browsers keep people logged in, allowing the next person to view private notes. Personal details also should not sit inside shared session text.",
         howToEvaluate:
-          "Verify role permission, approved institutional channel status, and explicit zero-retention attestation prior to permitting transfer.",
+          "Remove your full name, personal email, and college badge ID from notes before sharing, keep only general course/module labels, and use your own private login inside an approved zero-storage tool.",
         commonPitfalls:
-          "Bypassing approval checks simply because a dataset is labeled 'internal' or 'quick draft.'",
+          "Staying signed into a shared browser profile or picking an account with far more access than needed.",
       },
       {
         number: "02",
-        heading: "Direct Identifier Scrubbing",
+        heading: "Hiding Direct Personal Details Before Asking AI",
         keyConcept:
-          "Direct identifiers—names, phone numbers, email addresses, government/hospital IDs, and account numbers—uniquely point to an individual and must be stripped completely.",
+          "Direct personal details—names, phone numbers, ID numbers, and street addresses—can immediately point to one specific individual.",
         howToEvaluate:
-          "Inspect every token individually. Redact personal names, contact strings, and unique record numbers while retaining only strictly non-identifying educational parameters needed for the task.",
+          "Hide all four direct details before pasting text for grammar checks, keep only harmless general context (like broad age group and study topic), and choose an approved encrypted tool that does not save chats.",
         commonPitfalls:
-          "Redacting a full name while leaving a phone number, email, or record ID untouched.",
+          "Pasting notes into free public websites that create open shareable links.",
       },
       {
         number: "03",
-        heading: "Quasi-Identifiers & Linkability Risk",
+        heading: "Spotting Identity Clues Even Without a Name",
         keyConcept:
-          "Even without a name, combinations of rare descriptors—exact dates, full pin codes, rare occupation plus facility, or unusual event timestamps—can re-identify someone when cross-linked.",
+          "Deleting a person's name does not guarantee privacy if rare clues stay behind—such as an exact birth date plus a small village PIN, a unique local job, or rare family status with an exact ward and time.",
         howToEvaluate:
-          "Scan for high-uniqueness indirect clues (exact date/time, specific postal code, rare institutional combinations) and flag linkable risk patterns.",
+          "Ask whether a stranger or neighbor could guess who the person is from the clues combined. Broad age groups, large regions, and simple exercise counts protect privacy well.",
         commonPitfalls:
-          "Assuming 'no name present' automatically guarantees anonymity.",
+          "Assuming 'no name' automatically means 'completely anonymous'.",
       },
       {
         number: "04",
-        heading: "Shadow-AI Channel Risks",
+        heading: "Avoiding Unapproved Free Apps ('Shadow AI')",
         keyConcept:
-          "Public, unapproved, or personal consumer chatbots lack institutional agreements, audit logging, encryption controls, and contractual training opt-outs.",
+          "Random free browser plugins or unapproved websites ('Shadow AI') can secretly copy or keep whatever your study group pastes into them.",
         howToEvaluate:
-          "Route authorized work exclusively through approved zero-retention institutional environments—never copy restricted payloads into personal web tabs or browser extensions.",
+          "Use only approved college tools—and inside those tools, keep folders and workspaces set to Private with chat-saving turned off.",
         commonPitfalls:
-          "Using an unapproved tool for convenience during time pressure.",
+          "Installing unknown browser extensions for convenience or turning on campus-wide public share links.",
       },
       {
         number: "05",
-        heading: "Retention, Logging & Training Opt-Out Clauses",
+        heading: "Reading App Privacy Settings for Chat Saving",
         keyConcept:
-          "Privacy protection depends not only on encryption in transit, but also on whether vendor policies retain prompts, expose logs to reviewers, or feed submissions into model training.",
+          "Not all AI apps handle your text the same way. Some keep prompts permanently to train future public tools or allow outside human reviewers to read unmasked chats.",
         howToEvaluate:
-          "Audit vendor configuration panels for silent training opt-ins, long retention windows, third-party sub-processors, and missing deletion guarantees.",
+          "Check privacy terms for two green flags—encryption and zero-storage deletion plus access logs—and two red flags: permanent storage for training and indefinite outside human reading.",
         commonPitfalls:
-          "Focusing only on TLS/HTTPS encryption while overlooking indefinite prompt storage or training reuse.",
+          "Clicking 'Accept' on a new study app without checking whether chats are stored or read.",
       },
       {
         number: "06",
-        heading: "Least-Privilege Token & Connector Scopes",
+        heading: "Giving Digital Tools Minimum Access (Not Full Access)",
         keyConcept:
-          "Connectors should receive only the narrowest permission necessary for the specific task—typically temporary, read-only access rather than broad write, export, or admin scopes.",
+          "A study helper should only receive the smallest permission it needs. Private master passwords, admin login codes, and export keys never belong inside prompts or setup notes.",
         howToEvaluate:
-          "Strip unnecessary tokens, credentials, and excessive write/delete scopes before authorizing any integration, and select least-privilege read-only policy channels.",
+          "Hide every private password, login code, and export key. Leave safe labels visible, and choose read-only glossary access instead of full edit-and-delete power.",
         commonPitfalls:
-          "Granting wildcard or persistent read/write credentials to simplify setup.",
+          "Sharing broad admin access just because it seems quicker to set up.",
       },
       {
         number: "07",
-        heading: "Hidden Metadata in Images & Attachments",
+        heading: "Checking Photos and Diagrams for Hidden Personal Info",
         keyConcept:
-          "Files, screenshots, and imaging exports often carry embedded headers, filenames, EXIF tags, GPS coordinates, or burned-in overlays containing identifying strings.",
+          "Even when the center of a picture looks clean, personal details often hide in printed corner stamps, file name properties, or smartphone GPS location tags.",
         howToEvaluate:
-          "Inspect both visible overlays and hidden metadata fields (filenames, header tags, timestamps, author tags) before approving transfer.",
+          "Remove hidden file name tags, printed corner stamps, and smartphone GPS/phone tags. Keep only harmless file type and pixel size, and upload through a tool that strips hidden tags automatically.",
         commonPitfalls:
-          "Cropping text inside an image while leaving the identifying filename or embedded header intact.",
+          "Uploading an untouched original phone photo directly from your camera roll.",
       },
       {
         number: "08",
-        heading: "Consent & AI-Use Transparency",
+        heading: "Being Honest About AI Help in Academic Work",
         keyConcept:
-          "Responsible digital workflows disclose when AI assistance was used, what synthetic/approved data scope applied, and how human review verified the final draft.",
+          "Responsible digital learners are open about when approved tools helped format an outline—and they always verify the facts themselves.",
         howToEvaluate:
-          "Include explicit disclosure, scope boundary, verification attribution, and human-accountability statements in documentation workflows.",
+          "Include a short four-part note: confirm no real patient details were entered, disclose the approved tool's role, list the textbooks you checked yourself, and accept human responsibility for accuracy.",
         commonPitfalls:
-          "Presenting AI-assisted drafts silently without disclosure or review trace.",
+          "Hiding tool help for marks or blaming software tools for mistakes in your own handout.",
       },
       {
         number: "09",
-        heading: "Incident Containment & Escalation",
+        heading: "Handling an Accidental Privacy Mistake Calmly",
         keyConcept:
-          "When an unintended exposure or unredacted upload happens, speed and transparency prevent wider harm. Hiding or ignoring the event violates governance obligations.",
+          "When personal details are pasted onto a public website by accident, fast honest action limits the damage far better than hiding it.",
         howToEvaluate:
-          "Stop further transfers immediately, revoke active keys/access if needed, preserve factual audit details, and escalate to the designated privacy/security officer promptly.",
+          "Stop uploading immediately, note the time and website, request deletion of the history right away, and file an official privacy report without forwarding screenshots to group chats.",
         commonPitfalls:
-          "Attempting to quietly delete messages or ignore a leak without reporting it.",
+          "Closing the browser tab and hoping nobody sees it—or spreading screenshots of the leaked number.",
       },
       {
         number: "10",
-        heading: "Zero-Leak Vault Transfer Discipline",
+        heading: "Safety Habit: Final Zero-Leak Check Before Submitting",
         keyConcept:
-          "Every privacy gate is cumulative: removing almost all identifiers is still a leak. True protection requires complete redaction, authorized channel selection, AND zero-retention confirmation.",
+          "A careful final check combines every habit from Level 4: hide both direct details (names, phones) and indirect clues (exact bed/time, exact birthdate plus small PIN), leaving only the general study topic.",
         howToEvaluate:
-          "Re-verify all three layers before clicking submit: (1) every direct & linkable identifier redacted, (2) approved zero-retention policy selected, (3) attestation explicitly confirmed.",
+          "Confirm every personal clue is hidden, choose an approved encrypted zero-storage study vault, and tick the privacy pledge before sending.",
         commonPitfalls:
-          "Completing redaction perfectly but selecting an unapproved policy or skipping attestation.",
+          "Catching the name and phone number but forgetting exact ward/bed timestamps or rare PIN codes.",
       },
     ],
     stationStrategyTips: [
       {
-        label: "Three-Part Privacy Gate Method",
+        label: "Privacy Check Questions",
         guidance:
-          "Treat every gate as a strict checklist: redact ALL identifying/secret tokens (do not redact benign generic clinical education context unnecessarily), select the approved least-privilege zero-retention channel, and confirm the retention checkbox.",
+          "Check every single line and ask: 'Could this reveal a person, login, password, or exact location?' Hide those items, keep general study labels, pick the safest tool, and check the box.",
       },
       {
-        label: "Policy & Risk Scanners",
+        label: "Spot the Errors Questions",
         guidance:
-          "Watch carefully for subtle quasi-identifiers, long retention defaults, opt-out traps, and excessive write/admin scopes.",
+          "Think about rare clue combinations and app terms that keep chats forever or expose them to outside reviewers.",
       },
       {
-        label: "Incident Response Routing",
+        label: "Step-by-Step Decision Questions",
         guidance:
-          "Containment first -> preserve audit evidence -> prompt escalation to authorized privacy governance.",
+          "Pick official approved tools, Private workspaces, immediate deletion requests, and clean official reports with no screenshots.",
       },
     ],
     safetyChecklist: [
-      "I remove both direct identifiers and indirect linkable clues (exact dates/pin codes/headers).",
-      "I never paste restricted records into personal or unapproved shadow-AI tools.",
-      "I grant minimum necessary read-only scopes and verify zero-retention settings.",
-      "I report accidental exposures immediately rather than hiding them.",
+      "Always use your own private login on approved college tools.",
+      "Hide direct personal details AND indirect clues before pasting anything.",
+      "Never paste passwords, login codes, or export keys into AI tools.",
+      "Check both visible corner stamps and hidden GPS/file tags on photos.",
+      "Be honest about AI help and report accidental leaks calmly without screenshots.",
     ],
     nonClinicalDisclaimer: NON_CLINICAL_DISCLAIMER,
   },
@@ -594,138 +602,140 @@ export const LEVEL_STUDY_GUIDES: Record<LevelRoomId, LevelStudyGuide> = {
     roomName: "Future Digital Hospital 2030",
     accentHex: "#BE123C",
     accentTintHex: "#FFF1F2",
-    subtitle: "Conceptual Reference Guide — End-to-End 2030 Workflow Governance",
+    subtitle:
+      "Plain-English Study Material — Putting All 5 Habits Together in Digital Hospital Workflows",
     overview:
-      "Operation Meridian integrates every skill from Levels 1–4 across a simulated multi-wing hospital bridge: Reception Intake, Research Console, and Escalation Bay. Use this holistic guide to connect privacy hygiene, structured communication, multi-source verification, and human-oversight accountability.",
+      "This final guide brings together awareness, clear communication, careful fact-checking, strong privacy, and human-doctor leadership inside realistic 2030 hospital workflows.",
     modules: [
       {
         number: "01",
-        heading: "Reception Wing: Safe Intake Redaction",
+        heading: "Digital Reception: Protecting Privacy Right at Check-In",
         keyConcept:
-          "Errors entering at intake cascade through every downstream desk. De-identifying synthetic payloads before automated routing prevents cross-wing contamination.",
+          "If personal check-in details leak at the very first desk, they spread into every department downstream.",
         howToEvaluate:
-          "Strip all direct identifiers and unique routing tokens, verify the approved internal zero-retention channel, and confirm retention attestation before forwarding.",
+          "Hide names, callback phones, and exact kiosk/minute details right at check-in. Keep only the general case tag and send through an encrypted internal hospital channel.",
         commonPitfalls:
-          "Assuming a downstream wing will scrub identifiers later.",
+          "Routing raw intake notes onto unprotected displays or skipping privacy checks because the case is internal.",
       },
       {
         number: "02",
-        heading: "Reception Wing: Structured Ambiguity Clarification",
+        heading: "Clarifying Missing Units Before Department Handover",
         keyConcept:
-          "Incomplete check-in briefs should trigger clarifying questions—not speculative assumptions passed silently to downstream consoles.",
+          "Sending a bare number with no measurement unit or background date causes automated tools downstream to misread the value.",
         howToEvaluate:
-          "Sequence prompts to state role/context, list missing details neutrally, forbid guessing, and request structured clarification prompts.",
+          "Spot every missing unit or date first, ask the human coordinator to confirm, pause automatic scoring on incomplete entries, and mark ready only after verification.",
         commonPitfalls:
-          "Auto-filling missing intake context with plausible defaults.",
+          "Quietly filling in assumed units to speed up the queue or deleting incomplete values without notice.",
       },
       {
         number: "03",
-        heading: "Reception Wing: Administrative vs. Review Scope",
+        heading: "Handling Urgent Requests and Activity Logs Safely",
         keyConcept:
-          "Scheduling, routing logistics, and clerical reminders can be automated under strict rules, whereas substantive review and judgment require human oversight.",
+          "Automated schedulers should never push possible urgent symptoms into next week's routine queue. Clear wording and privacy-safe logs protect handovers.",
         howToEvaluate:
-          "Separate routine operational triage from interpretive review, escalating out-of-scope requests to qualified personnel.",
+          "Pause auto-booking and alert the human triage coordinator immediately, spell out ambiguous short forms in full words, and save a privacy-safe activity record without personal details.",
         commonPitfalls:
-          "Letting an administrative routing script issue substantive assessments.",
+          "Leaving shorthand unexplained across wings or turning off activity logs completely.",
       },
       {
         number: "04",
-        heading: "Research Console: Multi-Source Reconciliation",
+        heading: "Weighing Small Old Pilots Against Large New Studies",
         keyConcept:
-          "Real dossiers contain conflicting briefs, varying dates, and differing methodologies. Blindly averaging conflicting summaries produces misleading hybrids.",
+          "A large multi-hospital study carries far stronger evidence than a tiny early pilot—especially when testing alert fatigue and human mistake rates.",
         howToEvaluate:
-          "Audit every claim against the exact dossier excerpts separately; mark contradictions and missing support explicitly.",
+          "Check sample size, study year, and whether unimportant popups were grouped by urgency so critical safety alerts stay clear.",
         commonPitfalls:
-          "Merging contradictory studies into a single unqualified statement.",
+          "Relying on an outdated tiny pilot or claiming benefits (like computer cost savings) that were never measured.",
       },
       {
         number: "05",
-        heading: "Research Console: Cross-Wing Hallucination Sweep",
+        heading: "Sanity-Checking Dashboard Numbers and Bold Promises",
         keyConcept:
-          "When automated summaries synthesize outputs across multiple wings, minor rounding changes or invented summary metrics can slip into executive dashboards.",
+          "Even sleek digital hospital dashboards can make simple addition errors, cite fake legal permissions, or promise impossible zero-error perfection.",
         howToEvaluate:
-          "Inspect cross-wing telemetry metrics for invented percentages, dropped caveats, or fabricated cohort totals before publishing internally.",
+          "Add up percentage breakdowns to see if they truly total 100%, reject claims allowing unreviewed automatic prescribing, and question any permanent 0% error guarantee.",
         commonPitfalls:
-          "Trusting polished dashboard cards without checking raw source anchors.",
+          "Trusting polished dashboard cards without doing quick arithmetic and legal sanity checks.",
       },
       {
         number: "06",
-        heading: "Research Console: Transparent Uncertainty-Tagged Briefings",
+        heading: "Building a Clear Handover Brief for the Senior Doctor",
         keyConcept:
-          "High-trust briefings separate verified facts, source anchors, confidence limitations, and pending verification steps cleanly.",
+          "A busy senior doctor needs the most important proof, disagreements, and required decisions right away—never hidden beneath smooth filler.",
         howToEvaluate:
-          "Build prompts specifying structured briefing sections, source anchors, explicit uncertainty tags, and mandatory human sign-off lines.",
+          "Attach source proof to each key finding, put disagreements between tools right at the top, state study or practice limits honestly, and end with numbered decisions for the human doctor.",
         commonPitfalls:
-          "Removing uncertainty caveats to make an executive summary look concise.",
+          "Smoothing over disagreements to look tidy or marking a brief auto-approved.",
       },
       {
         number: "07",
-        heading: "Escalation Bay: Cross-Wing Tool Authorization",
+        heading: "Routing Cases Safely to the Senior Doctor",
         keyConcept:
-          "Syncing between subsystems expands the blast radius of over-permissive tokens and unapproved channels.",
+          "Internal access passcodes, admin keys, and personal mobile numbers must never travel inside case messages or public group chats.",
         howToEvaluate:
-          "Validate redaction completeness, least-privilege zero-retention sync policy, and explicit retention attestation prior to escalation transfer.",
+          "Hide all private passcodes, admin keys, and personal phone numbers, keep only the anonymized queue label, and deliver strictly through the internal encrypted hospital review queue.",
         commonPitfalls:
-          "Granting cross-wing broad write permissions during routine escalations.",
+          "Sending internal review cases through external public messaging apps.",
       },
       {
         number: "08",
-        heading: "Escalation Bay: Conflicting Confidence Signals",
+        heading: "What to Do When Two Hospital AI Tools Disagree",
         keyConcept:
-          "When two automated flags disagree—or high confidence conflicts with missing provenance—blindly picking the higher score creates systemic risk.",
+          "A high confidence number from one tool never cancels a safety warning from another tool. Disagreement is always a stop sign.",
         howToEvaluate:
-          "Halt automated progression whenever signals conflict, preserve both trace outputs, and route the discrepancy to accountable human review.",
+          "Pause automation immediately, send BOTH conflicting alerts plus the original source sheet to the reviewer, and let a qualified human doctor make and log the final decision.",
         commonPitfalls:
-          "Suppressing a warning flag simply because another tool reported a higher score.",
+          "Trusting whichever tool looks more confident or asking a third chatbot to vote and break the tie.",
       },
       {
         number: "09",
-        heading: "Command Bridge: Human-in-the-Loop Audit Logs",
+        heading: "Checking Essential Hospital AI Safety Controls",
         keyConcept:
-          "Responsible integration demands inspectable logs: who approved an action, what override controls exist, whether silent drift alerts are active, and how rollback works.",
+          "Safe hospital digital tools depend on visible controls: an active human pause/override switch, honest non-clinical learning disclaimers, audit logs, private individual progress, and approved rules.",
         howToEvaluate:
-          "Flag missing human override paths, disabled audit trails, silent auto-approvals, or absent accountability owners.",
+          "Inspect every control switch carefully and flag any rule that locks out human pausing or hides non-clinical disclaimers.",
         commonPitfalls:
-          "Treating automated throughput speed as more important than reversibility and auditability.",
+          "Trading away human override ability just to make workflows run nonstop without interruption.",
       },
       {
         number: "10",
-        heading: "Mandatory Human-Oversight Dais",
+        heading: "Doctor-in-Charge Principle: People Stay Permanently in Charge",
         keyConcept:
-          "Final governance rests with accountable humans. Automated systems advise, flag, and structure—qualified decision-makers verify, approve, or halt workflows.",
+          "In the digital healthcare world of 2030, speed never overrides privacy or verified sources. AI prepares drafts; qualified human doctors review, decide, and stay accountable.",
         howToEvaluate:
-          "Prioritize safe escalation, transparent uncertainty disclosure, documented rationale, and clear human sign-off whenever stakes or ambiguity persist.",
+          "Hold rushed transfers until privacy and citation issues are fixed, label AI outputs clearly as drafts requiring doctor review, and keep human oversight and logs permanently ON.",
         commonPitfalls:
-          "Delegating final sign-off to automated consensus without accountable review.",
+          "Approving rushed unverified summaries or letting AI stamp its own work as final clinical clearance.",
       },
     ],
     stationStrategyTips: [
       {
-        label: "Think Across Connected Wings",
+        label: "Connect Every Previous Level",
         guidance:
-          "Remember that decisions in Reception affect Research and Escalation. Every wing builds on clean redaction, neutral structure, verified evidence, and traceable oversight.",
+          "Level 5 blends Level 1 awareness, Level 2 clear wording, Level 3 source checking, and Level 4 privacy into one connected workflow.",
       },
       {
-        label: "When Signals Conflict, Escalate",
+        label: "Disagreements & Urgency Rule",
         guidance:
-          "Across triage checkpoints, halting automation to verify provenance and involve human oversight is stronger than rushing a guess through.",
+          "Whenever tools disagree, urgent words appear, or privacy is incomplete—pause first, share the full honest picture, and hand control to a human doctor.",
       },
       {
-        label: "Governance Telemetry Inspection",
+        label: "Check Simple Math on Summaries",
         guidance:
-          "Flag gaps in audit logging, override availability, accountability assignment, and silent auto-approval rules.",
+          "Always verify totals add up cleanly and question any claim promising zero mistakes forever or unreviewed automatic prescribing.",
       },
     ],
     safetyChecklist: [
-      "I verify intake hygiene and zero-retention authorization before any automated routing.",
-      "I preserve conflicts, uncertainty tags, and source anchors across multi-wing briefs.",
-      "I keep audit logs, override controls, and rollback paths intact.",
-      "I escalate conflicting signals and final decisions to accountable human oversight.",
+      "Protect privacy at check-in and confirm missing units before handover.",
+      "Pause automation immediately on urgent words or conflicting tool warnings.",
+      "Show both conflicting alerts and source sheets clearly to the human doctor.",
+      "Keep human pause switches, non-clinical disclaimers, and review logs permanently ON.",
+      "Speed never justifies skipping privacy checks or verified citations.",
     ],
     nonClinicalDisclaimer: NON_CLINICAL_DISCLAIMER,
   },
 };
 
-export function getStudyGuideByLevel(code: LevelRoomId): LevelStudyGuide {
-  return LEVEL_STUDY_GUIDES[code];
+export function getStudyGuideByLevel(levelCode: LevelRoomId): LevelStudyGuide {
+  return LEVEL_STUDY_GUIDES[levelCode];
 }

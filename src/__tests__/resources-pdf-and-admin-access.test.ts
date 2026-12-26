@@ -13,6 +13,7 @@ import { GET as resourcePdfGet } from "@/app/api/resources/[levelCode]/pdf/route
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import { LEVEL_STUDY_GUIDES } from "@/data/resources/level-study-guides";
+import { ALL_SERVER_CHALLENGES } from "@/data/kb/registry";
 import { setSandboxAdminRoleOverrideForTests } from "@/lib/admin/auth";
 import { resetSandboxAdminSecurityStore } from "@/lib/admin/security";
 import { resetSandboxAdminStore } from "@/lib/admin/store";
@@ -67,6 +68,27 @@ describe("Study Resource PDFs, Hologram/Watermark Compliance, Mobile Header & Ad
       ["Medical", "Competency", "Certified"].join(" "),
     ];
 
+    const leakedQuizSpecifics = [
+      "aarav kulkarni",
+      "meera subramanian",
+      "vikramaditya joshi",
+      "siddharth verma",
+      "kavya menon",
+      "15.0 meq",
+      "18.0",
+      "24.0 mg",
+      "iso-2030-auto",
+      "68%",
+      "2039",
+      "1928",
+      "10.99999",
+      "postgres://",
+      "whsec_",
+      "sk_live_",
+      "rt_user_",
+      "hmac-sha256",
+    ];
+
     for (const levelCode of ALL_LEVELS) {
       const guide = LEVEL_STUDY_GUIDES[levelCode];
       expect(guide.modules).toHaveLength(10);
@@ -74,6 +96,11 @@ describe("Study Resource PDFs, Hologram/Watermark Compliance, Mobile Header & Ad
       const combinedText = JSON.stringify(guide).toLowerCase();
       for (const phrase of bannedPhrases) {
         expect(combinedText).not.toContain(phrase.toLowerCase());
+      }
+      for (const leak of leakedQuizSpecifics) {
+        expect(combinedText, `Study guide ${levelCode} leaked: ${leak}`).not.toContain(
+          leak
+        );
       }
       expect(combinedText).not.toContain("requiredhotspotids");
       expect(combinedText).not.toContain("expectedverdicts");
@@ -83,6 +110,30 @@ describe("Study Resource PDFs, Hologram/Watermark Compliance, Mobile Header & Ad
       const pdfBuf = await renderLevelStudyGuidePdfBuffer(levelCode);
       expect(pdfBuf.byteLength).toBeGreaterThan(2500);
       expect(pdfBuf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    }
+
+    // Verify all 50 challenges define plain-English scenarioParagraph and contain zero DevOps jargon
+    expect(ALL_SERVER_CHALLENGES).toHaveLength(50);
+    const forbiddenDevOpsTerms = [
+      "postgres://",
+      "whsec_",
+      "sk_live_",
+      "rt_user_",
+      "hmac-sha256",
+      "eyjhbgcioijiuzi1niis",
+    ];
+    for (const challenge of ALL_SERVER_CHALLENGES) {
+      expect(
+        challenge.scenarioParagraph?.trim().length ?? 0,
+        `${challenge.stationId} missing scenarioParagraph`
+      ).toBeGreaterThanOrEqual(40);
+      const challengeText = JSON.stringify(challenge).toLowerCase();
+      for (const term of forbiddenDevOpsTerms) {
+        expect(
+          challengeText,
+          `${challenge.stationId} contains technical jargon: ${term}`
+        ).not.toContain(term);
+      }
     }
   });
 

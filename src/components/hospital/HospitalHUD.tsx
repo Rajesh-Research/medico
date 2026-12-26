@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
   Bot,
+  Box,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +24,6 @@ import {
   Unlock,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import {
   getRoomById,
@@ -31,6 +32,7 @@ import {
   HOSPITAL_STATIONS,
   LOBBY_PORTALS,
 } from "@/data/hospital-layout";
+import { getInteractionTypeLabel } from "@/data/kb/helpers";
 import type { PublicChallengePayload } from "@/data/kb/types";
 import { getRandomizedRoomStations } from "@/lib/assessment/randomize";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
@@ -112,6 +114,34 @@ export function HospitalHUD({
       questionOrderSeed
     );
   }, [activeRoom, questionOrderSeed]);
+
+  const [dismissedFullScreen, setDismissedFullScreen] = React.useState(false);
+  const dismissedFullScreenRef = React.useRef(false);
+
+  // Reset dismissal whenever the user switches rooms or returns to lobby
+  React.useEffect(() => {
+    dismissedFullScreenRef.current = false;
+    setDismissedFullScreen(false);
+  }, [activeRoom]);
+
+  // Open Question 1 full-screen automatically on launching an unlocked level
+  React.useEffect(() => {
+    if (
+      activeRoom !== "lobby" &&
+      !activeStationId &&
+      !dismissedFullScreen &&
+      !dismissedFullScreenRef.current &&
+      orderedRoomStations.length > 0
+    ) {
+      focusStation(orderedRoomStations[0].id);
+    }
+  }, [
+    activeRoom,
+    activeStationId,
+    dismissedFullScreen,
+    orderedRoomStations,
+    focusStation,
+  ]);
 
   const focusedStation = activeStationId
     ? getStationById(activeStationId) ?? null
@@ -374,19 +404,93 @@ export function HospitalHUD({
         </div>
       </div>
 
-      {/* Middle Row: High-Contrast Dark Scrollable Interactive Station Drawer */}
-      <div className="flex min-h-0 flex-1 items-center justify-end">
-        {focusedStation && activeRoomSpec ? (
-          <div className="pointer-events-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#5A6066] bg-[#1C2024]/98 text-[#FFFFFF] shadow-2xl">
-            {/* Fixed Drawer Header */}
-            <div className="flex items-start justify-between gap-2 border-b border-[#34383C] bg-[#14171A] px-4 py-3">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {focusedIdx >= 0 ? (
-                    <span className="rounded-full bg-[#86C232] px-2.5 py-0.5 text-xs font-bold text-[#181B1E]">
-                      Q{focusedIdx + 1} of {orderedRoomStations.length}
-                    </span>
-                  ) : null}
+      {/* Full-Screen Clean Question View (portaled above SiteHeader stacking context) */}
+      {focusedStation && activeRoomSpec && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              data-testid="fullscreen-question-view"
+              className="pointer-events-auto fixed inset-0 z-50 flex flex-col bg-[#14171A] text-[#FFFFFF]"
+            >
+          {/* Clean Top Bar */}
+          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#34383C] bg-[#16191D] px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={goToLobby}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#5A6066] bg-[#222629] px-3 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#86C232]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Lobby
+              </button>
+              <span
+                className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold text-white"
+                style={{ backgroundColor: activeRoomSpec.accentHex }}
+              >
+                {activeRoomSpec.roomId} · {activeRoomSpec.title}
+              </span>
+              {focusedIdx >= 0 ? (
+                <span className="rounded-full bg-[#86C232] px-3 py-1 text-xs font-bold text-[#181B1E]">
+                  Question {focusedIdx + 1} of {orderedRoomStations.length}
+                </span>
+              ) : null}
+              <span className="rounded-full border border-[#5A6066] bg-[#222629] px-3 py-1 text-xs font-bold text-[#E6E9EB]">
+                Score: {roomScore}/100 · Safety:{" "}
+                {roomSafetyPassed ? "Passed" : "Pending"}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/api/resources/${activeRoomSpec.roomId}/pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#61892F] bg-[#1B1E21] px-3 py-1.5 text-xs font-bold text-[#BEF264] transition-colors hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Study Material PDF
+              </a>
+              <button
+                type="button"
+                aria-pressed={audioEnabled}
+                onClick={toggleAudio}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  audioEnabled
+                    ? "border-[#86C232] bg-[#26321D] text-[#BEF264]"
+                    : "border-[#5A6066] bg-[#222629] text-[#E6E9EB] hover:bg-[#2A2E32]"
+                }`}
+              >
+                {audioEnabled ? (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5" />
+                    Audio On
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="h-3.5 w-3.5" />
+                    Audio Off
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissedFullScreenRef.current = true;
+                  setDismissedFullScreen(true);
+                  clearStationFocus();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#5A6066] bg-[#222629] px-3 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:border-[#86C232] hover:text-[#86C232]"
+              >
+                <Box className="h-3.5 w-3.5" />
+                3D Room View
+              </button>
+            </div>
+          </header>
+
+          {/* Centered Spacious Reading Area */}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
                     style={{ backgroundColor: activeRoomSpec.accentHex }}
@@ -395,86 +499,133 @@ export function HospitalHUD({
                   </span>
                   <Badge
                     variant="outline"
-                    className="border-[#5A6066] bg-[#222629] text-[11px] font-bold text-[#E6E9EB]"
+                    className="border-[#5A6066] bg-[#222629] text-xs font-bold text-[#E6E9EB]"
                   >
-                    {focusedStation.interactionType}
+                    {getInteractionTypeLabel(focusedStation.interactionType)}
                   </Badge>
                   {focusedStation.isMandatorySafety ? (
                     <Badge
                       variant="outline"
-                      className="border-amber-400/60 bg-[#2E2616] text-[11px] font-bold text-amber-200"
+                      className="border-amber-400/60 bg-[#2E2616] text-xs font-bold text-amber-200"
                     >
-                      <ShieldAlert className="h-3 w-3" />
-                      Safety Gate
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      Mandatory Safety Gate
                     </Badge>
                   ) : null}
                 </div>
-                <h2 className="text-sm font-bold leading-snug text-[#FFFFFF] sm:text-base">
+                <h2 className="text-xl font-bold leading-tight text-[#FFFFFF] sm:text-2xl">
                   {focusedStation.title}
                 </h2>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={focusedIdx <= 0}
-                  aria-label="Previous question"
-                  className="h-7 w-7 p-0 text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
-                  onClick={() => {
-                    if (focusedIdx > 0) {
-                      focusStation(orderedRoomStations[focusedIdx - 1].id);
-                    }
-                  }}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={
-                    focusedIdx < 0 ||
-                    focusedIdx >= orderedRoomStations.length - 1
-                  }
-                  aria-label="Next question"
-                  className="h-7 w-7 p-0 text-[#E6E9EB] hover:bg-[#2A2E32] hover:text-white"
-                  onClick={() => {
-                    if (
-                      focusedIdx >= 0 &&
-                      focusedIdx < orderedRoomStations.length - 1
-                    ) {
-                      focusStation(orderedRoomStations[focusedIdx + 1].id);
-                    }
-                  }}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <button
-                  type="button"
-                  onClick={clearStationFocus}
-                  aria-label="Close station focus"
-                  className="rounded-md p-1 text-[#D4D7D9] hover:bg-[#2A2E32] hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Scrollable Interactive Challenge Body */}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <StationChallengePanel
                 station={focusedStation}
                 accentHex={activeRoomSpec.accentHex}
                 challenge={focusedChallenge}
                 questionOrderSeed={questionOrderSeed}
                 adminPreview={Boolean(adminQa?.active)}
+                hasNextQuestion={
+                  focusedIdx >= 0 &&
+                  focusedIdx < orderedRoomStations.length - 1
+                }
+                onNextQuestion={() => {
+                  if (
+                    focusedIdx >= 0 &&
+                    focusedIdx < orderedRoomStations.length - 1
+                  ) {
+                    dismissedFullScreenRef.current = false;
+                    setDismissedFullScreen(false);
+                    focusStation(orderedRoomStations[focusedIdx + 1].id);
+                  }
+                }}
               />
             </div>
           </div>
-        ) : null}
-      </div>
+
+          {/* Clean Bottom Question Navigation Footer */}
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#34383C] bg-[#16191D] px-4 py-3 sm:px-6">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={focusedIdx <= 0}
+              aria-label="Previous question"
+              onClick={() => {
+                if (focusedIdx > 0) {
+                  dismissedFullScreenRef.current = false;
+                  setDismissedFullScreen(false);
+                  focusStation(orderedRoomStations[focusedIdx - 1].id);
+                }
+              }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {orderedRoomStations.map((st, idx) => {
+                const isActive = st.id === focusedStation.id;
+                const isDone = completedStations.includes(st.id);
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    aria-current={isActive ? "step" : undefined}
+                    onClick={() => {
+                      dismissedFullScreenRef.current = false;
+                      setDismissedFullScreen(false);
+                      focusStation(st.id);
+                    }}
+                    className={`inline-flex h-8 min-w-[2.5rem] items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold transition-colors ${
+                      isActive
+                        ? "border-[#86C232] bg-[#86C232] text-[#181B1E]"
+                        : isDone
+                          ? "border-[#61892F] bg-[#24301C] text-[#BEF264] hover:border-[#86C232]"
+                          : st.isMandatorySafety
+                            ? "border-amber-400/60 bg-[#2E2616] text-amber-200 hover:border-amber-300"
+                            : "border-[#5A6066] bg-[#222629] text-[#E6E9EB] hover:border-[#86C232]/70"
+                    }`}
+                  >
+                    Q{idx + 1}
+                    {isDone && !isActive ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={
+                focusedIdx < 0 ||
+                focusedIdx >= orderedRoomStations.length - 1
+              }
+              aria-label="Next question"
+              onClick={() => {
+                if (
+                  focusedIdx >= 0 &&
+                  focusedIdx < orderedRoomStations.length - 1
+                ) {
+                  dismissedFullScreenRef.current = false;
+                  setDismissedFullScreen(false);
+                  focusStation(orderedRoomStations[focusedIdx + 1].id);
+                }
+              }}
+            >
+              Next Question
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </footer>
+            </div>,
+            document.body
+          )
+        : null}
+
+      {/* Spacer keeping AIVA & Bottom Rail docked when viewing 3D scene */}
+      <div className="min-h-0 flex-1" />
 
       {/* Bottom Area: AIVA Dialogue + Quick-Jump Rail */}
       <div className="flex shrink-0 flex-col gap-2.5">
@@ -575,7 +726,11 @@ export function HospitalHUD({
                   <button
                     key={station.id}
                     type="button"
-                    onClick={() => focusStation(station.id)}
+                    onClick={() => {
+                      dismissedFullScreenRef.current = false;
+                      setDismissedFullScreen(false);
+                      focusStation(station.id);
+                    }}
                     className={`flex min-w-[106px] flex-1 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition-colors duration-150 ${
                       isFocused
                         ? "border-[#86C232] bg-[#86C232] text-[#181B1E]"

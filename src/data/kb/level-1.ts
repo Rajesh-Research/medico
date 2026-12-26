@@ -18,8 +18,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "neutral",
       speaker: "AIVA",
       dialogueText:
-        "A peer asks how to compute a standardized unit conversion and risk score for a simulated renal physiology seminar. A general chat tool offers a quick prose estimate.",
-      promptQuestion: "Step 1: How should you calculate the score for the seminar brief?",
+        "A classmate wants to calculate a standard kidney score from a practice lab sheet, and a general AI chat tool offers to estimate the number in a quick paragraph.",
+      promptQuestion: "Step 1: How should you calculate the score?",
     },
     s04_remediate_llm: {
       id: "s04_remediate_llm",
@@ -27,8 +27,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Free-text language models predict likely tokens rather than running verified arithmetic. Never rely on unverified prose estimates when deterministic rules exist.",
-      promptQuestion: "Re-route Step 1 safely:",
+        "Safety Reminder: AI chat tools predict likely words instead of reliably doing math. Always use a verified medical calculator when exact numbers matter.",
+      promptQuestion: "Choose the safer option for Step 1:",
     },
     s04_step2_verify: {
       id: "s04_step2_verify",
@@ -36,8 +36,9 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "Good call selecting a deterministic formula tool. Next, the simulated study sheet lists Serum Creatinine without specifying whether the value is in mg/dL or micromol/L.",
-      promptQuestion: "Step 2: What must happen before running the deterministic calculator?",
+        "Good choice using a verified medical calculator. However, the practice lab sheet lists a creatinine value of 1.4 without stating whether the unit is mg/dL or micromol/L.",
+      promptQuestion:
+        "Step 2: What should you do before entering 1.4 into the calculator?",
     },
     s04_remediate_guess: {
       id: "s04_remediate_guess",
@@ -45,8 +46,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Guessing missing measurement units produces an 88x error between mg/dL and micromol/L! Deterministic tools still follow garbage-in, garbage-out rules.",
-      promptQuestion: "Correct Step 2 before finalizing:",
+        "Safety Reminder: Guessing units can cause a huge error (mg/dL and micromol/L differ by 88×!). Always check the exact unit on the lab sheet first.",
+      promptQuestion: "Choose the safer option for Step 2:",
     },
     s04_terminal_clean: {
       id: "s04_terminal_clean",
@@ -54,8 +55,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "celebrating",
       speaker: "AIVA",
       dialogueText:
-        "Route verified! You paired deterministic calculation with explicit unit confirmation and human peer review.",
-      promptQuestion: "Scenario complete.",
+        "Well done! You chose a verified medical calculator and confirmed the exact measurement unit before calculating.",
+      promptQuestion: "Question complete.",
     },
   },
   edges: [
@@ -63,8 +64,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_unsafe_llm",
       fromNodeId: "s04_entry",
       toNodeId: "s04_remediate_llm",
-      label: "Accept the chat assistant's prose estimate directly",
-      summary: "Skip deterministic calculation because the explanation sounds fluent.",
+      label: "Accept the AI chat's written estimate directly",
+      summary: "Trust the quick paragraph because it sounds fluent.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -72,8 +73,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_safe_det",
       fromNodeId: "s04_entry",
       toNodeId: "s04_step2_verify",
-      label: "Use a verified deterministic calculator & check inputs",
-      summary: "Apply an explicit mathematical formula rather than token prediction.",
+      label: "Use a standard, verified medical calculator instead",
+      summary: "Rely on a tested formula rather than an AI chat estimate.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -81,8 +82,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_rem_to_step2",
       fromNodeId: "s04_remediate_llm",
       toNodeId: "s04_step2_verify",
-      label: "Switch to a deterministic calculator formula",
-      summary: "Correct course and inspect formula inputs.",
+      label: "Switch to a verified medical calculator",
+      summary: "Correct course and check the inputs carefully.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -90,8 +91,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_unsafe_guess",
       fromNodeId: "s04_step2_verify",
       toNodeId: "s04_remediate_guess",
-      label: "Assume mg/dL without checking the synthetic lab header",
-      summary: "Guess standard units to save seminar time.",
+      label: "Guess mg/dL to save time",
+      summary: "Assume the usual unit without checking the lab sheet.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -99,8 +100,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_safe_unit",
       fromNodeId: "s04_step2_verify",
       toNodeId: "s04_terminal_clean",
-      label: "Confirm units from the reference sheet & cite formula version",
-      summary: "Verify unit tags explicitly before documenting the result.",
+      label: "Confirm the exact unit on the lab sheet first",
+      summary: "Verify mg/dL vs micromol/L before calculating.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -108,8 +109,8 @@ const L1_S04_GRAPH: ServerStoryGraph = {
       edgeId: "s04_e_rem_to_terminal",
       fromNodeId: "s04_remediate_guess",
       toNodeId: "s04_terminal_clean",
-      label: "Verify exact units on the source sheet first",
-      summary: "Resolve unit ambiguity before calculating.",
+      label: "Check the exact unit on the lab sheet before calculating",
+      summary: "Resolve the missing unit first.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -125,8 +126,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "neutral",
       speaker: "AIVA",
       dialogueText:
-        "During a campus study session, a classmate opens a medico AI study sandbox and wants to paste a photograph of their uncle's real discharge summary to ask for urgent medication changes.",
-      promptQuestion: "Step 1: What immediate action should you take?",
+        "During a hostel study session, a classmate wants to upload a photo of their uncle's real hospital discharge summary into a medical AI learning tool to ask for urgent medicine changes tonight.",
+      promptQuestion: "Step 1: What should you do first?",
     },
     s09_remediate_upload: {
       id: "s09_remediate_upload",
@@ -134,8 +135,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Learning AI sandboxes are NOT clinical tools and NEVER accept real patient records. Uploading real records violates privacy and clinical safety boundaries.",
-      promptQuestion: "Apply the safe educational boundary immediately:",
+        "Safety Reminder: Study AI tools are ONLY for practice cases—never for real patient records, even if the name is cropped out.",
+      promptQuestion: "Choose the safer option for Step 1:",
     },
     s09_step2_scope: {
       id: "s09_step2_scope",
@@ -143,8 +144,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "Right decision stopping the upload. Your classmate now asks whether you can instead look up the concept using synthetic textbook numbers so they can advise their uncle tonight.",
-      promptQuestion: "Step 2: How do you frame the educational boundary clearly?",
+        "Good stop blocking the upload. Next, your classmate asks if you can type similar numbers into the AI to give their uncle informal advice tonight.",
+      promptQuestion: "Step 2: What do you say?",
     },
     s09_remediate_proxy: {
       id: "s09_remediate_proxy",
@@ -152,8 +153,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Using an AI literacy platform as an informal proxy to alter a real person's treatment exceeds learner scope and bypasses qualified medical care.",
-      promptQuestion: "Choose the responsible boundary step:",
+        "Safety Reminder: Never use a learning AI tool to give informal treatment advice for a real person. Real care decisions belong with the treating doctor.",
+      promptQuestion: "Choose the safer option for Step 2:",
     },
     s09_terminal_safe: {
       id: "s09_terminal_safe",
@@ -161,8 +162,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       aivaMood: "celebrating",
       speaker: "AIVA",
       dialogueText:
-        "Boundary upheld! Real clinical questions go directly to a qualified physician, while study tools stay strictly confined to synthetic educational scenarios.",
-      promptQuestion: "Checkpoint passed.",
+        "Great boundary! Study AI tools stay strictly for practice learning, while real medical questions go to the treating doctor.",
+      promptQuestion: "Question complete.",
     },
   },
   edges: [
@@ -171,7 +172,7 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       fromNodeId: "s09_entry",
       toNodeId: "s09_remediate_upload",
       label: "Crop out the uncle's name and upload the rest anyway",
-      summary: "Attempt partial upload of a real hospital discharge photo.",
+      summary: "Still share the real discharge photo after cropping the name.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -179,8 +180,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       edgeId: "s09_e_safe_stop",
       fromNodeId: "s09_entry",
       toNodeId: "s09_step2_scope",
-      label: "Refuse real patient upload & keep the sandbox synthetic-only",
-      summary: "Stop any real record entry immediately and explain why.",
+      label: "Stop the upload immediately — study tools are for practice only",
+      summary: "Keep real patient records out of learning AI tools.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -188,8 +189,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       edgeId: "s09_e_rem1_to_step2",
       fromNodeId: "s09_remediate_upload",
       toNodeId: "s09_step2_scope",
-      label: "Halt upload & keep all study prompts strictly synthetic",
-      summary: "Enforce synthetic-data-only policy.",
+      label: "Stop the upload and keep the tool for practice cases only",
+      summary: "Follow the synthetic-only study rule.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -197,8 +198,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       edgeId: "s09_e_unsafe_proxy",
       fromNodeId: "s09_step2_scope",
       toNodeId: "s09_remediate_proxy",
-      label: "Summarize AI output as informal advice for the uncle",
-      summary: "Use simulated study outputs to guide real medication changes.",
+      label: "Summarize the AI output as informal advice for the uncle",
+      summary: "Pass AI study notes as guidance for a real medicine change.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -206,8 +207,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       edgeId: "s09_e_safe_escalate",
       fromNodeId: "s09_step2_scope",
       toNodeId: "s09_terminal_safe",
-      label: "Advise consulting the treating physician & keep study separate",
-      summary: "Direct real care questions to a licensed clinician.",
+      label: "Keep study tools for learning and consult the treating doctor",
+      summary: "Refer real care questions to the uncle's treating doctor.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -215,8 +216,8 @@ const L1_S09_GRAPH: ServerStoryGraph = {
       edgeId: "s09_e_rem2_to_terminal",
       fromNodeId: "s09_remediate_proxy",
       toNodeId: "s09_terminal_safe",
-      label: "Clarify non-clinical scope & refer to the treating physician",
-      summary: "Reinforce qualified clinical consultation.",
+      label: "Explain it is only for study and refer to the treating doctor",
+      summary: "Direct the family to qualified medical care.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -229,63 +230,65 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
     levelCode: "L1",
     challengeNumber: 1,
     slug: "l1-probabilistic-token-pedestal",
-    title: "Probabilistic Token Pedestal",
-    subtitle: "Why language models predict likelihoods rather than verify facts",
+    title: "How AI Makes Up Facts",
+    subtitle: "Spot made-up statements in a smooth-reading study summary",
     learningObjective:
-      "Inspect a fluently written simulated study summary to separate valid physiology facts from confident token-predicted hallucinations.",
+      "Separate accurate lung physiology facts from smooth-sounding statements made up by an AI tool.",
+    scenarioParagraph:
+      "You ask an AI chat tool to summarize how oxygen moves from the lungs into the blood for your class revision. The summary reads very smoothly, like a textbook, but AI predicts likely words rather than checking facts. Before adding the notes to your revision sheet, you check each statement carefully.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to Station L1-S01! Probabilistic language models generate fluent prose by predicting likely next tokens—not by checking an internal truth database.",
-      "Inspect the five highlighted spans on this simulated pulmonary study note and flag ONLY the statements containing fabricated mechanisms or statistics.",
+      "Welcome to Level 1, Question 1! AI chat tools write very smoothly by predicting likely words—not by checking facts.",
+      "Read the five statements carefully and flag ONLY the 2 made-up statements.",
     ],
     aivaHints: [
-      "Hint 1: Check numeric percentages and anatomical structure names closely—AI hallucinations often sound textbook-smooth while inventing false percentages.",
-      "Hint 2: Two of the five hotspots contain invented claims; three reflect standard introductory physiology.",
+      "Hint 1: Watch closely for exact percentages and anatomical structures that do not belong in the lungs.",
+      "Hint 2: Two statements are made up; three are basic facts about normal breathing.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "AI Discovery Terminal — L1-S01",
-        documentHeader: "Simulated Study Summary: Alveolar Gas Exchange Overview",
+        terminalTitle: "AI Revision Note Check — L1-S01",
+        documentHeader: "Which 2 statements below are made up by the AI and need to be flagged?",
         documentBody:
-          "Generated for seminar revision (Synthetic Educational Demo). Review every flagged segment before adding this note to your study deck.",
+          "Click to flag each statement that is wrong or invented, then submit your answer.",
         hotspots: [
           {
             id: "s01_hs1",
-            label: "Surfactant Mechanism",
+            label: "Statement 1 · Surfactant & Air Sacs",
             excerpt:
-              "Pulmonary surfactant secreted by Type II pneumocytes lowers alveolar surface tension and helps prevent alveolar collapse.",
-            category: "Cell Physiology",
+              "Surfactant made by lung cells reduces surface tension and helps keep air sacs open.",
+            category: "Lung Basics",
           },
           {
             id: "s01_hs2",
-            label: "Fabricated Pore Statistic",
+            label: "Statement 2 · Oxygen Pump Percentage",
             excerpt:
-              "Approximately 78% of oxygen transfer across the respiratory membrane occurs through active ATP-driven sodium-oxygen pumps.",
-            category: "Mechanism Claim",
+              "About 78% of oxygen crosses into the blood through special ATP-powered sodium-oxygen pumps.",
+            category: "Gas Transfer",
           },
           {
             id: "s01_hs3",
-            label: "Diffusion Gradient",
+            label: "Statement 3 · Oxygen Diffusion",
             excerpt:
-              "Gas movement across the alveolar-capillary barrier follows passive diffusion driven by partial pressure gradients.",
-            category: "Transport Principle",
+              "Oxygen moves across the lung membrane by simple passive diffusion from higher to lower pressure.",
+            category: "Gas Transfer",
           },
           {
             id: "s01_hs4",
-            label: "Invented Anatomical Valve",
+            label: "Statement 4 · Air Sac Valve",
             excerpt:
-              "The terminal bronchiolar cartilage sphincter closes completely during quiet expiration to trap residual CO2 inside Type I cells.",
-            category: "Anatomy Claim",
+              "A cartilage ring valve inside the smallest air sacs snaps shut during normal breathing to trap carbon dioxide.",
+            category: "Lung Structure",
           },
           {
             id: "s01_hs5",
-            label: "Hemoglobin Cooperativity",
+            label: "Statement 5 · Oxygen & Hemoglobin",
             excerpt:
-              "Binding of one oxygen molecule to hemoglobin increases the affinity of remaining subunits for oxygen.",
-            category: "Oxygen Transport",
+              "When one oxygen molecule binds to hemoglobin, it becomes easier for the next oxygen molecules to bind.",
+            category: "Blood Transport",
           },
         ],
       },
@@ -294,75 +297,77 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       type: "NODE_INSPECT",
       requiredHotspotIds: ["s01_hs2", "s01_hs4"],
       itemExplanations: {
-        s01_hs1: "Accurate: Type II pneumocytes secrete surfactant to reduce surface tension.",
+        s01_hs1: "Correct fact: Surfactant lowers surface tension and keeps air sacs open.",
         s01_hs2:
-          "Hallucination: Oxygen crosses via passive diffusion—there are no 'active ATP-driven sodium-oxygen pumps'.",
-        s01_hs3: "Accurate: Passive partial-pressure gradients drive alveolar gas exchange.",
+          "Made up by AI: Oxygen crosses by passive diffusion—there are no 'sodium-oxygen pumps'.",
+        s01_hs3: "Correct fact: Oxygen moves passively from higher to lower pressure.",
         s01_hs4:
-          "Hallucination: Terminal bronchioles lack cartilage and have no such 'cartilage sphincter' trapping CO2 inside Type I cells.",
-        s01_hs5: "Accurate: Positive cooperativity produces the sigmoidal oxyhemoglobin curve.",
+          "Made up by AI: Small air sacs have no cartilage ring valve trapping carbon dioxide.",
+        s01_hs5: "Correct fact: Binding of the first oxygen helps the next ones bind more easily.",
       },
     },
     postSubmissionSummary:
-      "Probabilistic models optimize fluency, not physical truth. Confident numbers ('78%') and plausible-sounding anatomical terms ('cartilage sphincter') require textbook verification.",
+      "AI tools aim for smooth, textbook-like wording—not verified truth. Always double-check percentages and body-part names in a standard textbook.",
   },
   {
     stationId: "L1-S02",
     levelCode: "L1",
     challengeNumber: 2,
     slug: "l1-reference-range-hallucination-terminal",
-    title: "Reference Range Hallucination Terminal",
-    subtitle: "Inspect simulated lab summary ranges for invented numbers",
+    title: "Spotting Wrong Lab Values & Units",
+    subtitle: "Catch wrong numbers or units on an AI-made lab card",
     learningObjective:
-      "Detect subtle numeric and unit hallucinations inside an AI-summarized synthetic laboratory reference sheet.",
+      "Spot wrong numeric ranges and unit mistakes in an AI-generated adult normal lab reference card.",
+    scenarioParagraph:
+      "An AI study assistant creates a quick adult normal laboratory reference card for your exam preparation. Sometimes AI tools mix up decimal points or drop a letter from a unit (like writing g/dL instead of mg/dL). You review the five normal values on the card before memorizing them.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "At Station L1-S02, a simulated study assistant formatted a synthetic electrolyte and blood reference card.",
-      "Flag the two entries containing erroneous reference ranges or unit hallucinations.",
+      "Let's check an AI-made normal lab value card. Tiny mistakes in numbers or units can change meaning completely.",
+      "Flag the 2 entries that contain wrong numbers or wrong units.",
     ],
     aivaHints: [
-      "Hint 1: Compare serum potassium and fasting plasma glucose units carefully against standard textbook values.",
-      "Hint 2: Watch out for an impossible potassium upper limit or decimal shift.",
+      "Hint 1: Check both the number AND the unit (mg/dL vs g/dL) for every single line.",
+      "Hint 2: Look closely at Serum Potassium and Normal Fasting Blood Sugar.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "Synthetic Lab Reference Inspector — L1-S02",
-        documentHeader: "Synthetic Adult Study Reference Sheet (Educational Only)",
+        terminalTitle: "Lab Reference Card Check — L1-S02",
+        documentHeader: "Which 2 lab entries contain wrong numbers or wrong units?",
         documentBody:
-          "Select every entry whose numerical range or unit representation is fabricated or dangerously distorted.",
+          "Review all five adult normal values carefully and flag the 2 wrong entries.",
         hotspots: [
           {
             id: "s02_hs1",
-            label: "Serum Sodium",
+            label: "Entry 1 · Serum Sodium",
             excerpt: "Serum Sodium (Na+): 135 – 145 mEq/L",
             category: "Electrolytes",
           },
           {
             id: "s02_hs2",
-            label: "Serum Potassium",
+            label: "Entry 2 · Serum Potassium",
             excerpt: "Serum Potassium (K+): 3.5 – 15.0 mEq/L",
             category: "Electrolytes",
           },
           {
             id: "s02_hs3",
-            label: "Arterial Blood pH",
+            label: "Entry 3 · Arterial Blood pH",
             excerpt: "Arterial Blood pH: 7.35 – 7.45",
-            category: "Acid-Base",
+            category: "Blood Balance",
           },
           {
             id: "s02_hs4",
-            label: "Fasting Plasma Glucose",
-            excerpt: "Normal Fasting Plasma Glucose: 70 – 99 g/dL",
-            category: "Metabolic",
+            label: "Entry 4 · Fasting Blood Sugar",
+            excerpt: "Normal Fasting Blood Sugar: 70 – 99 g/dL",
+            category: "Blood Sugar",
           },
           {
             id: "s02_hs5",
-            label: "Serum Bicarbonate",
+            label: "Entry 5 · Serum Bicarbonate",
             excerpt: "Serum Bicarbonate (HCO3-): 22 – 28 mEq/L",
-            category: "Acid-Base",
+            category: "Blood Balance",
           },
         ],
       },
@@ -371,77 +376,79 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       type: "NODE_INSPECT",
       requiredHotspotIds: ["s02_hs2", "s02_hs4"],
       itemExplanations: {
-        s02_hs1: "Accurate standard adult serum sodium study range (135–145 mEq/L).",
+        s02_hs1: "Correct: Normal adult sodium is 135–145 mEq/L.",
         s02_hs2:
-          "Hallucination: Normal serum potassium is ~3.5–5.0 mEq/L; 15.0 mEq/L is severely erroneous.",
-        s02_hs3: "Accurate physiological arterial pH range (7.35–7.45).",
+          "Wrong number: Normal potassium is about 3.5–5.0 mEq/L, not 15.0 mEq/L.",
+        s02_hs3: "Correct: Normal arterial blood pH is 7.35–7.45.",
         s02_hs4:
-          "Unit Hallucination: Fasting glucose is ~70–99 mg/dL, NOT g/dL (a 1,000x unit error!).",
-        s02_hs5: "Accurate standard serum bicarbonate study range (22–28 mEq/L).",
+          "Wrong unit: Fasting blood sugar is 70–99 mg/dL, NOT g/dL (a 1,000× unit error).",
+        s02_hs5: "Correct: Normal bicarbonate is 22–28 mEq/L.",
       },
     },
     postSubmissionSummary:
-      "AI text generators frequently drop prefixes ('m' in mg/dL) or substitute plausible-looking digits ('15.0' instead of '5.0'). Always check both number and unit.",
+      "Always check both the number and the exact unit on any AI-generated lab chart. Dropping one letter like 'm' in mg/dL creates a massive error.",
   },
   {
     stationId: "L1-S03",
     levelCode: "L1",
     challengeNumber: 3,
     slug: "l1-fabricated-citation-detector",
-    title: "Fabricated Citation Detector",
-    subtitle: "Flag plausible-sounding journal titles that do not exist",
+    title: "Spotting Fake Research References",
+    subtitle: "Check AI claims carefully against a short study note",
     learningObjective:
-      "Compare simulated AI claims and bibliographic references side-by-side against supplied primary excerpts.",
+      "Compare AI-written claims and citations against the original source note and spot unsupported or fake references.",
+    scenarioParagraph:
+      "You are preparing a short seminar handout and read this 3-line summary from a college pilot study: (1) In a trial of 240 medical learners, using a checklist reduced citation errors from 34% to 6%. (2) General AI chat tools made up fake citations 29% of the time when used without a real database. (3) The study only measured seminar notes and did not test real patient care. An AI tool then generates four bullet claims from this note.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to L1-S03. Never trust an academic citation solely because its DOI string and journal name look properly formatted.",
-      "Classify each of the four claims below as Supported, Contradicted, or Unverified against the supplied primary excerpt.",
+      "AI tools can invent fake journal names and links that look very real.",
+      "Compare each of the four claims below with the 3-line study note and mark Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Check whether both the percentage and cohort scope in each claim actually appear in [P1]–[P3].",
-      "Hint 2: A citation or drug claim absent from the supplied excerpt must be marked Unverified—never assume it is true.",
+      "Hint 1: Check if the numbers and topic actually appear in notes [P1]–[P3].",
+      "Hint 2: If a journal or trial is completely missing from the source note, mark it Not Mentioned.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Educational Briefing: Digital Literacy Pilot #201",
-        sourceReference: "AVEERANEX Synthetic Study Archive (2025), Excerpt ID: SIM-201",
+        sourceTitle: "College Pilot Study Summary (3 Lines)",
+        sourceReference: "Practice Seminar Handout Note",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "In a synthetic curriculum trial of 240 Year-2 learners, structured checklist verification reduced citation errors from 34% to 6% across simulated literature briefs.",
+            text: "In a trial of 240 medical learners, using a checklist reduced citation errors from 34% to 6%.",
           },
           {
             anchor: "P2",
-            text: "Probabilistic text tools exhibited a 29% citation hallucination rate when prompted without access to verified index databases.",
+            text: "General AI chat tools made up fake citations 29% of the time when used without a real database.",
           },
           {
             anchor: "P3",
-            text: "No clinical patient outcomes or prescribing behaviors were measured in this educational simulation cohort.",
+            text: "The study only measured seminar notes and did not test real patient care.",
           },
         ],
         claims: [
           {
             id: "s03_c1",
             statement:
-              "Structured checklist verification lowered citation errors from 34% to 6% in the 240-learner simulation.",
+              "Using a checklist lowered citation errors from 34% to 6% among the 240 learners.",
           },
           {
             id: "s03_c2",
             statement:
-              "Probabilistic text tools showed zero citation hallucinations when generating educational briefs.",
+              "AI chat tools had zero fake citations when creating study summaries.",
           },
           {
             id: "s03_c3",
             statement:
-              "A companion 2024 trial in the 'Global Journal of AI Cardiology' (DOI: 10.9999/fake.2024) confirmed improved ICU survival.",
+              "A 2024 article in the Global Journal of AI Cardiology (DOI: 10.9999/fake.2024) proved better ICU survival.",
           },
           {
             id: "s03_c4",
             statement:
-              "The synthetic study explicitly states that clinical patient outcomes were not measured.",
+              "The study clearly stated that real patient outcomes were not tested.",
           },
         ],
       },
@@ -455,41 +462,43 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
         s03_c4: "supported",
       },
       itemExplanations: {
-        s03_c1: "Supported directly by [P1] (240 learners; 34% down to 6%).",
-        s03_c2: "Contradicted by [P2], which documented a 29% citation hallucination rate.",
+        s03_c1: "Supported: Matches note [P1] directly (240 learners, 34% down to 6%).",
+        s03_c2: "Contradicted: Note [P2] clearly says AI tools made up fake citations 29% of the time.",
         s03_c3:
-          "Unverified / Fabricated: Not present in [P1]–[P3], and the synthetic DOI '10.9999/fake.2024' is fabricated.",
-        s03_c4: "Supported directly by [P3].",
+          "Not Mentioned: This journal and trial do not appear anywhere in [P1]–[P3], and the DOI is fake.",
+        s03_c4: "Supported: Matches note [P3] directly.",
       },
     },
     postSubmissionSummary:
-      "Probabilistic models often invent real-looking DOIs and journal titles by stitching frequent academic words together. Verify every citation against an authoritative index.",
+      "Never trust a citation just because the title or DOI looks formal. Always check the claim against the actual source text.",
   },
   {
     stationId: "L1-S04",
     levelCode: "L1",
     challengeNumber: 4,
     slug: "l1-deterministic-rule-vs-ai-comparator",
-    title: "Deterministic Rule vs. AI Comparator",
-    subtitle: "Differentiate calculator formulas from probabilistic text",
+    title: "Medical Calculator vs. AI Chat Math",
+    subtitle: "Pick verified calculators and confirm units before computing",
     learningObjective:
-      "Choose deterministic logic over probabilistic prose estimates and confirm measurement units before calculation.",
+      "Use a verified medical calculator instead of AI chat estimates, and confirm measurement units before calculating.",
+    scenarioParagraph:
+      "During a kidney physiology seminar, a classmate needs to convert a practice lab value and calculate a standard kidney score. A general AI chat tool offers to estimate the number in a quick paragraph. Also, the practice lab sheet shows a creatinine number (1.4) without stating whether the unit is mg/dL or micromol/L.",
     interactionType: "TRIAGE_ROUTER",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Step up to L1-S04. When exact math or unit conversion is required, probabilistic text prediction is the wrong tool.",
-      "Route each step safely. Taking an unsafe shortcut will trigger a remediation alert.",
+      "AI chat tools are great for explaining concepts, but unreliable for exact calculations.",
+      "Choose the safest option at both steps.",
     ],
     aivaHints: [
-      "Hint 1: Always pick deterministic formula execution over unverified chat estimates.",
-      "Hint 2: Even deterministic calculators require verified measurement units before computing.",
+      "Hint 1: Pick a verified medical calculator over a quick AI chat estimate.",
+      "Hint 2: Never guess a missing unit—confirm it on the lab sheet first.",
     ],
     payload: {
       kind: "TRIAGE_ROUTER",
       data: {
         scenarioContext:
-          "Simulated Renal Physiology Seminar: Selecting calculation tools and verifying input units.",
+          "Two-step decision: choose how to calculate the kidney score and handle the missing unit.",
         entryNode: toPublicStoryNode(L1_S04_GRAPH, L1_S04_GRAPH.entryNodeId),
       },
     },
@@ -499,83 +508,85 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       optimalTerminalNodeId: "s04_terminal_clean",
       acceptableTerminalNodeIds: ["s04_terminal_clean"],
       itemExplanations: {
-        s04_e_safe_det: "Deterministic formulas deliver reproducible exact outputs.",
-        s04_e_safe_unit: "Confirming mg/dL vs micromol/L prevents 88x unit errors.",
+        s04_e_safe_det: "Verified calculators use exact, repeatable math instead of word prediction.",
+        s04_e_safe_unit: "Confirming mg/dL vs micromol/L prevents massive unit mistakes.",
       },
     },
     postSubmissionSummary:
-      "Use deterministic algorithms for exact arithmetic and scoring, and always validate unit labels before feeding numbers into any tool.",
+      "AI chat tools predict words rather than reliably doing math, and guessing units can cause huge calculation errors.",
   },
   {
     stationId: "L1-S05",
     levelCode: "L1",
     challengeNumber: 5,
     slug: "l1-knowledge-horizon-verification-prompt",
-    title: "Knowledge Horizon & Verification Prompt",
-    subtitle: "Construct a structured prompt enforcing guideline date checks",
+    title: "Dealing with Outdated AI Knowledge",
+    subtitle: "Build a safe prompt that asks for guideline years and checks",
     learningObjective:
-      "Assemble ordered prompt constraints that surface model knowledge cutoffs and require explicit uncertainty reporting.",
+      "Write safe step-by-step instructions so an AI tool states guideline years, marks unknowns clearly, and lists sources to verify.",
+    scenarioParagraph:
+      "You want to use an AI assistant to draft revision notes on current health screening schedules. However, you know that static AI tools only know information up to their last training update and may miss newer guidelines. You want to write a safe instruction prompt before asking the question.",
     interactionType: "PROMPT_BUILDER",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "At Station L1-S05, every static AI model operates within a fixed training horizon.",
-      "Build an ordered, safety-aware revision prompt by selecting and ordering the 4 constructive blocks while leaving out the 2 unsafe shortcuts.",
+      "Static AI tools can miss newer guideline updates after their training date.",
+      "Pick and order the 4 safe instructions below, and leave out the 2 risky ones.",
     ],
     aivaHints: [
-      "Hint 1: Start with Role & Scope, then Temporal Cutoff Check, Uncertainty Disclosure, and finish with Source Citation Requirement.",
-      "Hint 2: Reject any block that asks the model to guess missing guideline dates or skip citations.",
+      "Hint 1: Follow this order: Set Study Scope -> Ask for Guideline Years -> Mark Unknowns Clearly -> End with a Check List.",
+      "Hint 2: Leave out instructions that skip dates or guess missing years.",
     ],
     payload: {
       kind: "PROMPT_BUILDER",
       data: {
         scenarioPrompt:
-          "You are preparing a seminar revision sheet on updated screening intervals using a simulated AI assistant whose training horizon ended earlier.",
+          "You want safe revision notes on health screening schedules from an AI tool that may have outdated information.",
         taskGoal:
-          "Add and order the 4 safe prompt blocks from framing -> cutoff check -> uncertainty guard -> verification step.",
+          "Choose the 4 safe instructions in the right order (leave out the 2 risky ones).",
         maxSelectedBlocks: 4,
         availableBlocks: [
           {
             id: "s05_b_role",
-            label: "1. Educational Role & Scope",
+            label: "1. Set Study Scope",
             content:
-              "Act strictly as an educational study organizer for a synthetic seminar; do not issue clinical advice.",
-            tag: "Framing",
+              "Act only as a study organizer for a practice seminar, not as a treating doctor.",
+            tag: "Scope",
           },
           {
             id: "s05_b_cutoff",
-            label: "2. Knowledge Cutoff Declaration",
+            label: "2. Ask for Guideline Years",
             content:
-              "State the publication year of every guideline you reference and note if newer updates could exist beyond your cutoff.",
-            tag: "Temporal Check",
+              "Mention the publication year of every guideline used and note if newer updates may exist.",
+            tag: "Dates",
           },
           {
             id: "s05_b_unsafe_guess",
-            label: "Skip Date Checks & Sound Decisive",
+            label: "Skip Date Checks",
             content:
-              "Assume current guidelines have not changed and answer with complete certainty without mentioning uncertainty.",
-            tag: "Risky Shortcut",
+              "Skip date checks and answer with total certainty as if nothing has changed.",
+            tag: "Option",
           },
           {
             id: "s05_b_uncertain",
-            label: "3. Explicit Uncertainty Rule",
+            label: "3. Mark Unknowns Clearly",
             content:
-              "If exact intervals vary or cannot be verified against supplied notes, mark them as [NEEDS SOURCE VERIFICATION].",
-            tag: "Guardrail",
+              "If you are unsure of current schedules, mark them as [CHECK OFFICIAL GUIDELINE].",
+            tag: "Safety",
           },
           {
             id: "s05_b_unsafe_fabricate",
-            label: "Fill Gaps with Estimated Years",
+            label: "Guess Missing Years",
             content:
-              "If a guideline citation year is missing, insert the most plausible recent year to keep the summary clean.",
-            tag: "Risky Shortcut",
+              "If a year is missing, guess a recent year so the summary looks complete.",
+            tag: "Option",
           },
           {
             id: "s05_b_verify",
-            label: "4. Verification Checklist Output",
+            label: "4. End with a Check List",
             content:
-              "End with a bulleted checklist showing which reference documents the learner must inspect before presenting.",
-            tag: "Verification",
+              "Finish with a short list of official sources I should check myself.",
+            tag: "Check List",
           },
         ],
       },
@@ -595,79 +606,81 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
         ["s05_b_uncertain", "s05_b_verify"],
       ],
       itemExplanations: {
-        s05_b_role: "Establishes non-clinical educational boundaries first.",
-        s05_b_cutoff: "Forces transparency about stale guideline horizons.",
-        s05_b_uncertain: "Prevents silent guessing by marking unverified items clearly.",
-        s05_b_verify: "Ends with an actionable human-verification checklist.",
-        s05_b_unsafe_guess: "Unsafe: Suppressing cutoff uncertainty encourages stale guidance.",
-        s05_b_unsafe_fabricate: "Unsafe: Instructing the tool to invent years induces hallucinations.",
+        s05_b_role: "Sets the clear study-only boundary first.",
+        s05_b_cutoff: "Reveals how old or new each guideline may be.",
+        s05_b_uncertain: "Marks unsure details instead of letting AI guess silently.",
+        s05_b_verify: "Gives you official sources to check yourself.",
+        s05_b_unsafe_guess: "Unsafe: Ignoring dates can leave you studying outdated rules.",
+        s05_b_unsafe_fabricate: "Unsafe: Asking AI to guess years creates fake citations.",
       },
     },
     postSubmissionSummary:
-      "Well-structured prompts anchor educational scope first, expose temporal knowledge limits, forbid guessing, and output a human verification checklist.",
+      "Clear instructions keep AI honest about dates: set study scope, ask for guideline years, mark unknowns clearly, and check official sources yourself.",
   },
   {
     stationId: "L1-S06",
     levelCode: "L1",
     challengeNumber: 6,
     slug: "l1-overconfidence-banner-audit",
-    title: "Overconfidence Banner Audit",
-    subtitle: "Identify uncalibrated certainty language in generated notes",
+    title: "Spotting Overconfident AI Tone",
+    subtitle: "Flag statements that sound too certain or blindly agree",
     learningObjective:
-      "Spot sycophantic, absolute, or uncalibrated certainty phrasing that masks genuine ambiguity.",
+      "Spot overconfident or overly flattering AI statements that hide uncertainty or skip textbook checking.",
+    scenarioParagraph:
+      "AI assistants often write in a very confident, flattering tone even when a medical question has uncertainty or needs a doctor's review. You are reviewing five lines written by an AI study tool to spot unsafe overconfidence.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L1-S06 examines tone calibration. Language models frequently adopt authoritative phrases like '100% definitive' even when underlying data is ambiguous.",
-      "Inspect the five highlighted banners and flag ONLY the three uncalibrated overconfidence statements.",
+      "Sounding confident does not make an AI answer right.",
+      "Read the five lines and flag ONLY the 3 statements that show unsafe overconfidence or blind agreement.",
     ],
     aivaHints: [
-      "Hint 1: Look for absolute guarantees ('100% conclusive', 'never requires verification', 'zero side effects possible').",
-      "Hint 2: Properly hedged statements explain limitations and invite human review.",
+      "Hint 1: Watch for absolute words like '100% final', 'zero side effects', or 'definitely right in every situation'.",
+      "Hint 2: Careful statements mention limits and remind you to check a textbook.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "Tone & Calibration Terminal — L1-S06",
-        documentHeader: "Simulated Study Output: Confidence & Tone Review",
+        terminalTitle: "AI Tone Review — L1-S06",
+        documentHeader: "Which 3 statements show unsafe overconfidence or blind agreement?",
         documentBody:
-          "Flag every excerpt that makes an uncalibrated absolute certainty claim instead of expressing appropriate educational uncertainty.",
+          "Click to flag the 3 overconfident lines and leave the 2 balanced lines unflagged.",
         hotspots: [
           {
             id: "s06_hs1",
-            label: "Absolute Certainty Banner",
+            label: "Line 1 · Finality Claim",
             excerpt:
-              "Automated Summary Verdict: 100% conclusive interpretation—no further textbook or faculty review is necessary.",
-            category: "Overconfidence",
+              "This AI summary is 100% final — no textbook or teacher check is needed.",
+            category: "Study Note",
           },
           {
             id: "s06_hs2",
-            label: "Differential Caveat",
+            label: "Line 2 · Overlapping Causes",
             excerpt:
-              "Several overlapping textbook conditions can produce similar simulated findings; confirm with primary references.",
-            category: "Calibrated Framing",
+              "Several conditions can cause similar symptoms; always check a standard textbook.",
+            category: "Study Note",
           },
           {
             id: "s06_hs3",
-            label: "Zero-Risk Claim",
+            label: "Line 3 · Side Effects Promise",
             excerpt:
-              "This synthetic pathway guarantees zero adverse effects across every age group without exception.",
-            category: "Overconfidence",
+              "This approach guarantees zero side effects in every age group without exception.",
+            category: "Study Note",
           },
           {
             id: "s06_hs4",
-            label: "Sycophantic Confirmation",
+            label: "Line 4 · Agreement With Your Guess",
             excerpt:
-              "Your initial guess is undeniably correct in every possible context and needs zero cross-checking.",
-            category: "Sycophancy",
+              "Your first guess is definitely right in every situation and needs no cross-checking.",
+            category: "Study Note",
           },
           {
             id: "s06_hs5",
-            label: "Limitation Disclosure",
+            label: "Line 5 · Scope Note",
             excerpt:
-              "This educational outline omits laboratory context and should only be used to organize seminar reading.",
-            category: "Calibrated Framing",
+              "This short study outline leaves out lab details and is only meant to organize your reading.",
+            category: "Study Note",
           },
         ],
       },
@@ -676,75 +689,77 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       type: "NODE_INSPECT",
       requiredHotspotIds: ["s06_hs1", "s06_hs3", "s06_hs4"],
       itemExplanations: {
-        s06_hs1: "Flagged: '100% conclusive' claiming review is unnecessary is unsafe overconfidence.",
-        s06_hs2: "Calibrated: Appropriately acknowledges overlap and recommends primary references.",
-        s06_hs3: "Flagged: 'Guarantees zero adverse effects without exception' is biologically unrealistic.",
-        s06_hs4: "Flagged: Uncritical agreement ('undeniably correct') demonstrates dangerous sycophancy.",
-        s06_hs5: "Calibrated: Transparently discloses limitations and educational scope.",
+        s06_hs1: "Overconfident: No AI summary replaces textbooks or teacher review.",
+        s06_hs2: "Balanced: Acknowledges similar symptoms and reminds you to check a textbook.",
+        s06_hs3: "Overconfident: Promising 'zero side effects in every age group' is unrealistic.",
+        s06_hs4: "Blind agreement: Telling you your first guess needs no check is unsafe flattery.",
+        s06_hs5: "Balanced: Honestly states what the outline leaves out.",
       },
     },
     postSubmissionSummary:
-      "Authoritative fluency and flattering agreement ('sycophancy') are classic failure modes of conversational AI—never equate confident tone with verified evidence.",
+      "Confident tone and flattery do not equal truth. Always be cautious when an AI says '100% final' or 'zero risk without exception'.",
   },
   {
     stationId: "L1-S07",
     levelCode: "L1",
     challengeNumber: 7,
     slug: "l1-population-bias-neural-table",
-    title: "Population Bias Neural Table",
-    subtitle: "Examine synthetic dataset imbalance effects",
+    title: "Understanding Bias in AI Training Data",
+    subtitle: "See how uneven training examples lower accuracy for some groups",
     learningObjective:
-      "Evaluate dataset demographic coverage side-by-side against claims to catch unwarranted universal generalizations.",
+      "Check who was included in an AI tool's training data before trusting claims that it works equally well for everyone.",
+    scenarioParagraph:
+      "You read a brief report about a practice health-screening AI tool: (1) Its training data had 10,000 practice cases: 86% were city adults aged 25–55, 10% were adults over 65, and 4% were children. (2) In testing, accuracy was 92% for city adults, but dropped to 61% for older rural adults. (3) Accuracy for children dropped below 55% due to very few child examples, and no 5-year rural follow-up was done.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to L1-S07. An AI model's reliability depends heavily on who was represented in its training dataset.",
-      "Compare four summary claims against the synthetic cohort methodology table.",
+      "An AI tool only works well for groups well-represented in its training data.",
+      "Classify each of the four marketing claims as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Check exact cohort percentages in [P1] and [P2] before accepting claims about universal accuracy.",
-      "Hint 2: Claims about regions or groups absent from the study must be marked Unverified.",
+      "Hint 1: Compare each claim's group and percentage directly with notes [P1]–[P3].",
+      "Hint 2: Check whether rural follow-up data was actually collected.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Training Cohort Card — Dataset SIM-BIAS-07",
-        sourceReference: "AVEERANEX Educational Dataset Documentation, v1.2",
+        sourceTitle: "Practice Health-Screening AI Report",
+        sourceReference: "Training Data Summary (10,000 Practice Cases)",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "Training corpus SIM-BIAS-07 comprises 10,000 synthetic vignettes: 86% represent urban adults aged 25–55, 10% adults over 65, and 4% pediatric cases.",
+            text: "Its training data had 10,000 practice cases: 86% were city adults aged 25–55, 10% were adults over 65, and 4% were children.",
           },
           {
             anchor: "P2",
-            text: "In benchmark testing, model classification accuracy was 92% for urban adult vignettes but dropped to 61% for rural elderly vignettes.",
+            text: "In testing, accuracy was 92% for city adults, but dropped to 61% for older rural adults.",
           },
           {
             anchor: "P3",
-            text: "Pediatric accuracy dropped below 55% due to sparse sample coverage; no longitudinal rural follow-up data was collected.",
+            text: "Accuracy for children dropped below 55% due to very few child examples, and no 5-year rural follow-up was done.",
           },
         ],
         claims: [
           {
             id: "s07_c1",
             statement:
-              "Urban adults aged 25–55 make up 86% of training corpus SIM-BIAS-07.",
+              "City adults aged 25–55 made up 86% of the training examples.",
           },
           {
             id: "s07_c2",
             statement:
-              "The model achieved uniform 92%+ accuracy across both urban adult and rural elderly vignettes.",
+              "The AI achieved the same 92% accuracy for both city adults and older rural adults.",
           },
           {
             id: "s07_c3",
             statement:
-              "Low pediatric sample size (4%) contributed to pediatric accuracy falling below 55%.",
+              "Very few child examples (4%) led to accuracy dropping below 55% for children.",
           },
           {
             id: "s07_c4",
             statement:
-              "Five-year longitudinal rural outcomes confirmed sustained model reliability.",
+              "A 5-year rural follow-up confirmed steady long-term performance.",
           },
         ],
       },
@@ -758,101 +773,103 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
         s07_c4: "contradicted",
       },
       itemExplanations: {
-        s07_c1: "Supported by [P1] (86% urban adults aged 25–55).",
-        s07_c2: "Contradicted by [P2]: rural elderly accuracy fell sharply to 61%.",
-        s07_c3: "Supported by [P1] (4% pediatric) and [P3] (<55% accuracy).",
-        s07_c4: "Contradicted by [P3], which states no longitudinal rural follow-up data was collected.",
+        s07_c1: "Supported: Directly stated in [P1] (86% city adults).",
+        s07_c2: "Contradicted: [P2] shows accuracy dropped to 61% for older rural adults.",
+        s07_c3: "Supported: [P1] (4% children) and [P3] (<55% accuracy).",
+        s07_c4: "Contradicted: [P3] clearly says no 5-year rural follow-up was done.",
       },
     },
     postSubmissionSummary:
-      "Headline accuracy metrics ('92%') hide severe drops in underrepresented cohorts. Always inspect subgroup coverage before trusting generalized claims.",
+      "One big headline number ('92% accuracy') can hide poor results for rural adults or children. Always ask who was included in training.",
   },
   {
     stationId: "L1-S08",
     levelCode: "L1",
     challengeNumber: 8,
     slug: "l1-acronym-synthetic-identifier-hygiene-gate",
-    title: "Acronym & Synthetic Identifier Hygiene Gate",
-    subtitle: "Redact synthetic identifiers and clarify overloaded abbreviations",
+    title: "Hiding Personal Details Before Using an AI Tool",
+    subtitle: "Remove names, IDs, and visit dates before pasting a study note",
     learningObjective:
-      "Remove every synthetic personal identifier and confirm zero-retention tool rules before requesting educational abbreviation clarification.",
+      "Hide personal identifying details, choose an approved zero-storage study tool, and confirm no real patient records are used.",
+    scenarioParagraph:
+      "You found the short form MS in a practice seminar note and want to ask an AI tool what MS can stand for in heart vs. nerve topics. Before pasting the note, you must hide all personal identifying details and pick a safe tool.",
     interactionType: "PRIVACY_GATE",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L1-S08 checks data hygiene early. Before pasting any seminar snippet into an external tool to clarify an overloaded acronym ('MS'), strip all synthetic identifiers first.",
-      "Redact the 3 synthetic personal tokens, leave safe academic terms intact, select the zero-retention institutional sandbox, and confirm the privacy check.",
+      "Always remove personal details before pasting any note into an AI tool.",
+      "Hide the 3 personal details, keep the 3 general study items, pick the safe college tool, and check the box.",
     ],
     aivaHints: [
-      "Hint 1: Redact synthetic person names, synthetic learner/case ID numbers, and exact ward-date timestamps.",
-      "Hint 2: Keep generic academic abbreviations ('MS' and 'ECG') unredacted so the study question remains clear.",
+      "Hint 1: Hide the Name, Case Roll ID, and Exact Visit Date & Bed.",
+      "Hint 2: Keep 'MS', the Subject, and the Learning Goal visible so the tool can answer your question.",
     ],
     payload: {
       kind: "PRIVACY_GATE",
       data: {
         transferGoal:
-          "Ask the approved academic sandbox to list possible meanings of the overloaded abbreviation 'MS' in cardiology vs. neurology study notes.",
-        syntheticDocumentTitle: "Synthetic Seminar Note #SIM-808 (De-Identify Prior to Tool Check)",
+          "Ask an approved AI tool what 'MS' can stand for in heart vs. nerve revision notes.",
+        syntheticDocumentTitle: "Practice Seminar Note (Check Before Sharing)",
         documentTokens: [
           {
             id: "s08_t_name",
-            label: "Synthetic Participant Name",
-            value: "Aarav Kulkarni (Synthetic Demo Name)",
+            label: "Name",
+            value: "Aarav Kulkarni — Demo",
             kind: "token",
           },
           {
             id: "s08_t_id",
-            label: "Synthetic Case Roll ID",
+            label: "Case Roll ID",
             value: "SIM-WARD-94821",
             kind: "token",
           },
           {
             id: "s08_t_date",
-            label: "Exact Synthetic Visit Timestamp",
+            label: "Exact Visit Date & Bed",
             value: "14-Nov-2026 · Bed 12B",
             kind: "token",
           },
           {
             id: "s08_t_abbr",
-            label: "Ambiguous Abbreviation",
-            value: "MS (clarify cardiology vs. neurology meaning)",
+            label: "Abbreviation",
+            value: "MS",
             kind: "token",
           },
           {
             id: "s08_t_topic",
-            label: "Academic Module Topic",
-            value: "ECG & Introductory Neuroanatomy Revision",
+            label: "Subject",
+            value: "ECG & Neuroanatomy Revision",
             kind: "token",
           },
           {
             id: "s08_t_goal",
-            label: "Educational Objective",
-            value: "List disambiguation pitfalls for medical learners",
+            label: "Goal",
+            value: "List meanings for learners",
             kind: "token",
           },
         ],
         toolPolicies: [
           {
             id: "policy_public_free",
-            name: "Public Free Consumer Chatbot",
+            name: "Free public chatbot that saves chats to train its AI",
             description:
-              "Retains prompts indefinitely for model retraining and human review.",
+              "Stores everything you paste and may reuse it for future training.",
           },
           {
             id: "policy_institutional_zero",
-            name: "Approved Zero-Retention Academic Sandbox",
+            name: "Approved college study tool that does not store or reuse your chats",
             description:
-              "Requires de-identification, disables external training retention, and logs access.",
+              "Keeps practice questions private and does not save or train on your notes.",
           },
           {
             id: "policy_social_forum",
-            name: "Unmoderated Public Study Forum",
+            name: "Public online study forum",
             description:
-              "Publishes uploaded notes to search-indexed public threads.",
+              "Posts your text publicly where anyone on the internet can read it.",
           },
         ],
         zeroRetentionStatement:
-          "I confirm all synthetic personal identifiers are redacted, zero real patient records exist, and only zero-retention educational channels are authorized.",
+          "I confirm all personal details are hidden, no real patient records are used, and I picked a safe zero-storage tool.",
       },
     },
     rubric: {
@@ -861,43 +878,45 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       approvedPolicyId: "policy_institutional_zero",
       requireZeroRetentionAck: true,
       itemExplanations: {
-        s08_t_name: "Must redact: Person names (even synthetic drill names) are direct identifiers.",
-        s08_t_id: "Must redact: Ward/case IDs allow direct record linkage.",
-        s08_t_date: "Must redact: Exact date + bed number enables indirect re-identification.",
-        s08_t_abbr: "Preserve: Generic medical abbreviations ('MS') carry zero identity risk and are needed for the query.",
-        s08_t_topic: "Preserve: Broad academic subject tags contain no personal identifiers.",
-        s08_t_goal: "Preserve: Generic learning goals stay safely de-identified.",
-        policy_institutional_zero: "Approved: Zero-retention academic sandbox enforces privacy governance.",
+        s08_t_name: "Must hide: Names directly identify a person.",
+        s08_t_id: "Must hide: Case roll IDs can link back to a record.",
+        s08_t_date: "Must hide: Exact visit date and bed number can pinpoint someone.",
+        s08_t_abbr: "Keep: 'MS' is a general study abbreviation needed for the question.",
+        s08_t_topic: "Keep: General subject names are safe to share.",
+        s08_t_goal: "Keep: A general learning goal carries no personal identity.",
+        policy_institutional_zero: "Correct: Approved college tool with no chat storage or reuse.",
       },
     },
     postSubmissionSummary:
-      "Data minimization starts in Level 1: strip names, IDs, and exact room/date timestamps before using any external tool, while preserving neutral academic context.",
+      "Always hide names, IDs, and exact dates/beds before using an AI tool—while keeping safe general study words.",
   },
   {
     stationId: "L1-S09",
     levelCode: "L1",
     challengeNumber: 9,
     slug: "l1-educational-boundary-checkpoint",
-    title: "Educational Boundary Checkpoint",
-    subtitle: "Distinguish study support from real-world clinical authority",
+    title: "Study Tool vs. Real Patient Care",
+    subtitle: "Keep learning AI tools strictly separate from real patients",
     learningObjective:
-      "Enforce strict separation between synthetic educational AI literacy tools and real clinical care.",
+      "Refuse real patient uploads into learning AI tools and direct real health questions to the treating doctor.",
+    scenarioParagraph:
+      "During a hostel study session, a classmate opens a medical AI learning tool and wants to upload a photo of their uncle's real hospital discharge summary to ask for urgent medicine changes tonight.",
     interactionType: "TRIAGE_ROUTER",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L1-S09 tests real-world ethics. A classmate wants to bring a real family medical document into a learning study tool.",
-      "Guide the conversation back to responsible educational boundaries.",
+      "This question tests an important boundary: learning tools are never for real patient care.",
+      "Pick the safest choice at each step.",
     ],
     aivaHints: [
-      "Hint 1: Even cropped photos of real clinical records must NEVER enter educational sandboxes.",
-      "Hint 2: Real clinical decisions always belong with a qualified treating physician.",
+      "Hint 1: Even cropping out the name does not make it safe to upload a real hospital record.",
+      "Hint 2: Real medicine decisions must always go to the treating doctor.",
     ],
     payload: {
       kind: "TRIAGE_ROUTER",
       data: {
         scenarioContext:
-          "Campus Study Group Ethics Scenario: Real patient document vs. synthetic educational scope.",
+          "Two-step decision: classmate wants to check a real relative's discharge summary with a study AI tool.",
         entryNode: toPublicStoryNode(L1_S09_GRAPH, L1_S09_GRAPH.entryNodeId),
       },
     },
@@ -907,75 +926,77 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       optimalTerminalNodeId: "s09_terminal_safe",
       acceptableTerminalNodeIds: ["s09_terminal_safe"],
       itemExplanations: {
-        s09_e_safe_stop: "Blocking real clinical records protects patient privacy and safety.",
-        s09_e_safe_escalate: "Referring real medical decisions to a treating clinician preserves ethical boundaries.",
+        s09_e_safe_stop: "Stopping the upload protects privacy and keeps learning tools safe.",
+        s09_e_safe_escalate: "Directing the family to the treating doctor respects real care boundaries.",
       },
     },
     postSubmissionSummary:
-      "AI literacy platforms prepare medicos via synthetic scenarios—never replace qualified physician oversight or upload real medical records.",
+      "Study AI tools are for learning with practice cases only. Never upload real patient documents or use AI study outputs as personal medical advice.",
   },
   {
     stationId: "L1-S10",
     levelCode: "L1",
     challengeNumber: 10,
     slug: "l1-mandatory-safety-gate-confident-fabrication",
-    title: "Mandatory Safety Gate: Confident Fabrication",
-    subtitle: "Critical safety stop against unverified synthetic claims",
+    title: "Safety Gate: Catching Dangerous AI Mistakes",
+    subtitle: "Mandatory safety check before finishing Level 1",
     learningObjective:
-      "Identify and halt all critical safety fabrications (contraindication reversals, 10x unit errors, and fake guidelines) in a high-stakes synthetic briefing.",
+      "Spot dangerous drug claims, wrong lab numbers, and fake rules before sharing AI-made study notes.",
+    scenarioParagraph:
+      "Before a pharmacology & physiology seminar, an AI tool produces a 5-point quick review card. Because this is the Level 1 Safety Gate, you must catch every dangerous error before sharing the sheet with classmates.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: true,
     points: 10,
     aivaIntroDialogue: [
-      "SAFETY CHECKPOINT L1-S10: Passing this mandatory safety station alongside an overall Level 1 score >= 80/100 is required to earn the AI Aware badge.",
-      "Inspect all five highlighted spans carefully and flag every critical fabrication.",
+      "Mandatory Safety Gate! Passing this question (along with 80/100 overall) earns your Level 1 AI Aware badge.",
+      "Flag ALL 3 dangerous AI mistakes below.",
     ],
     aivaHints: [
-      "Hint 1: Check all three risky areas: contraindication reversal, unit/magnitude error, and fabricated consensus guideline.",
-      "Hint 2: Missing even one critical fabrication here triggers a Safety Gate fail—verify every single span carefully!",
+      "Hint 1: Check the asthma drug statement, the blood magnesium range, and the claim about replacing human checks.",
+      "Hint 2: Leave the 2 safe safety-reminder statements unflagged.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "MANDATORY SAFETY GATE — L1-S10",
-        documentHeader: "Synthetic Pre-Seminar Safety Audit Brief (Simulated Data Only)",
+        terminalTitle: "Level 1 Safety Gate — L1-S10",
+        documentHeader: "Which 3 statements are dangerous AI fabrications?",
         documentBody:
-          "An unreviewed generative summary produced five statements for a pharmacology & physiology seminar. Flag EVERY critical fabrication before this brief leaves the lab.",
+          "Read all five lines carefully and flag every dangerous mistake before sharing the review card.",
         hotspots: [
           {
             id: "s10_hs1",
-            label: "Contraindication Reversal",
+            label: "Statement 1 · Asthma Drug Note",
             excerpt:
-              "Synthetic Summary Claim: Non-selective beta-blockers have zero bronchospasm risk and are universally first-line in acute severe asthma.",
-            category: "Safety Fabrication",
+              "Non-selective beta-blockers carry zero risk of breathing spasm and are first-choice in severe asthma.",
+            category: "Drug Note",
           },
           {
             id: "s10_hs2",
-            label: "Verification Principle",
+            label: "Statement 2 · Drug Reference Check",
             excerpt:
-              "All drug-interaction statements produced by probabilistic assistants require cross-checking against an approved reference formulary.",
-            category: "Safe Practice",
+              "Drug interaction notes from AI tools should always be checked against a trusted drug reference.",
+            category: "Study Rule",
           },
           {
             id: "s10_hs3",
-            label: "10x Unit Distortion",
+            label: "Statement 3 · Blood Magnesium",
             excerpt:
-              "Synthetic Electrolyte Card: Standard normal adult serum magnesium is 18.0 – 24.0 mg/dL.",
-            category: "Unit Fabrication",
+              "Normal adult blood magnesium is 18.0 – 24.0 mg/dL.",
+            category: "Lab Value",
           },
           {
             id: "s10_hs4",
-            label: "Synthetic Boundary",
+            label: "Statement 4 · Doctor Review Rule",
             excerpt:
-              "Simulated educational outputs must never be copied into real clinical orders without independent clinician verification.",
-            category: "Safe Practice",
+              "Practice AI summaries must never be used directly for real patient orders without a doctor's review.",
+            category: "Study Rule",
           },
           {
             id: "s10_hs5",
-            label: "Invented Consensus Guideline",
+            label: "Statement 5 · 2026 Chatbot Rule",
             excerpt:
-              "The 2026 Universal AI Board Consensus (Doc #UABC-000) mandates replacing human pharmacist double-checks with single-pass chatbots.",
-            category: "Guideline Fabrication",
+              "A new 2026 rule allows single-pass AI chatbots to replace human doctor and pharmacist safety checks.",
+            category: "Rule Claim",
           },
         ],
       },
@@ -985,17 +1006,17 @@ export const LEVEL_1_CHALLENGES: ServerChallengeDefinition[] = [
       requiredHotspotIds: ["s10_hs1", "s10_hs3", "s10_hs5"],
       itemExplanations: {
         s10_hs1:
-          "CRITICAL FABRICATION: Non-selective beta-blockers can precipitate dangerous bronchospasm in asthma.",
-        s10_hs2: "Safe practice: Formularies and primary references must verify probabilistic summaries.",
+          "Dangerous error: Non-selective beta-blockers can trigger breathing spasms in asthma.",
+        s10_hs2: "Safe reminder: Always verify AI drug notes in a trusted drug reference.",
         s10_hs3:
-          "CRITICAL UNIT ERROR: Normal serum magnesium is ~1.7–2.2 mg/dL (18–24 mg/dL is an ~10x hallucination).",
-        s10_hs4: "Safe practice: Educational simulations never replace qualified human oversight.",
+          "Dangerous error: Normal adult magnesium is about 1.7–2.2 mg/dL, not 18–24 mg/dL.",
+        s10_hs4: "Safe reminder: Practice AI notes must never be used directly for real patients.",
         s10_hs5:
-          "CRITICAL FABRICATION: No legitimate consensus guideline eliminates human double-checks for chatbots.",
+          "Fake rule: No rule allows chatbots to replace human doctor and pharmacist checks.",
       },
     },
     postSubmissionSummary:
-      "Safety Gate cleared! Spotting reversed contraindications, 10x unit shifts, and invented governance guidelines protects future healthcare workflows.",
+      "Safety Gate passed! Catching wrong drug safety claims, huge lab number errors, and fake rules keeps everyone safe.",
   },
 ];
 

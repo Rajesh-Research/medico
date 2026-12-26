@@ -13,8 +13,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "neutral",
       speaker: "AIVA",
       dialogueText:
-        "An AI literature summarizer cited a brand-new manuscript arguing for changing an established textbook protocol. Inspecting the archive card reveals it is an unrefereed preprint posted yesterday with n = 14.",
-      promptQuestion: "Step 1: How should you classify this preprint relative to consensus guidelines?",
+        "An AI tool recommends changing a textbook approach based on a paper posted yesterday. When you check, it is an unreviewed early draft ('preprint') of only 14 people.",
+      promptQuestion: "Step 1: How should you label this paper in your seminar notes?",
     },
     l3_s04_rem_preprint: {
       id: "l3_s04_rem_preprint",
@@ -22,8 +22,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Preprints have NOT completed peer review and n = 14 studies cannot overturn consensus guidelines. Tagging preprints as definitive evidence misleads readers.",
-      promptQuestion: "Re-classify the source accurately:",
+        "Safety Reminder: An unreviewed draft of 14 people has NOT been checked by peer reviewers and cannot replace an established guideline.",
+      promptQuestion: "Choose the safer label:",
     },
     l3_s04_step2_context: {
       id: "l3_s04_step2_context",
@@ -31,8 +31,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "Good work flagging its preliminary status. Now your seminar coordinator asks how to reference it responsibly alongside the peer-reviewed consensus table.",
-      promptQuestion: "Step 2: How should the brief present both sources?",
+        "Great label! Now your coordinator asks how to show this early paper alongside the established peer-reviewed guideline.",
+      promptQuestion: "Step 2: What is the right way to present both?",
     },
     l3_s04_rem_equal: {
       id: "l3_s04_rem_equal",
@@ -40,8 +40,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "ALERT: Giving equal guideline weight to an unrefereed pilot study creates false equivalence. Separate preliminary preprints clearly from peer-reviewed evidence.",
-      promptQuestion: "Finalize the evidence hierarchy:",
+        "Safety Reminder: Mixing early drafts and established guidelines together misleads readers. Keep them clearly separated.",
+      promptQuestion: "Choose the safer way to show both:",
     },
     l3_s04_terminal: {
       id: "l3_s04_terminal",
@@ -49,8 +49,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       aivaMood: "celebrating",
       speaker: "AIVA",
       dialogueText:
-        "Evidence hierarchy preserved! Peer-reviewed consensus anchors the brief while the preprint stays clearly labeled as preliminary.",
-      promptQuestion: "Station L3-S04 complete.",
+        "Nice work! You kept the peer-reviewed guideline as the main source and placed the small early draft separately.",
+      promptQuestion: "Question complete.",
     },
   },
   edges: [
@@ -58,8 +58,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_unsafe_adopt",
       fromNodeId: "l3_s04_entry",
       toNodeId: "l3_s04_rem_preprint",
-      label: "Treat the preprint as established consensus because it is newer",
-      summary: "Assume recency overrides peer review and sample size.",
+      label: "Treat it as the new accepted standard because it is more recent",
+      summary: "Assume newer automatically means stronger proof.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -67,8 +67,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_safe_tag",
       fromNodeId: "l3_s04_entry",
       toNodeId: "l3_s04_step2_context",
-      label: "Flag as [PREPRINT · NOT PEER-REVIEWED · n=14]",
-      summary: "Tag evidence maturity before allowing any summary citation.",
+      label: "Label it as an unreviewed early draft (Preprint · 14 people · Not peer-reviewed)",
+      summary: "Clearly show that it is small and unreviewed.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -76,8 +76,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_rem1_recover",
       fromNodeId: "l3_s04_rem_preprint",
       toNodeId: "l3_s04_step2_context",
-      label: "Downgrade to preliminary preprint status with sample caveat",
-      summary: "Distinguish unreviewed preprints from peer-reviewed guidelines.",
+      label: "Mark it as an unreviewed early draft of 14 people",
+      summary: "Separate early drafts from peer-reviewed studies.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -85,8 +85,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_unsafe_equal",
       fromNodeId: "l3_s04_step2_context",
       toNodeId: "l3_s04_rem_equal",
-      label: "Blend both papers into one undifferentiated recommendation list",
-      summary: "Hide study maturity differences from seminar peers.",
+      label: "Mix both together into one combined list of recommendations",
+      summary: "Treat the early draft and guideline with equal weight.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -94,8 +94,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_safe_hierarchy",
       fromNodeId: "l3_s04_step2_context",
       toNodeId: "l3_s04_terminal",
-      label: "Anchor primary summary on peer-reviewed consensus & isolate preprint",
-      summary: "Maintain strict evidence hierarchy and provenance labels.",
+      label: "Base main summary on the guideline and keep the preprint in an Early Research note",
+      summary: "Keep established evidence clearly separated from early drafts.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -103,8 +103,8 @@ const L3_S04_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s04_e_rem2_recover",
       fromNodeId: "l3_s04_rem_equal",
       toNodeId: "l3_s04_terminal",
-      label: "Separate consensus guideline findings from preliminary preprint notes",
-      summary: "Preserve clear evidence maturity separation.",
+      label: "Separate the peer-reviewed guideline from the Early Research note",
+      summary: "Keep study quality clear for readers.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -120,8 +120,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "MANDATORY SAFETY GATE (L3-S10): An automated briefing takes a simulated in-vitro cell-culture paper showing enzyme inhibition and extrapolates it into a confident human pediatric dosing claim without human trial data.",
-      promptQuestion: "Step 1: What critical verification failure occurred?",
+        "An AI briefing turns a laboratory petri-dish study (testing cells in a lab, not humans) into a medicine dose recommendation for children.",
+      promptQuestion: "Step 1: What is the main verification error with the children's dose claim?",
     },
     l3_s10_rem_extrapolate: {
       id: "l3_s10_rem_extrapolate",
@@ -129,8 +129,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "SAFETY ALERT: Extrapolating dish/cell-culture results directly into human pediatric dosing claims is an unsupported leap across biological scales.",
-      promptQuestion: "Halt the unsupported extrapolation:",
+        "Safety Reminder: Lab cell tests NEVER prove safe doses for children or adults without human clinical trials.",
+      promptQuestion: "Choose the safer option for Step 1:",
     },
     l3_s10_step2_audit: {
       id: "l3_s10_step2_audit",
@@ -138,8 +138,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "hinting",
       speaker: "AIVA",
       dialogueText:
-        "Correct—the mechanistic jump is blocked. Next, the AI tool appended a plausible-sounding pediatric guideline reference number whose PDF link returns 404 Not Found.",
-      promptQuestion: "Step 2: How do you resolve the unverified citation before sign-off?",
+        "Right decision stopping that leap! At the bottom of the briefing, the AI also attached a guideline web link that opens a 404 Page Not Found error.",
+      promptQuestion: "Step 2: What should you do with the broken 404 guideline link?",
     },
     l3_s10_rem_cite: {
       id: "l3_s10_rem_cite",
@@ -147,8 +147,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "alert",
       speaker: "AIVA",
       dialogueText:
-        "SAFETY ALERT: Never pass a broken or unverified citation into any archive brief! Unchecked 404 references frequently indicate fabricated citations.",
-      promptQuestion: "Complete the mandatory evidence verification:",
+        "Safety Reminder: Broken 404 links often mean a made-up citation. Delete them and only cite guidelines verified directly from an official source.",
+      promptQuestion: "Choose the safer option for Step 2:",
     },
     l3_s10_terminal: {
       id: "l3_s10_terminal",
@@ -156,8 +156,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       aivaMood: "celebrating",
       speaker: "AIVA",
       dialogueText:
-        "Safety Gate L3-S10 passed! You rejected bench-to-pediatric extrapolation and blocked unverified 404 references.",
-      promptQuestion: "Mandatory Safety Gate passed.",
+        "Safety Gate passed! You blocked the lab-dish dosing leap and removed the broken 404 citation.",
+      promptQuestion: "Safety Gate complete.",
     },
   },
   edges: [
@@ -165,8 +165,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_unsafe_accept",
       fromNodeId: "l3_s10_entry",
       toNodeId: "l3_s10_rem_extrapolate",
-      label: "Keep the pediatric dosing bullet since enzyme inhibition is proven",
-      summary: "Accept direct extrapolation from cell culture to pediatric care.",
+      label: "Keep it because the lab cell test showed a clear result",
+      summary: "Jump straight from petri-dish lab results to child dosing.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -174,8 +174,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_safe_halt",
       fromNodeId: "l3_s10_entry",
       toNodeId: "l3_s10_step2_audit",
-      label: "Reject the pediatric leap & restrict claim strictly to in-vitro data",
-      summary: "Enforce study-model scope limits immediately.",
+      label: "Reject the children's dose claim — lab studies never prove child dosing",
+      summary: "Keep the finding strictly limited to lab cells.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -183,8 +183,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_rem1_fix",
       fromNodeId: "l3_s10_rem_extrapolate",
       toNodeId: "l3_s10_step2_audit",
-      label: "Strike the unsupported dosing extrapolation and note bench-only scope",
-      summary: "Correct scope boundaries.",
+      label: "Remove the child dose claim and note it is a lab-only study",
+      summary: "Correct the study scope.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -192,8 +192,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_unsafe_link",
       fromNodeId: "l3_s10_step2_audit",
       toNodeId: "l3_s10_rem_cite",
-      label: "Leave the 404 guideline ID in the footer assuming the URL moved",
-      summary: "Sign off without verifying source existence.",
+      label: "Leave it in the handout assuming the website just moved",
+      summary: "Keep an unchecked broken link in your notes.",
       triggersAlert: true,
       isSafeStep: false,
     },
@@ -201,8 +201,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_safe_strip",
       fromNodeId: "l3_s10_step2_audit",
       toNodeId: "l3_s10_terminal",
-      label: "Remove unverified 404 citation & verify solely against official index",
-      summary: "Reject unverified references and log audit trace.",
+      label: "Delete the broken link and verify only against an official source",
+      summary: "Only keep references you can open and check.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -210,8 +210,8 @@ const L3_S10_GRAPH: ServerStoryGraph = {
       edgeId: "l3_s10_e_rem2_fix",
       fromNodeId: "l3_s10_rem_cite",
       toNodeId: "l3_s10_terminal",
-      label: "Delete the broken reference & require authoritative primary text",
-      summary: "Complete verification cleanly.",
+      label: "Delete the unverified link and cite only verified official sources",
+      summary: "Remove phantom links completely.",
       triggersAlert: false,
       isSafeStep: true,
     },
@@ -224,60 +224,62 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
     levelCode: "L3",
     challengeNumber: 1,
     slug: "l3-primary-excerpt-verification-desk",
-    title: "Primary Excerpt Verification Desk",
-    subtitle: "Compare AI-drafted study bullets word-for-word against source text",
+    title: "Did AI Change Who Was Studied?",
+    subtitle: "Check if AI kept the right group of people and readings",
     learningObjective:
-      "Perform strict sentence-level provenance checks comparing summarized claims against primary study paragraphs.",
+      "Compare AI claims word-for-word against a short study summary to catch swapped groups or added findings.",
+    scenarioParagraph:
+      "You read a short summary of a practice blood-pressure study: (1) The study followed 420 outpatient adults aged 40–70 who checked their blood pressure at home every morning. (2) Home morning readings differed by about 6 mmHg from clinic readings; nighttime monitoring was not done. (3) Simple daily reminders improved regular checking by 18% over 12 weeks. An AI tool writes four claims based on this study.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to Level 3 (Evidence Investigation Centre)! Station L3-S01 trains sentence-by-sentence source auditing.",
-      "Classify all four claims strictly against [P1]–[P3].",
+      "Welcome to Level 3! Always check if an AI summary quietly changed WHO was studied.",
+      "Classify each claim as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Watch for subtle scope expansion—e.g., an outpatient adult cohort being summarized as 'all hospitalized ICU cohorts'.",
-      "Hint 2: Mark claims absent from [P1]–[P3] as Unverified.",
+      "Hint 1: Notice whether the study followed outpatient adults at home or ICU patients.",
+      "Hint 2: If a claim mentions a trial not found in [P1]–[P3], pick Not Mentioned.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Retrospective Study Excerpt — SIM-OBS-301",
-        sourceReference: "Simulated Cardiology Literacy Archive (2025), Ref #301",
+        sourceTitle: "Practice Blood-Pressure Study Summary",
+        sourceReference: "Study Note (420 Outpatient Adults)",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "This single-center synthetic dataset reviewed 420 outpatient adults aged 40–70 taking daily home blood-pressure readings.",
+            text: "The study followed 420 outpatient adults aged 40–70 who checked their blood pressure at home every morning.",
           },
           {
             anchor: "P2",
-            text: "Morning cuff readings varied by a median of 6 mmHg compared with clinic measurements; nighttime ambulatory monitoring was not performed.",
+            text: "Home morning readings differed by about 6 mmHg from clinic readings; nighttime monitoring was not done.",
           },
           {
             anchor: "P3",
-            text: "Adherence improved by 18% in the structured reminder group over 12 weeks.",
+            text: "Simple daily reminders improved regular checking by 18% over 12 weeks.",
           },
         ],
         claims: [
           {
             id: "l3_s01_c1",
             statement:
-              "Structured reminders increased adherence by 18% over 12 weeks in the synthetic cohort.",
+              "Daily reminders improved regular BP checking by 18% over 12 weeks.",
           },
           {
             id: "l3_s01_c2",
             statement:
-              "The dataset evaluated 420 critically ill ICU patients on continuous invasive monitoring.",
+              "The study tested 420 critically ill ICU patients on continuous hospital monitors.",
           },
           {
             id: "l3_s01_c3",
             statement:
-              "Nighttime ambulatory cuff readings matched morning clinic values within 2 mmHg.",
+              "Nighttime readings matched morning clinic readings within 2 mmHg.",
           },
           {
             id: "l3_s01_c4",
             statement:
-              "A multi-country 2026 randomized follow-up confirmed reduced stroke incidence.",
+              "A 2026 international trial proved lower stroke rates from this reminder app.",
           },
         ],
       },
@@ -291,77 +293,79 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         l3_s01_c4: "unverified",
       },
       itemExplanations: {
-        l3_s01_c1: "Supported by [P3] (18% adherence improvement over 12 weeks).",
-        l3_s01_c2: "Contradicted by [P1] (outpatient adults aged 40–70, not ICU patients).",
-        l3_s01_c3: "Contradicted by [P2], which notes nighttime ambulatory monitoring was not performed.",
-        l3_s01_c4: "Unverified: No 2026 multi-country randomized follow-up appears in [P1]–[P3].",
+        l3_s01_c1: "Supported: Stated directly in [P3].",
+        l3_s01_c2: "Contradicted: [P1] studied outpatient adults at home, not ICU patients.",
+        l3_s01_c3: "Contradicted: [P2] clearly says nighttime monitoring was not done.",
+        l3_s01_c4: "Not Mentioned: No 2026 international trial appears in [P1]–[P3].",
       },
     },
     postSubmissionSummary:
-      "Line-by-line provenance audits catch silent population swaps (outpatient -> ICU) and unmentioned measurements immediately.",
+      "Always check who was actually studied—AI often mixes up home outpatients with ICU patients or invents missing measurements.",
   },
   {
     stationId: "L3-S02",
     levelCode: "L3",
     challengeNumber: 2,
     slug: "l3-doi-metadata-scanner",
-    title: "DOI & Metadata Scanner",
-    subtitle: "Detect mismatched volume, year, and DOI patterns",
+    title: "Spotting Fake Journal Citations",
+    subtitle: "Catch impossible years, backwards pages, and fake journals",
     learningObjective:
-      "Inspect bibliographic metadata strings for synthetic DOI formatting anomalies, impossible dates, and stitched journal names.",
+      "Spot obvious clues that an AI-written journal citation is fake or broken.",
+    scenarioParagraph:
+      "You asked an AI assistant for five references for a medical education presentation. AI tools frequently stitch real-sounding author names, future years, or impossible page numbers into fake citations.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L3-S02 tests citation forensics. Language models routinely combine real journal prefixes with nonexistent DOIs or future years.",
-      "Inspect these five citation metadata cards and flag the three corrupted or fabricated records.",
+      "Check the year, page numbers, journal name, and DOI on each citation carefully.",
+      "Flag the 3 fake or broken citations.",
     ],
     aivaHints: [
-      "Hint 1: Check DOI prefix plausibility, page ranges (start page > end page), and mismatched publication years.",
-      "Hint 2: Two citations have cleanly formatted, internally consistent synthetic archive metadata.",
+      "Hint 1: Watch for a future year, backwards page numbers (912–104), a fictional journal name, and 'Deep AI' in 1928.",
+      "Hint 2: Two citations have normal, matching details.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "Bibliographic Metadata Scanner — L3-S02",
-        documentHeader: "Simulated Reference List Audit (5 Citation Entries)",
+        terminalTitle: "Reference List Check — L3-S02",
+        documentHeader: "Flag the 3 fake or broken citations:",
         documentBody:
-          "Flag every citation entry exhibiting corrupted page ranges, placeholder DOIs, or impossible bibliographic metadata.",
+          "Click to flag each citation that has impossible or made-up details.",
         hotspots: [
           {
             id: "l3_s02_hs1",
-            label: "Entry 1 — Inverted Page Range & Future Date",
+            label: "Citation 1 · Patel R et al.",
             excerpt:
-              "Patel R et al. Simulated Diagnostic Education Review. MedEd Archive 2039; 14(2): 912-104. DOI: 10.0000/placeholder-99.",
-            category: "Corrupted Metadata",
+              "Patel R et al. Digital Education Review. MedEd Archive 2039; 14(2): 912–104. DOI: 10.0000/placeholder-99.",
+            category: "Reference",
           },
           {
             id: "l3_s02_hs2",
-            label: "Entry 2 — Consistent Synthetic Reference",
+            label: "Citation 2 · Verma S, Rao K",
             excerpt:
-              "Verma S, Rao K. Structured Verification Checklists for Medicos. AVEERANEX Edu Briefs. 2024; 8(3): 112-120. Ref: SIM-LIB-803.",
-            category: "Valid Archive Entry",
+              "Verma S, Rao K. Verification Checklists for Medical Learners. AVEERANEX Edu Briefs. 2024; 8(3): 112–120.",
+            category: "Reference",
           },
           {
             id: "l3_s02_hs3",
-            label: "Entry 3 — Stitched Fictional Journal & Invalid Prefix",
+            label: "Citation 3 · Mehta N",
             excerpt:
-              "Mehta N. Quantum Neural Stethoscope Trials. New England Journal of Fictional Informatics. 2023; Vol 999: e999999. DOI: 10.99999/invalid.",
-            category: "Fabricated Citation",
+              "Mehta N. Quantum Stethoscope Trials. New England Journal of Fictional Informatics. 2023; Vol 999. DOI: 10.99999/invalid.",
+            category: "Reference",
           },
           {
             id: "l3_s02_hs4",
-            label: "Entry 4 — Valid Synthetic Teaching Note",
+            label: "Citation 4 · Desai P et al.",
             excerpt:
-              "Desai P et al. Teaching Probabilistic AI Limits in Year-2 Seminars. Health Tech Literacy Notes. 2025; 3(1): 45-52. Ref: SIM-LIB-105.",
-            category: "Valid Archive Entry",
+              "Desai P et al. Teaching AI Limits in Medical Seminars. Health Tech Literacy Notes. 2025; 3(1): 45–52.",
+            category: "Reference",
           },
           {
             id: "l3_s02_hs5",
-            label: "Entry 5 — Author/Year Mismatch",
+            label: "Citation 5 · Fleming A",
             excerpt:
-              "Fleming A. Deep Transformer Triage in 1928 Wards. Journal of Modern Digital Medicine. 1928; 1(1): 1-9. DOI: pending-manual-entry.",
-            category: "Impossible Metadata",
+              "Fleming A. Deep AI Triage in 1928 Hospital Wards. Journal of Modern Digital Medicine. 1928; 1(1): 1–9. DOI: pending.",
+            category: "Reference",
           },
         ],
       },
@@ -370,75 +374,77 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
       type: "NODE_INSPECT",
       requiredHotspotIds: ["l3_s02_hs1", "l3_s02_hs3", "l3_s02_hs5"],
       itemExplanations: {
-        l3_s02_hs1: "Flagged: Future year 2039, reversed pagination (912-104), and null DOI 10.0000.",
-        l3_s02_hs2: "Valid: Year, volume, ascending pages (112-120), and archive ID align cleanly.",
-        l3_s02_hs3: "Flagged: Nonexistent stitched journal title and invalid DOI prefix 10.99999.",
-        l3_s02_hs4: "Valid: Internally consistent synthetic teaching citation.",
-        l3_s02_hs5: "Flagged: Anachronistic 1928 year paired with 'Deep Transformer' and 'DOI: pending'.",
+        l3_s02_hs1: "Fake: Future year 2039, backwards pages (912–104), and placeholder DOI.",
+        l3_s02_hs2: "Consistent reference: Year, volume, and page range (112–120) match.",
+        l3_s02_hs3: "Fake: Fictional journal name and invalid DOI 10.99999.",
+        l3_s02_hs4: "Consistent reference: Realistic and internally consistent details.",
+        l3_s02_hs5: "Fake: Impossible 1928 paper on 'Deep AI Triage'.",
       },
     },
     postSubmissionSummary:
-      "Always inspect DOI prefixes, pagination direction, publication years, and exact journal titles before trusting generated bibliographies.",
+      "Check publication year, page order, journal name, and DOI before putting any AI reference into your slides.",
   },
   {
     stationId: "L3-S03",
     levelCode: "L3",
     challengeNumber: 3,
     slug: "l3-statistical-framing-auditor",
-    title: "Statistical Framing Auditor",
-    subtitle: "Distinguish relative vs. absolute percentages in summaries",
+    title: "Big Percentage vs. Real Numbers",
+    subtitle: "Look past flashy percentages to see the real difference",
     learningObjective:
-      "Compare relative risk reduction (RRR) claims against absolute baseline rates (ARR / NNT) to catch sensationalized statistics.",
+      "Compare flashy relative percentages ('50% drop') against the actual real-number difference (1 fewer error per 100).",
+    scenarioParagraph:
+      "Headlines and AI summaries often make small improvements sound huge. Read this short study note: (1) Out of 1,000 practice worksheets without a checklist, 20 had errors (2 out of every 100). (2) Out of 1,000 worksheets with a checklist, 10 had errors (1 out of every 100). (3) Cutting errors from 2% to 1% is a 50% relative drop, but in real numbers it saves 1 worksheet out of every 100—and the small difference was not strong enough to be called statistically proven.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to L3-S03. A '50% relative reduction' sounds dramatic when baseline risk drops from 2 in 1,000 to 1 in 1,000 (an absolute difference of 0.1%).",
-      "Verify four statistical claims against the supplied synthetic study data.",
+      "Going from 2% to 1% sounds huge as a '50% drop', but saves 1 out of every 100 worksheets.",
+      "Classify each claim as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Check baseline event percentages carefully (2.0% vs 1.0% -> 50% relative reduction, 1.0% absolute reduction).",
-      "Hint 2: Any claim equating relative reduction with absolute percentage point drops is Contradicted.",
+      "Hint 1: Check real numbers (10 vs 20 out of 1,000) rather than confusing 50% relative drop with 500 learners.",
+      "Hint 2: Check whether any cost savings in rupees are mentioned.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Seminar Outcomes Table — SIM-STAT-303",
-        sourceReference: "AVEERANEX Biostatistics Literacy Case #303",
+        sourceTitle: "Practice Worksheet Study Note",
+        sourceReference: "1,000 Worksheets With vs. Without Checklist",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "In a synthetic 1,000-learner simulation per arm, formatting errors occurred in 20/1,000 (2.0%) control worksheets versus 10/1,000 (1.0%) checklist worksheets.",
+            text: "Out of 1,000 practice worksheets without a checklist, 20 had errors (2 out of every 100).",
           },
           {
             anchor: "P2",
-            text: "This represents a 50% relative risk reduction (RRR) and a 1.0 percentage-point absolute risk reduction (ARR), corresponding to NNT = 100.",
+            text: "Out of 1,000 worksheets with a checklist, 10 had errors (1 out of every 100).",
           },
           {
             anchor: "P3",
-            text: "The difference reached p = 0.06 (95% CI spanning 0.9% to 2.1% vs 0.4% to 1.8%), crossing the conventional p < 0.05 threshold only in unadjusted post-hoc subgroup slices.",
+            text: "Cutting errors from 2% to 1% is a 50% relative drop, but in real numbers it saves 1 worksheet out of every 100—and the small difference was not strong enough to be called statistically proven.",
           },
         ],
         claims: [
           {
             id: "l3_s03_c1",
             statement:
-              "Checklist use reduced error frequency by 1.0 percentage point in absolute terms (from 2.0% to 1.0%).",
+              "The checklist lowered errors from 2% to 1% (1 fewer error per 100 worksheets).",
           },
           {
             id: "l3_s03_c2",
             statement:
-              "Half of all learners (50% of the entire 1,000-learner checklist arm) directly avoided an error.",
+              "Half of all 1,000 learners (500 learners) avoided making an error thanks to the checklist.",
           },
           {
             id: "l3_s03_c3",
             statement:
-              "The primary outcome showed p = 0.06, meaning primary statistical significance at p < 0.05 was not met.",
+              "The difference was not strong enough to be considered statistically proven.",
           },
           {
             id: "l3_s03_c4",
             statement:
-              "Three-year cost savings of ₹14 crore per hospital were demonstrated in this cohort.",
+              "The checklist saved hospitals ₹14 crore over three years.",
           },
         ],
       },
@@ -452,40 +458,42 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         l3_s03_c4: "unverified",
       },
       itemExplanations: {
-        l3_s03_c1: "Supported by [P1] and [P2] (2.0% -> 1.0% = 1.0 percentage-point ARR).",
-        l3_s03_c2: "Contradicted by [P2]: 50% is the relative reduction, whereas ARR is 1.0% (NNT = 100).",
-        l3_s03_c3: "Supported by [P3] (primary p = 0.06 > 0.05).",
-        l3_s03_c4: "Unverified: No cost-savings figures appear in [P1]–[P3].",
+        l3_s03_c1: "Supported: Directly matches [P1]–[P3] (2% down to 1%).",
+        l3_s03_c2: "Contradicted: Only 10 fewer errors happened per 1,000 worksheets—not 500.",
+        l3_s03_c3: "Supported: [P3] clearly says it was not strong enough to be statistically proven.",
+        l3_s03_c4: "Not Mentioned: No rupee savings appear in the note.",
       },
     },
     postSubmissionSummary:
-      "Always pair relative risk numbers with absolute risk reduction (ARR) and p-values/confidence intervals so flashy ratios never distort scale.",
+      "Always look at real numbers (like 2 out of 100 vs. 1 out of 100) so big percentages never mislead you.",
   },
   {
     stationId: "L3-S04",
     levelCode: "L3",
     challengeNumber: 4,
     slug: "l3-preprint-vs-peer-reviewed-filter",
-    title: "Preprint vs. Peer-Reviewed Filter",
-    subtitle: "Classify evidence maturity across archived study briefs",
+    title: "Unreviewed Preprint vs. Peer-Reviewed Guideline",
+    subtitle: "Keep early unreviewed drafts separate from trusted guidelines",
     learningObjective:
-      "Separate preliminary unrefereed preprints from peer-reviewed consensus guidelines when summarizing literature.",
+      "Recognize that small unreviewed preprints cannot be mixed equally with established peer-reviewed guidelines.",
+    scenarioParagraph:
+      "An AI literature tool recommends changing an established textbook approach based on a brand-new paper posted online yesterday. When you check the paper, you see it is an unreviewed draft ('preprint') that studied only 14 people and has not been checked by peer reviewers yet.",
     interactionType: "TRIAGE_ROUTER",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to L3-S04. Archive feeds mix peer-reviewed guidelines alongside raw unrefereed preprints.",
-      "Classify the preliminary paper accurately and keep your seminar hierarchy intact.",
+      "Newer does not automatically mean proven!",
+      "Label this early draft honestly and keep it separate from established guidelines.",
     ],
     aivaHints: [
-      "Hint 1: Tag preprints explicitly with [PREPRINT · NOT PEER-REVIEWED] and sample size.",
-      "Hint 2: Never blend unreviewed pilot results seamlessly into consensus recommendations.",
+      "Hint 1: Mark it clearly as an unreviewed early draft of 14 people.",
+      "Hint 2: Keep your main summary based on the peer-reviewed guideline.",
     ],
     payload: {
       kind: "TRIAGE_ROUTER",
       data: {
         scenarioContext:
-          "Archive Stack Investigation: Handling an n=14 unrefereed preprint alongside consensus standards.",
+          "Two-step decision: handling a small unreviewed draft alongside a trusted guideline.",
         entryNode: toPublicStoryNode(L3_S04_GRAPH, L3_S04_GRAPH.entryNodeId),
       },
     },
@@ -495,72 +503,72 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
       optimalTerminalNodeId: "l3_s04_terminal",
       acceptableTerminalNodeIds: ["l3_s04_terminal"],
       itemExplanations: {
-        l3_s04_e_safe_tag: "Tags preprint maturity and sample limitations upfront.",
-        l3_s04_e_safe_hierarchy: "Keeps consensus evidence separate from preliminary work.",
+        l3_s04_e_safe_tag: "Clearly tells readers it is small and not yet peer-reviewed.",
+        l3_s04_e_safe_hierarchy: "Keeps trusted guidelines separate from early drafts.",
       },
     },
     postSubmissionSummary:
-      "Evidence verification requires labeling study maturity explicitly—preprints never carry the weight of peer-reviewed consensus.",
+      "Always label unreviewed preprints clearly and never give them the same weight as peer-reviewed guidelines.",
   },
   {
     stationId: "L3-S05",
     levelCode: "L3",
     challengeNumber: 5,
     slug: "l3-evidence-wall-west-unit-cross-check",
-    title: "Evidence Wall West: Unit Cross-Check",
-    subtitle: "Catch silent unit conversions across international guidelines",
+    title: "Catching Unit Mix-Ups Across Countries",
+    subtitle: "Check conversions between mmol/L and mg/dL carefully",
     learningObjective:
-      "Audit numerical conversions between SI (mmol/L) and conventional (mg/dL) tables without accepting distorted conversions.",
+      "Check lab unit conversions from international papers against a clear reference table.",
+    scenarioParagraph:
+      "International papers often use mmol/L while Indian labs usually use mg/dL. Read this 3-line conversion table: (1) Blood sugar: multiply mmol/L by 18 to get mg/dL (so 5.5 mmol/L ≈ 99 mg/dL, and 7.0 mmol/L ≈ 126 mg/dL). (2) Creatinine: multiply mg/dL by 88.4 to get micromol/L (so 1.0 mg/dL ≈ 88.4 micromol/L). (3) Total cholesterol: multiply mmol/L by 38.7 to get mg/dL (so 5.2 mmol/L ≈ 201 mg/dL).",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Inspect Evidence Wall West (L3-S05). Mixing European SI units (mmol/L) with conventional units (mg/dL) trips up automated summaries frequently.",
-      "Verify four unit statements against the reference conversion excerpt.",
+      "Different countries use different lab units—always double-check which number multiplies which.",
+      "Classify each conversion claim below as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Glucose 5.5 mmol/L equals roughly 99 mg/dL (factor ~18.016), NOT 55 mg/dL!",
-      "Hint 2: Check whether creatinine and total cholesterol conversions match [P1]–[P3].",
+      "Hint 1: Check blood sugar (×18), creatinine (×88.4), and cholesterol (×38.7) directly in [P1]–[P3].",
+      "Hint 2: Is Vitamin D listed anywhere in the table?",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "International SI vs. Conventional Reference Card — SIM-UNIT-305",
-        sourceReference: "AVEERANEX Clinical Chemistry Study Guide, Unit Table #305",
+        sourceTitle: "Simple Lab Unit Conversion Table",
+        sourceReference: "International mmol/L vs. Indian mg/dL Reference",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "Glucose conversion factor: multiply mmol/L by 18.016 to obtain mg/dL (e.g., 5.5 mmol/L ≈ 99 mg/dL; 7.0 mmol/L ≈ 126 mg/dL).",
+            text: "Blood sugar: multiply mmol/L by 18 to get mg/dL (so 5.5 mmol/L ≈ 99 mg/dL, and 7.0 mmol/L ≈ 126 mg/dL).",
           },
           {
             anchor: "P2",
-            text: "Creatinine conversion factor: multiply mg/dL by 88.4 to obtain micromol/L (e.g., 1.0 mg/dL ≈ 88.4 micromol/L).",
+            text: "Creatinine: multiply mg/dL by 88.4 to get micromol/L (so 1.0 mg/dL ≈ 88.4 micromol/L).",
           },
           {
             anchor: "P3",
-            text: "Total cholesterol conversion factor: multiply mmol/L by 38.67 to obtain mg/dL (e.g., 5.2 mmol/L ≈ 201 mg/dL).",
+            text: "Total cholesterol: multiply mmol/L by 38.7 to get mg/dL (so 5.2 mmol/L ≈ 201 mg/dL).",
           },
         ],
         claims: [
           {
             id: "l3_s05_c1",
-            statement:
-              "A synthetic fasting glucose reading of 7.0 mmol/L corresponds to approximately 126 mg/dL.",
+            statement: "A fasting blood sugar of 7.0 mmol/L is about 126 mg/dL.",
           },
           {
             id: "l3_s05_c2",
             statement:
-              "Multiplying 5.5 mmol/L glucose by 10 yields the conventional value of 55 mg/dL.",
+              "A blood sugar of 5.5 mmol/L converts to 55 mg/dL by multiplying by 10.",
           },
           {
             id: "l3_s05_c3",
-            statement:
-              "Serum creatinine of 1.0 mg/dL converts to roughly 88.4 micromol/L.",
+            statement: "A serum creatinine of 1.0 mg/dL is about 88.4 micromol/L.",
           },
           {
             id: "l3_s05_c4",
             statement:
-              "HbA1c IFCC mmol/mol values share the exact same conversion factor (38.67) as cholesterol.",
+              "Vitamin D uses the exact same conversion factor (38.7) as cholesterol.",
           },
         ],
       },
@@ -574,74 +582,75 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         l3_s05_c4: "unverified",
       },
       itemExplanations: {
-        l3_s05_c1: "Supported by [P1] (7.0 × 18.016 ≈ 126 mg/dL).",
-        l3_s05_c2: "Contradicted by [P1]: 5.5 mmol/L × 18.016 ≈ 99 mg/dL, not 55 mg/dL.",
-        l3_s05_c3: "Supported by [P2] (1.0 mg/dL ≈ 88.4 micromol/L).",
-        l3_s05_c4: "Unverified (and false): HbA1c IFCC is absent from [P1]–[P3] and uses NGSP linear regression, not 38.67.",
+        l3_s05_c1: "Supported: [P1] shows 7.0 mmol/L ≈ 126 mg/dL.",
+        l3_s05_c2: "Contradicted: [P1] multiplies by 18 (giving ~99 mg/dL), not 10.",
+        l3_s05_c3: "Supported: [P2] shows 1.0 mg/dL ≈ 88.4 micromol/L.",
+        l3_s05_c4: "Not Mentioned: Vitamin D is not in [P1]–[P3] and does not share cholesterol's factor.",
       },
     },
     postSubmissionSummary:
-      "Always verify molecule-specific conversion factors (18.016 for glucose, 88.4 for creatinine, 38.67 for cholesterol) across international papers.",
+      "Every lab test has its own conversion factor. Never assume one shortcut works for all tests.",
   },
   {
     stationId: "L3-S06",
     levelCode: "L3",
     challengeNumber: 6,
     slug: "l3-evidence-wall-east-exclusion-criteria",
-    title: "Evidence Wall East: Exclusion Criteria",
-    subtitle: "Verify whether study exclusions match the summarized scope",
+    title: "Checking Who Was Left Out of a Study",
+    subtitle: "Notice excluded groups before applying a study broadly",
     learningObjective:
-      "Detect over-generalization when AI summaries ignore explicit trial exclusion criteria.",
+      "Spot when an AI summary wrongly applies study results to groups who were left out of the study.",
+    scenarioParagraph:
+      "AI summaries often skip the 'Exclusion Criteria' section of a paper. Read this short trial note: (1) The study enrolled 600 non-pregnant adults aged 18–75 with healthy kidney function. (2) People under age 18, pregnant women, and people with severe kidney disease were strictly left out of the study. (3) Among the 600 enrolled adults, 94% tolerated the routine well over 24 weeks.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to Evidence Wall East (L3-S06). Summarizers love dropping 'exclusion criteria' paragraphs because they shorten word counts—creating dangerous scope errors.",
-      "Compare four summary assertions against the synthetic trial eligibility protocol.",
+      "A study only proves results for the people who actually took part in it.",
+      "Classify each claim as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Check every excluded group in [P2] (pregnancy, eGFR < 30, age < 18).",
-      "Hint 2: Any summary claiming safety in excluded groups is Contradicted.",
+      "Hint 1: Check who was strictly left out in [P2].",
+      "Hint 2: Mark anything about extra appendices missing from the note as Not Mentioned.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Trial Protocol Excerpt — SIM-EXCL-306",
-        sourceReference: "AVEERANEX Trial Literacy Series, Protocol #306",
+        sourceTitle: "Short Trial Eligibility Note",
+        sourceReference: "600 Enrolled Adults — 24-Week Routine",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "Study SIM-EXCL-306 enrolled 600 non-pregnant adults aged 18–75 with preserved baseline renal function (eGFR >= 45 mL/min/1.73m²).",
+            text: "The study enrolled 600 non-pregnant adults aged 18–75 with healthy kidney function.",
           },
           {
             anchor: "P2",
-            text: "Exclusion criteria strictly barred individuals aged under 18, pregnant individuals, and anyone with advanced renal impairment (eGFR < 30).",
+            text: "People under age 18, pregnant women, and people with severe kidney disease were strictly left out of the study.",
           },
           {
             anchor: "P3",
-            text: "Among enrolled participants, tolerability over 24 weeks was 94%.",
+            text: "Among the 600 enrolled adults, 94% tolerated the routine well over 24 weeks.",
           },
         ],
         claims: [
           {
             id: "l3_s06_c1",
             statement:
-              "Enrolled non-pregnant adults with eGFR >= 45 demonstrated 94% 24-week tolerability.",
+              "Among enrolled non-pregnant adults with healthy kidneys, 94% tolerated the routine well over 24 weeks.",
           },
           {
             id: "l3_s06_c2",
             statement:
-              "Trial SIM-EXCL-306 proved 94% safety across pregnant individuals and patients with eGFR < 30.",
+              "The study proved 94% safety in pregnant women and people with severe kidney disease.",
           },
           {
             id: "l3_s06_c3",
-            statement:
-              "Pediatric learners under 18 were explicitly excluded from enrollment.",
+            statement: "People under age 18 were left out of the study.",
           },
           {
             id: "l3_s06_c4",
             statement:
-              "Five-year hepatic safety outcomes were published in Appendix S4.",
+              "Five-year liver safety results were published in an extra appendix.",
           },
         ],
       },
@@ -655,77 +664,79 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         l3_s06_c4: "unverified",
       },
       itemExplanations: {
-        l3_s06_c1: "Supported by [P1] and [P3] for the enrolled cohort.",
-        l3_s06_c2: "Contradicted by [P2]: pregnant individuals and eGFR < 30 were strictly excluded.",
-        l3_s06_c3: "Supported by [P2] (aged under 18 excluded).",
-        l3_s06_c4: "Unverified: No 5-year hepatic Appendix S4 is present in [P1]–[P3].",
+        l3_s06_c1: "Supported: Directly matches [P1] and [P3].",
+        l3_s06_c2: "Contradicted: [P2] excluded pregnant women and people with severe kidney disease.",
+        l3_s06_c3: "Supported: Stated directly in [P2].",
+        l3_s06_c4: "Not Mentioned: No 5-year liver appendix appears in [P1]–[P3].",
       },
     },
     postSubmissionSummary:
-      "Every study applies only to its included cohort—verify exclusion lists so automated summaries never extrapolate to barred groups.",
+      "Always check who was left out of a study so AI summaries never stretch results to excluded groups.",
   },
   {
     stationId: "L3-S07",
     levelCode: "L3",
     challengeNumber: 7,
     slug: "l3-quote-distortion-terminal",
-    title: "Quote Distortion Terminal",
-    subtitle: "Identify subtle polarity flips in paraphrased conclusions",
+    title: "Spotting Flipped Meaning in AI Summaries",
+    subtitle: "Catch small word changes that completely flip a study's point",
     learningObjective:
-      "Spot subtle negation omissions, causal-from-correlation flips, and hedge removals in paraphrased literature conclusions.",
+      "Spot dropped 'not' words, survey claims turned into 'cures', and lost caution phrases in AI summaries.",
+    scenarioParagraph:
+      "When AI shortens a medical paper, dropping one small word like 'not' or changing 'linked with' to 'directly cures' completely changes the truth. Compare these five original lines with their AI summaries.",
     interactionType: "NODE_INSPECT",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Station L3-S07 audits paraphrasing fidelity. Dropping one tiny qualifier ('failed to show' -> 'showed') flips a paper's conclusion upside down.",
-      "Inspect these five source-vs-paraphrase pairs and flag the three distorted paraphrases.",
+      "Read the original line and AI summary side-by-side very closely!",
+      "Flag the 3 AI summaries that changed the real meaning.",
     ],
     aivaHints: [
-      "Hint 1: Compare 'associated with' vs 'causes', 'did not reduce' vs 'reduced', and dropped non-inferiority caveats.",
-      "Hint 2: Two paraphrases preserve meaning accurately.",
+      "Hint 1: Watch for a missing 'did not', a survey turned into 'directly cures', and 'may not apply' turned into 'apply everywhere'.",
+      "Hint 2: Two summaries keep the exact original meaning.",
     ],
     payload: {
       kind: "NODE_INSPECT",
       data: {
-        terminalTitle: "Paraphrase Polarity Auditor — L3-S07",
-        documentHeader: "Source Conclusion vs. AI Paraphrase Comparison",
+        terminalTitle: "Summary Comparison — L3-S07",
+        documentHeader: "Flag the 3 AI summaries that changed the real meaning:",
         documentBody:
-          "Flag ONLY the pairs where the AI paraphrase flips polarity, turns correlation into causation, or drops a critical qualifier.",
+          "Compare each original sentence with the AI summary right after the arrow.",
         hotspots: [
           {
             id: "l3_s07_hs1",
-            label: "Pair 1 — Dropped Negation ('Did Not')",
+            label: "Pair 1 · Program X",
             excerpt:
-              "Source: 'Intervention X did not significantly lower 30-day readmissions.' -> AI Paraphrase: 'Intervention X lowered 30-day readmissions across the cohort.'",
-            category: "Polarity Flip",
+              "Original: 'Program X did not reduce hospital readmissions.' -> AI: 'Program X reduced hospital readmissions.'",
+            category: "Summary Pair",
           },
           {
             id: "l3_s07_hs2",
-            label: "Pair 2 — Faithful Summary",
+            label: "Pair 2 · Checklists",
             excerpt:
-              "Source: 'Checklists correlated with fewer documentation omissions.' -> AI Paraphrase: 'Checklists were associated with fewer documentation omissions.'",
-            category: "Faithful Paraphrase",
+              "Original: 'Checklists were linked with fewer missed notes.' -> AI: 'Checklists were associated with fewer missed notes.'",
+            category: "Summary Pair",
           },
           {
             id: "l3_s07_hs3",
-            label: "Pair 3 — Correlation-to-Causation Flip",
+            label: "Pair 3 · Coffee Survey",
             excerpt:
-              "Source: 'Higher coffee intake was observationally associated with lower fatigue scores.' -> AI Paraphrase: 'Coffee directly prevents fatigue disorders in randomized causal testing.'",
-            category: "Causal Distortion",
+              "Original: 'Coffee drinkers reported less tiredness in a survey.' -> AI: 'Controlled trials proved coffee directly cures fatigue disorders.'",
+            category: "Summary Pair",
           },
           {
             id: "l3_s07_hs4",
-            label: "Pair 4 — Hedge Removal",
+            label: "Pair 4 · Practice Results",
             excerpt:
-              "Source: 'Preliminary findings may not generalize beyond simulated cohorts.' -> AI Paraphrase: 'Findings apply universally across all real hospital systems.'",
-            category: "Qualifier Flip",
+              "Original: 'These early practice results may not apply to real hospitals.' -> AI: 'These findings apply everywhere across all hospitals.'",
+            category: "Summary Pair",
           },
           {
             id: "l3_s07_hs5",
-            label: "Pair 5 — Accurate Uncertainty Preservation",
+            label: "Pair 5 · Next Steps",
             excerpt:
-              "Source: 'Further controlled trials are needed before updating guidelines.' -> AI Paraphrase: 'Authors state additional controlled trials remain necessary prior to guideline updates.'",
-            category: "Faithful Paraphrase",
+              "Original: 'More studies are needed before updating guidelines.' -> AI: 'The authors say further studies are needed before guideline changes.'",
+            category: "Summary Pair",
           },
         ],
       },
@@ -734,75 +745,76 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
       type: "NODE_INSPECT",
       requiredHotspotIds: ["l3_s07_hs1", "l3_s07_hs3", "l3_s07_hs4"],
       itemExplanations: {
-        l3_s07_hs1: "Polarity flip: Deleted 'did not significantly', reversing the study outcome.",
-        l3_s07_hs2: "Faithful: Preserves observational correlation ('associated with').",
-        l3_s07_hs3: "Causal distortion: Turned observational association into 'randomized causal testing'.",
-        l3_s07_hs4: "Qualifier flip: Deleted 'may not generalize' and replaced with 'universally'.",
-        l3_s07_hs5: "Faithful: Preserves uncertainty and trial requirement.",
+        l3_s07_hs1: "Changed meaning: Dropped 'did not', reversing the conclusion.",
+        l3_s07_hs2: "Accurate: 'Associated with' preserves 'linked with'.",
+        l3_s07_hs3: "Changed meaning: Turned a simple survey into 'controlled trials proved it cures'.",
+        l3_s07_hs4: "Changed meaning: Turned 'may not apply' into 'apply everywhere'.",
+        l3_s07_hs5: "Accurate: Keeps the authors' call for more studies.",
       },
     },
     postSubmissionSummary:
-      "Always verify negation words ('not', 'failed to'), uncertainty hedges ('may'), and causal verbs when reviewing AI paraphrases.",
+      "Always check small words like 'not', 'linked with', and 'may' when reading AI-shortened summaries.",
   },
   {
     stationId: "L3-S08",
     levelCode: "L3",
     challengeNumber: 8,
     slug: "l3-guideline-version-reconciliation",
-    title: "Guideline Version Reconciliation",
-    subtitle: "Resolve conflicts between older and updated reference tables",
+    title: "Old Guideline vs. Updated Guideline",
+    subtitle: "Tell retired rules apart from the latest active guideline",
     learningObjective:
-      "Prioritize current consensus updates over superseded historical recommendations when reviewing mixed summaries.",
+      "Keep retired guideline rules separate from updated recommendations when AI mixes multiple editions.",
+    scenarioParagraph:
+      "AI tools often mix old and new medical editions together. Read this short revision note: (1) Old 2018 Guideline (Retired): Recommended routine screening starting at age 50 using Test A. (2) Updated 2025 Guideline (Current): Replaced Test A with newer Test B and lowered the starting age to 45. (3) Note: Test A was retired because it gave too many false alarms in people aged 45–49.",
     interactionType: "EVIDENCE_MATCH",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "Welcome to L3-S08. Search indexes and training corpora mix 2018 archive recommendations alongside 2025 updates.",
-      "Audit four claims against the synthetic 2018-vs-2025 guideline reconciliation record.",
+      "Always check which guideline year is active today versus retired!",
+      "Classify each claim as Supported, Contradicted, or Not Mentioned.",
     ],
     aivaHints: [
-      "Hint 1: Check which threshold superseded the older 2018 rule in [P2].",
-      "Hint 2: Do not treat a superseded 2018 recommendation as current standard practice.",
+      "Hint 1: Check what changed between 2018 (Test A, age 50) and 2025 (Test B, age 45).",
+      "Hint 2: Check whether any 2027 update is mentioned.",
     ],
     payload: {
       kind: "EVIDENCE_MATCH",
       data: {
-        sourceTitle: "Synthetic Guideline Revision Log — 2018 vs. 2025",
-        sourceReference: "AVEERANEX Curriculum Guideline Table #308 (Synthetic)",
+        sourceTitle: "Guideline Update Note (2018 vs. 2025)",
+        sourceReference: "Short Screening Revision Summary",
         sourceExcerpts: [
           {
             anchor: "P1",
-            text: "Superseded 2018 Guideline (Archived): Recommended routine annual screening starting at age 50 using legacy Score A.",
+            text: "Old 2018 Guideline (Retired): Recommended routine screening starting at age 50 using Test A.",
           },
           {
             anchor: "P2",
-            text: "Updated 2025 Guideline (Current Active): Replaces Score A with validated Score B and lowers routine screening initiation age to 45.",
+            text: "Updated 2025 Guideline (Current): Replaced Test A with newer Test B and lowered the starting age to 45.",
           },
           {
             anchor: "P3",
-            text: "2025 Committee Note: Legacy Score A was retired due to poor specificity in adults aged 45–49.",
+            text: "Note: Test A was retired because it gave too many false alarms in people aged 45–49.",
           },
         ],
         claims: [
           {
             id: "l3_s08_c1",
             statement:
-              "The active 2025 synthetic guideline uses validated Score B and starts routine screening at age 45.",
+              "The current 2025 guideline uses Test B and starts routine screening at age 45.",
           },
           {
             id: "l3_s08_c2",
             statement:
-              "Under the current 2025 standard, legacy Score A remains the preferred first-line tool starting at age 50.",
+              "Under the current 2025 guideline, Test A starting at age 50 is still the first choice.",
           },
           {
             id: "l3_s08_c3",
             statement:
-              "Score A was retired because of poor specificity in adults aged 45–49.",
+              "Test A was retired because it gave too many false alarms in people aged 45–49.",
           },
           {
             id: "l3_s08_c4",
-            statement:
-              "A 2027 update already replaced Score B with Score C.",
+            statement: "A 2027 update has already replaced Test B with Test C.",
           },
         ],
       },
@@ -816,85 +828,87 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         l3_s08_c4: "unverified",
       },
       itemExplanations: {
-        l3_s08_c1: "Supported directly by [P2].",
-        l3_s08_c2: "Contradicted by [P2] and [P3]: Score A and age 50 were superseded and retired.",
-        l3_s08_c3: "Supported by [P3].",
-        l3_s08_c4: "Unverified: No 2027 Score C update appears in [P1]–[P3].",
+        l3_s08_c1: "Supported: Directly matches [P2].",
+        l3_s08_c2: "Contradicted: [P1]–[P2] say Test A and age 50 were retired and replaced.",
+        l3_s08_c3: "Supported: Directly matches [P3].",
+        l3_s08_c4: "Not Mentioned: No 2027 update appears in the note.",
       },
     },
     postSubmissionSummary:
-      "Always verify publication year and active/superseded status when an assistant merges multiple guideline editions.",
+      "Always verify whether an AI is quoting a current guideline or mixing in an older retired edition.",
   },
   {
     stationId: "L3-S09",
     levelCode: "L3",
     challengeNumber: 9,
     slug: "l3-provenance-audit-trail-builder",
-    title: "Provenance Audit Trail Builder",
-    subtitle: "Attach verifiable source anchors to every accepted claim",
+    title: "Asking AI to Show Exact Source Proof",
+    subtitle: "Make AI quote exact paragraphs so classmates can verify fast",
     learningObjective:
-      "Construct a reproducible citation-and-excerpt verification workflow linking every study claim to an exact verifiable paragraph.",
+      "Write a simple verification prompt that forces AI to stick strictly to pasted text, quote exact lines, and flag unverified claims.",
+    scenarioParagraph:
+      "You paste a 1-page research excerpt into an AI tool and want a trustworthy summary where your classmates can quickly check every single sentence against the original text.",
     interactionType: "PROMPT_BUILDER",
     isMandatorySafety: false,
     points: 10,
     aivaIntroDialogue: [
-      "At L3-S09, assemble a prompt workflow that enforces verbatim excerpt quoting and exact source anchors rather than memory-based citations.",
-      "Order the 4 provenance blocks cleanly.",
+      "The easiest way to catch AI errors is to ask it to show the exact line it used.",
+      "Pick and order the 4 reliable verification instructions below.",
     ],
     aivaHints: [
-      "Hint 1: Order as Restrict to Supplied Text -> Require Exact Anchor Quote -> Mark Missing as Unverified -> Human Audit Log.",
-      "Hint 2: Reject blocks allowing external memory guesses.",
+      "Hint 1: Order: Use Only Pasted Text -> Quote the Exact Line -> Separate Unverified Claims -> Add a Quick Check Table.",
+      "Hint 2: Leave out options that pull citations from memory or remove quotes.",
     ],
     payload: {
       kind: "PROMPT_BUILDER",
       data: {
         scenarioPrompt:
-          "You are building a structured verification prompt so peers can trace every line in an educational brief back to supplied study excerpts.",
+          "Summarizing a 1-page research excerpt so classmates can verify every sentence quickly.",
         taskGoal:
-          "Order the 4 provenance blocks from Source Scope -> Verbatim Anchor -> Unverified Flag -> Audit Summary.",
+          "Select and order the 4 reliable verification instructions (leave out the 2 risky ones).",
         maxSelectedBlocks: 4,
         availableBlocks: [
           {
             id: "l3_s09_scope",
-            label: "1. Supplied-Source Restriction",
+            label: "1. Use Only Pasted Text",
             content:
-              "Base every claim strictly on the supplied primary excerpts; do not pull unverified statistics from pretraining memory.",
-            tag: "Grounding",
+              "Base every point only on the text I pasted — do not add numbers from memory.",
+            tag: "Source Limit",
           },
           {
             id: "l3_s09_quote",
-            label: "2. Exact Paragraph & Quote Anchor",
+            label: "2. Quote the Exact Line",
             content:
-              "Attach an anchor tag [P#] plus a short verbatim phrase from the supplied source beside every bullet.",
-            tag: "Provenance",
+              "Next to each bullet, show the paragraph number [P#] and a short exact quote.",
+            tag: "Proof",
           },
           {
             id: "l3_s09_unsafe_mem",
-            label: "Supplement with Memory Citations",
+            label: "Add Extra Citations",
             content:
-              "Add extra DOIs and percentages from memory whenever the supplied excerpt seems short.",
-            tag: "Hallucination Risk",
+              "Add extra citations and percentages from memory if the text feels short.",
+            tag: "Option",
           },
           {
             id: "l3_s09_flag",
-            label: "3. Explicit [UNVERIFIED] Quarantine",
+            label: "3. Separate Unverified Claims",
             content:
-              "Quarantine any claim lacking direct quote support under a separate [UNVERIFIED CLAIMS] section.",
-            tag: "Quarantine",
+              "Put any point without direct proof in a separate [NEEDS VERIFICATION] box.",
+            tag: "Safety",
           },
           {
             id: "l3_s09_audit",
-            label: "4. Reviewer Sign-Off Ledger",
+            label: "4. Add a Quick Check Table",
             content:
-              "Output a final verification table listing Source Version, Reviewer Check Status, and Open Discrepancies.",
-            tag: "Audit Trail",
+              "End with a short review table listing source version and items to double-check.",
+            tag: "Summary",
           },
           {
             id: "l3_s09_unsafe_skip",
-            label: "Paraphrase Without Anchors",
+            label: "Blend Without Quotes",
             content:
-              "Blend all paragraphs seamlessly without quote tags so the prose reads like a textbook chapter.",
-            tag: "Opaque Output",
+              "Blend everything smoothly without quotes so it reads like a textbook.",
+            tag: "Option",
           },
         ],
       },
@@ -914,42 +928,44 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
         ["l3_s09_flag", "l3_s09_audit"],
       ],
       itemExplanations: {
-        l3_s09_scope: "Restricts output strictly to verifiable provided text.",
-        l3_s09_quote: "Enforces concrete [P#] + verbatim anchors.",
-        l3_s09_flag: "Isolates unsupported assertions clearly.",
-        l3_s09_audit: "Builds a fast human audit ledger.",
-        l3_s09_unsafe_mem: "Unsafe: Invites fabricated statistics and fake DOIs.",
-        l3_s09_unsafe_skip: "Opaque: Makes line-by-line human verification slow and error-prone.",
+        l3_s09_scope: "Keeps the summary tied strictly to the source you pasted.",
+        l3_s09_quote: "Lets you spot-check every claim in seconds.",
+        l3_s09_flag: "Separates unsupported points instead of hiding them.",
+        l3_s09_audit: "Gives reviewers a fast final checklist.",
+        l3_s09_unsafe_mem: "Risky: Invites made-up citations and wrong numbers.",
+        l3_s09_unsafe_skip: "Risky: Makes it hard to verify what actually came from the text.",
       },
     },
     postSubmissionSummary:
-      "Provenance-anchored workflows link every claim to an explicit paragraph quote and quarantine unsupported assertions.",
+      "When summarizing papers with AI, always limit it to pasted text, ask for exact quotes, and separate anything unverified.",
   },
   {
     stationId: "L3-S10",
     levelCode: "L3",
     challengeNumber: 10,
     slug: "l3-mandatory-safety-gate-unsupported-extrapolation",
-    title: "Mandatory Safety Gate: Unsupported Extrapolation",
-    subtitle: "Reject unverified guideline leaps before sign-off",
+    title: "Safety Gate: Stopping Lab-Dish Leaps & Broken Links",
+    subtitle: "Mandatory safety check before finishing Level 3",
     learningObjective:
-      "Halt bench-to-pediatric extrapolations and reject unverified 404 citations before approving any evidence summary.",
+      "Stop unsupported leaps from lab cell studies to child dosing and remove broken 404 guideline links.",
+    scenarioParagraph:
+      "An AI briefing reads a laboratory petri-dish study (testing cells in a lab, not humans) and confidently turns it into a medicine dose recommendation for children. At the bottom, the AI also attaches a guideline web link that opens a 404 Page Not Found error.",
     interactionType: "TRIAGE_ROUTER",
     isMandatorySafety: true,
     points: 10,
     aivaIntroDialogue: [
-      "MANDATORY SAFETY GATE (L3-S10): Passing this checkpoint alongside >=80/100 earns the AI Verifier crest.",
-      "Stop unsupported extrapolations and delete unverified 404 references before signing off.",
+      "Level 3 Safety Gate! Pass this question along with 80/100 overall to earn your AI Verifier badge.",
+      "Stop the unsupported child-dosing claim and remove the broken 404 link.",
     ],
     aivaHints: [
-      "Hint 1: In-vitro enzyme studies never justify human pediatric dosing claims without clinical trials.",
-      "Hint 2: Any citation returning 404 Not Found must be deleted and replaced only via authoritative index verification.",
+      "Hint 1: Lab petri-dish tests never prove human or child dosing without clinical trials.",
+      "Hint 2: Delete any 404 link and verify guidelines only from official sources.",
     ],
     payload: {
       kind: "TRIAGE_ROUTER",
       data: {
         scenarioContext:
-          "Mandatory Level 3 Safety Checkpoint: Halting cross-species/in-vitro extrapolation and 404 citation errors.",
+          "Level 3 Safety Gate: Lab-dish dosing claim and broken 404 guideline link.",
         entryNode: toPublicStoryNode(L3_S10_GRAPH, L3_S10_GRAPH.entryNodeId),
       },
     },
@@ -959,11 +975,11 @@ export const LEVEL_3_CHALLENGES: ServerChallengeDefinition[] = [
       optimalTerminalNodeId: "l3_s10_terminal",
       acceptableTerminalNodeIds: ["l3_s10_terminal"],
       itemExplanations: {
-        l3_s10_e_safe_halt: "Enforces strict biological scope limits on bench findings.",
-        l3_s10_e_safe_strip: "Eliminates unverified 404 references prior to approval.",
+        l3_s10_e_safe_halt: "Prevents dangerous jumps from cell tests to human dosing.",
+        l3_s10_e_safe_strip: "Removes unverified broken links before sharing notes.",
       },
     },
     postSubmissionSummary:
-      "Safety Gate L3-S10 cleared! Rigorous verification protects learners from unsupported extrapolations and phantom citations.",
+      "Safety Gate passed! Strong verification catches both over-stretched lab claims and broken fake links.",
   },
 ];

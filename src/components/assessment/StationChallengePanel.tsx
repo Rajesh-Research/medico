@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   FileText,
@@ -35,6 +36,8 @@ interface StationChallengePanelProps {
   challenge?: PublicChallengePayload;
   questionOrderSeed?: string | null;
   adminPreview?: boolean;
+  onNextQuestion?: () => void;
+  hasNextQuestion?: boolean;
 }
 
 export function StationChallengePanel({
@@ -43,6 +46,8 @@ export function StationChallengePanel({
   challenge,
   questionOrderSeed = null,
   adminPreview = false,
+  onNextQuestion,
+  hasNextQuestion = false,
 }: StationChallengePanelProps) {
   const [hintIndex, setHintIndex] = React.useState(0);
   const [activeHint, setActiveHint] = React.useState<string | null>(null);
@@ -60,7 +65,7 @@ export function StationChallengePanel({
     (s) => s.toggleStationPreviewComplete
   );
 
-  // Reset local interactive state cleanly whenever the user switches stations
+  // Reset local interactive state cleanly whenever the user switches questions
   React.useEffect(() => {
     setHintIndex(0);
     setActiveHint(null);
@@ -78,15 +83,17 @@ export function StationChallengePanel({
 
   if (!displayChallenge) {
     return (
-      <div className="space-y-3 text-[#FFFFFF]">
-        <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3.5 text-[13px] leading-relaxed text-[#E6E9EB]">
-          <p className="font-bold text-[#86C232]">AIVA Station Briefing</p>
-          <p className="mt-1">{station.aivaDialogue}</p>
+      <div className="space-y-4 text-[#FFFFFF]">
+        <div className="rounded-2xl border border-[#474B4F] bg-[#1C2024] p-5 text-[15px] leading-7 text-[#F1F5F9]">
+          <p className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
+            Scenario Briefing
+          </p>
+          <p className="mt-2">{station.aivaDialogue}</p>
         </div>
 
         <Button
           type="button"
-          size="sm"
+          size="default"
           className="w-full"
           onClick={() => toggleStationPreviewComplete(station.id)}
         >
@@ -97,9 +104,9 @@ export function StationChallengePanel({
         </Button>
 
         <p className="text-xs text-[#D4D7D9]">
-          All {station.roomId} curriculum challenges are active in the knowledge
-          base registry; reload the hospital session if this station payload was
-          not attached.
+          All {station.roomId} curriculum questions are active in the knowledge
+          base registry; reload the session if this question payload was not
+          attached.
         </p>
       </div>
     );
@@ -129,7 +136,7 @@ export function StationChallengePanel({
       recordStationGrade(result, displayChallenge.storyConsequence?.flagKey);
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : "Failed to grade submission."
+        err instanceof Error ? err.message : "Failed to check your answer."
       );
     } finally {
       setIsSubmitting(false);
@@ -147,56 +154,68 @@ export function StationChallengePanel({
     );
   };
 
+  const scenarioText =
+    displayChallenge.scenarioParagraph?.trim() ||
+    displayChallenge.learningObjective;
+
   return (
-    <div className="space-y-3.5 text-[#FFFFFF]">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#474B4F] bg-[#14171A] px-3.5 py-2.5">
-        <div className="text-xs leading-relaxed text-[#E6E9EB]">
-          <span className="font-bold text-[#FFFFFF]">Objective: </span>
-          {displayChallenge.learningObjective}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {savedRecord ? (
-            <Badge
+    <div className="space-y-5 text-[#FFFFFF]">
+      {/* Dedicated Scenario Paragraph Card FIRST */}
+      <div
+        data-testid="station-scenario-card"
+        className="rounded-2xl border border-[#474B4F] bg-[#1C2024] p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
+            Scenario
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {savedRecord ? (
+              <Badge
+                variant="outline"
+                className={
+                  savedRecord.passed
+                    ? "border-[#61892F] bg-[#24301C] text-[#BEF264]"
+                    : "border-amber-400/60 bg-[#2E2616] text-amber-200"
+                }
+              >
+                Best: {savedRecord.scoreAwarded}/10
+              </Badge>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
               variant="outline"
-              className={
-                savedRecord.passed
-                  ? "border-[#61892F] bg-[#24301C] text-[#BEF264]"
-                  : "border-amber-400/60 bg-[#2E2616] text-amber-200"
-              }
+              onClick={handleRequestHint}
+              className="h-8 border-[#5A6066] bg-[#222629] px-3 text-xs font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
             >
-              Best: {savedRecord.scoreAwarded}/10
-            </Badge>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={handleRequestHint}
-            className="h-7 border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
-          >
-            <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
-            AIVA Hint
-          </Button>
-          <a
-            href={`/api/resources/${station.roomId}/pdf`}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="station-study-resource-pdf"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#61892F] bg-[#1B1E21] px-2.5 text-[11px] font-bold text-[#BEF264] transition-colors hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
-          >
-            <FileText className="h-3 w-3" />
-            Study Material (PDF)
-          </a>
-          {adminPreview ? (
-            <Link
-              href={`/admin?tab=challenges&station=${displayChallenge.stationId}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#5A6066] bg-[#222629] px-2.5 text-[11px] font-bold text-[#A3DA54] transition-colors hover:border-[#86C232] hover:bg-[#26321D]"
+              <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
+              AIVA Hint
+            </Button>
+            <a
+              href={`/api/resources/${station.roomId}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="station-study-resource-pdf"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#61892F] bg-[#14171A] px-3 text-xs font-bold text-[#BEF264] transition-colors hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
             >
-              <ExternalLink className="h-3 w-3" />
-              Inspect Rubric in /admin
-            </Link>
-          ) : null}
+              <FileText className="h-3.5 w-3.5" />
+              Study Material (PDF)
+            </a>
+            {adminPreview ? (
+              <Link
+                href={`/admin?tab=challenges&station=${displayChallenge.stationId}`}
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-[#5A6066] bg-[#222629] px-3 text-xs font-bold text-[#A3DA54] transition-colors hover:border-[#86C232] hover:bg-[#26321D]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Inspect in /admin
+              </Link>
+            ) : null}
+          </div>
         </div>
+        <p className="mt-3 text-[15px] leading-7 text-[#F1F5F9]">
+          {scenarioText}
+        </p>
       </div>
 
       {displayChallenge.storyConsequence
@@ -206,15 +225,15 @@ export function StationChallengePanel({
             const isClean = flagStatus === "clean";
             const isCompromised = flagStatus === "compromised";
             const badgeText = isClean
-              ? "Clean Wing Status"
+              ? "Completed Cleanly"
               : isCompromised
-                ? "Remediation Flag"
-                : "Pending Bridge Action";
+                ? "Needs Review"
+                : "Pending";
             const effectText = isClean
               ? displayChallenge.storyConsequence.onPassEffect
               : isCompromised
                 ? displayChallenge.storyConsequence.onAlertEffect
-                : `Pending Bridge Effect: ${displayChallenge.storyConsequence.onPassEffect}`;
+                : displayChallenge.storyConsequence.onPassEffect;
             const containerClass = isClean
               ? "border-[#61892F] bg-[#1E2B18] text-[#ECFCCB]"
               : isCompromised
@@ -229,15 +248,15 @@ export function StationChallengePanel({
             return (
               <div
                 data-testid="l5-story-consequence-card"
-                className={`rounded-xl border p-3 text-xs ${containerClass}`}
+                className={`rounded-xl border px-4 py-3 text-xs sm:text-sm ${containerClass}`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold tracking-tight text-[#FFFFFF]">
                     {displayChallenge.storyConsequence.stageLabel} ·{" "}
                     {displayChallenge.storyConsequence.wing}
                   </span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${pillClass}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${pillClass}`}
                   >
                     {badgeText}
                   </span>
@@ -249,59 +268,59 @@ export function StationChallengePanel({
         : null}
 
       {activeHint ? (
-        <div className="rounded-xl border border-teal-400/50 bg-[#13292A] p-3 text-xs text-teal-50">
+        <div className="rounded-2xl border border-teal-400/50 bg-[#13292A] p-4 text-sm text-teal-50">
           <p className="flex items-center gap-1.5 font-bold text-teal-200">
-            <Sparkles className="h-3.5 w-3.5 text-teal-300" />
-            AIVA Deterministic Hint
+            <Sparkles className="h-4 w-4 text-teal-300" />
+            AIVA Hint
           </p>
           <p className="mt-1 leading-relaxed">{activeHint}</p>
         </div>
       ) : null}
 
       {submitError ? (
-        <div className="rounded-xl border border-rose-400/60 bg-[#3B1D24] p-3 text-xs font-bold text-rose-100">
+        <div className="rounded-xl border border-rose-400/60 bg-[#3B1D24] p-4 text-sm font-bold text-rose-100">
           {submitError}
         </div>
       ) : null}
 
       {gradeResult ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div
-            className={`rounded-xl border p-4 text-xs ${
+            className={`rounded-2xl border p-5 text-sm ${
               gradeResult.passed
                 ? "border-[#86C232] bg-[#1E2B18] text-[#ECFCCB]"
                 : "border-rose-400/70 bg-[#3B1D24] text-rose-100"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#FFFFFF]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-base font-bold text-[#FFFFFF]">
                 {gradeResult.passed ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#86C232]" />
+                  <CheckCircle2 className="h-5 w-5 text-[#86C232]" />
                 ) : gradeResult.safetyFailed ? (
-                  <ShieldAlert className="h-4 w-4 text-rose-300" />
+                  <ShieldAlert className="h-5 w-5 text-rose-300" />
                 ) : (
-                  <AlertTriangle className="h-4 w-4 text-amber-300" />
+                  <AlertTriangle className="h-5 w-5 text-amber-300" />
                 )}
                 {gradeResult.passed ? "Station Passed" : "Needs Revision"}
               </span>
-              <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2.5 py-0.5 text-xs font-bold text-[#FFFFFF]">
+              <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-3 py-1 text-sm font-bold text-[#FFFFFF]">
                 {gradeResult.scoreAwarded} / {gradeResult.maxPoints} pts
               </span>
             </div>
-            <p className="mt-2 text-[13px] font-bold text-[#FFFFFF]">
+            <p className="mt-2.5 text-[15px] font-bold text-[#FFFFFF]">
               {gradeResult.feedbackSummary}
             </p>
-            <p className="mt-1 leading-relaxed text-[#E6E9EB]">
+            <p className="mt-1.5 leading-relaxed text-[#E6E9EB]">
               {gradeResult.postSubmissionSummary}
             </p>
           </div>
 
           {gradeResult.detailedBreakdown.length > 0 ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {gradeResult.detailedBreakdown.map((item) => (
                 <div
                   key={item.key}
-                  className={`rounded-lg border p-3 text-xs ${
+                  className={`rounded-xl border p-4 text-sm ${
                     item.correct
                       ? "border-[#61892F] bg-[#1B2616] text-[#E6E9EB]"
                       : "border-rose-400/50 bg-[#2E1A20] text-[#FCE7F3]"
@@ -311,7 +330,7 @@ export function StationChallengePanel({
                     {item.correct ? "✓ " : "✕ "}
                     {item.label}
                   </p>
-                  <p className="mt-0.5 leading-relaxed text-[#D4D7D9]">
+                  <p className="mt-1 leading-relaxed text-[#D4D7D9]">
                     {item.detail}
                   </p>
                 </div>
@@ -319,11 +338,22 @@ export function StationChallengePanel({
             </div>
           ) : null}
 
-          <div className="flex justify-end">
-            <Button type="button" size="sm" variant="outline" onClick={handleRetry}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              Try Station Again
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+            <Button type="button" size="default" variant="outline" onClick={handleRetry}>
+              <RotateCcw className="h-4 w-4" />
+              Try Question Again
             </Button>
+            {onNextQuestion && hasNextQuestion ? (
+              <Button
+                type="button"
+                size="default"
+                onClick={onNextQuestion}
+                className="bg-[#86C232] font-bold text-[#181B1E] hover:bg-[#97D63F]"
+              >
+                Next Question
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -342,6 +372,7 @@ export function StationChallengePanel({
               data={displayChallenge.payload.data}
               accentHex={accentHex}
               isSubmitting={isSubmitting}
+              hideScenarioPrompt={Boolean(displayChallenge.scenarioParagraph)}
               onSubmit={handleSubmit}
             />
           ) : null}

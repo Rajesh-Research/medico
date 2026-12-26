@@ -12,6 +12,7 @@ interface PromptBuilderEngineProps {
   data: PromptBuilderPublicPayload;
   accentHex: string;
   isSubmitting: boolean;
+  hideScenarioPrompt?: boolean;
   onSubmit: (submission: ChallengeSubmission) => Promise<void>;
 }
 
@@ -19,6 +20,7 @@ export function PromptBuilderEngine({
   data,
   accentHex,
   isSubmitting,
+  hideScenarioPrompt = false,
   onSubmit,
 }: PromptBuilderEngineProps) {
   const [orderedIds, setOrderedIds] = React.useState<string[]>([]);
@@ -66,73 +68,77 @@ export function PromptBuilderEngine({
   );
 
   return (
-    <div className="space-y-3.5 text-[#FFFFFF]">
-      <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3.5 text-[13px]">
-        <p className="text-xs font-bold tracking-wider text-[#9FA3A6] uppercase">
-          Scenario
+    <div className="space-y-4 text-[#FFFFFF]">
+      <div className="rounded-2xl border border-[#474B4F] bg-[#1C2024] p-4 sm:p-5">
+        <p className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
+          Question
         </p>
-        <p className="mt-1 leading-relaxed text-[#F1F5F9]">
-          {data.scenarioPrompt}
+        <p className="mt-1.5 text-base font-bold leading-snug text-[#FFFFFF] sm:text-lg">
+          {data.taskGoal}
         </p>
-        <p className="mt-2 font-bold text-[#A3DA54]">Goal: {data.taskGoal}</p>
+        {!hideScenarioPrompt ? (
+          <p className="mt-1.5 text-sm leading-relaxed text-[#D4D7D9]">
+            {data.scenarioPrompt}
+          </p>
+        ) : null}
       </div>
 
-      {/* Selected Ordered Prompt Stack */}
-      <div className="space-y-2 rounded-xl border border-[#5A6066] bg-[#181B1E] p-3.5">
+      {/* Selected Ordered Steps */}
+      <div className="space-y-2.5 rounded-2xl border border-[#5A6066] bg-[#181B1E] p-4 sm:p-5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#FFFFFF]">
-            Ordered Prompt Stack ({orderedIds.length}/{data.maxSelectedBlocks})
+          <span className="text-sm font-bold text-[#FFFFFF]">
+            Selected Order ({orderedIds.length} / {data.maxSelectedBlocks})
           </span>
         </div>
 
         {orderedIds.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[#5A6066] bg-[#222629] px-3 py-4 text-center text-xs text-[#D4D7D9]">
-            Select up to {data.maxSelectedBlocks} blocks below in logical order.
+          <p className="rounded-xl border border-dashed border-[#5A6066] bg-[#222629] px-4 py-5 text-center text-sm text-[#D4D7D9]">
+            Click &ldquo;Add&rdquo; on up to {data.maxSelectedBlocks} steps below in the right order.
           </p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="space-y-2.5">
             {orderedIds.map((id, idx) => {
               const block = blockMap.get(id);
               if (!block) return null;
               return (
                 <li
                   key={id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#61892F] bg-[#24301C] px-3 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#61892F] bg-[#24301C] px-4 py-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold text-[#FFFFFF]">
-                      #{idx + 1} · {block.label}
+                    <p className="text-sm font-bold text-[#FFFFFF] sm:text-[15px]">
+                      {idx + 1}. {block.label}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#E6E9EB]">
+                    <p className="mt-1 text-sm leading-relaxed text-[#F1F5F9]">
                       {block.content}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveBlock(idx, -1)}
                       aria-label={`Move ${block.label} up`}
-                      className="rounded border border-[#5A6066] bg-[#14171A] p-1 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
+                      className="rounded-lg border border-[#5A6066] bg-[#14171A] p-1.5 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
                     >
-                      <ArrowUp className="h-3.5 w-3.5" />
+                      <ArrowUp className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       disabled={idx === orderedIds.length - 1}
                       onClick={() => moveBlock(idx, 1)}
                       aria-label={`Move ${block.label} down`}
-                      className="rounded border border-[#5A6066] bg-[#14171A] p-1 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
+                      className="rounded-lg border border-[#5A6066] bg-[#14171A] p-1.5 text-[#FFFFFF] hover:border-[#86C232] disabled:opacity-40"
                     >
-                      <ArrowDown className="h-3.5 w-3.5" />
+                      <ArrowDown className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => removeBlock(id)}
                       aria-label={`Remove ${block.label}`}
-                      className="rounded border border-rose-400/60 bg-[#3B1D24] p-1 text-rose-200 hover:bg-rose-900"
+                      className="rounded-lg border border-rose-400/60 bg-[#3B1D24] p-1.5 text-rose-200 hover:bg-rose-900"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </li>
@@ -142,27 +148,22 @@ export function PromptBuilderEngine({
         )}
       </div>
 
-      {/* Available Prompt Blocks */}
-      <div className="space-y-2">
-        <p className="text-xs font-bold text-[#D4D7D9]">
-          Available Prompt Blocks
+      {/* Available Options */}
+      <div className="space-y-2.5">
+        <p className="text-xs font-bold tracking-wider text-[#D4D7D9] uppercase">
+          Available Options
         </p>
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {unselectedBlocks.map((block) => (
             <div
               key={block.id}
-              className="flex items-start justify-between gap-2.5 rounded-xl border border-[#5A6066] bg-[#222629] p-3 text-xs"
+              className="flex items-start justify-between gap-3 rounded-2xl border border-[#5A6066] bg-[#222629] p-4"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[13px] font-bold text-[#FFFFFF]">
-                    {block.label}
-                  </span>
-                  <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
-                    {block.tag}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#E6E9EB]">
+                <p className="text-sm font-bold text-[#FFFFFF] sm:text-[15px]">
+                  {block.label}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[#E6E9EB]">
                   {block.content}
                 </p>
               </div>
@@ -172,9 +173,9 @@ export function PromptBuilderEngine({
                 variant="outline"
                 disabled={orderedIds.length >= data.maxSelectedBlocks}
                 onClick={() => addBlock(block.id)}
-                className="h-8 shrink-0 border-[#61892F] bg-[#14171A] px-2.5 text-xs font-bold text-[#BEF264] hover:bg-[#24301C] hover:text-[#FFFFFF]"
+                className="h-9 shrink-0 border-[#61892F] bg-[#14171A] px-3.5 text-xs font-bold text-[#BEF264] hover:bg-[#24301C] hover:text-[#FFFFFF]"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 Add
               </Button>
             </div>
@@ -182,22 +183,22 @@ export function PromptBuilderEngine({
         </div>
       </div>
 
-      <div className="flex justify-end pt-1">
+      <div className="flex justify-end pt-2">
         <Button
           type="button"
-          size="sm"
+          size="default"
           disabled={orderedIds.length === 0 || isSubmitting}
           onClick={handleSubmit}
           style={{ backgroundColor: accentHex }}
-          className="font-bold text-white hover:opacity-95"
+          className="px-6 font-bold text-white hover:opacity-95"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Evaluating...
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Checking...
             </>
           ) : (
-            "Evaluate Prompt Structure"
+            "Submit Order"
           )}
         </Button>
       </div>

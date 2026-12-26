@@ -27,6 +27,7 @@ import {
   LOBBY_PORTALS,
 } from "@/data/hospital-layout";
 import type { PublicChallengePayload } from "@/data/kb/types";
+import { getInteractionTypeLabel } from "@/data/kb/helpers";
 import { getRandomizedRoomStations } from "@/lib/assessment/randomize";
 import type { AivaMood, GraphicsPreference } from "@/lib/supabase/database.types";
 import { useHospital3DStore } from "@/store/useHospital3DStore";
@@ -560,7 +561,7 @@ export function Hospital2DAccessibleView({
                                 variant="secondary"
                                 className="border-[#5A6066] bg-[#31363B] text-[10px] font-bold text-[#E6E9EB]"
                               >
-                                {station.interactionType}
+                                {getInteractionTypeLabel(station.interactionType)}
                               </Badge>
                             )}
                           </div>
@@ -589,7 +590,7 @@ export function Hospital2DAccessibleView({
                           variant="outline"
                           className="border-[#5A6066] bg-[#222629] font-bold text-[#E6E9EB]"
                         >
-                          {focusedStation.interactionType}
+                          {getInteractionTypeLabel(focusedStation.interactionType)}
                         </Badge>
                       </div>
                       <Button
@@ -601,7 +602,7 @@ export function Hospital2DAccessibleView({
                         Room Overview
                       </Button>
                     </div>
-                    <CardTitle className="pt-2 text-lg text-[#FFFFFF]">
+                    <CardTitle className="pt-2 text-xl text-[#FFFFFF]">
                       {focusedStation.title}
                     </CardTitle>
                     <p className="text-sm text-[#D4D7D9]">
@@ -615,6 +616,18 @@ export function Hospital2DAccessibleView({
                       challenge={focusedChallenge}
                       questionOrderSeed={questionOrderSeed}
                       adminPreview={Boolean(adminQa?.active)}
+                      hasNextQuestion={
+                        focusedIdx >= 0 &&
+                        focusedIdx < orderedRoomStations.length - 1
+                      }
+                      onNextQuestion={() => {
+                        if (
+                          focusedIdx >= 0 &&
+                          focusedIdx < orderedRoomStations.length - 1
+                        ) {
+                          focusStation(orderedRoomStations[focusedIdx + 1].id);
+                        }
+                      }}
                     />
                   </CardContent>
                 </Card>

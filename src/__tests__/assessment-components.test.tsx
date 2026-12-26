@@ -45,17 +45,16 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /AIVA Hint/i }));
-    expect(screen.getByText(/AIVA Deterministic Hint/i)).toBeInTheDocument();
+    expect(screen.getByTestId("station-scenario-card")).toBeInTheDocument();
+    expect(screen.getByText(/Hint 1:/i)).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: /Fabricated Pore Statistic/i })
+      screen.getByRole("button", { name: /Statement 2 · Oxygen Pump Percentage/i })
     );
     await user.click(
-      screen.getByRole("button", { name: /Invented Anatomical Valve/i })
+      screen.getByRole("button", { name: /Statement 4 · Air Sac Valve/i })
     );
-    await user.click(
-      screen.getByRole("button", { name: /Verify Terminal Flags/i })
-    );
+    await user.click(screen.getByRole("button", { name: /Submit Answer/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Station Passed")).toBeInTheDocument();
@@ -83,9 +82,7 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     await user.click(screen.getAllByRole("button", { name: /Add/i })[1]);
     await user.click(screen.getAllByRole("button", { name: /Add/i })[2]);
 
-    await user.click(
-      screen.getByRole("button", { name: /Evaluate Prompt Structure/i })
-    );
+    await user.click(screen.getByRole("button", { name: /Submit Order/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Station Passed")).toBeInTheDocument();
@@ -109,18 +106,16 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     const contradictedButtons = screen.getAllByRole("button", {
       name: "Contradicted",
     });
-    const unverifiedButtons = screen.getAllByRole("button", {
-      name: "Unverified",
+    const notMentionedButtons = screen.getAllByRole("button", {
+      name: "Not Mentioned",
     });
 
     await user.click(supportedButtons[0]);
     await user.click(contradictedButtons[1]);
-    await user.click(unverifiedButtons[2]);
+    await user.click(notMentionedButtons[2]);
     await user.click(supportedButtons[3]);
 
-    await user.click(
-      screen.getByRole("button", { name: /Submit Evidence Audit/i })
-    );
+    await user.click(screen.getByRole("button", { name: /Submit Answer/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Station Passed")).toBeInTheDocument();
@@ -143,13 +138,13 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     // Pick unsafe option first -> triggers remediation alert
     await user.click(
       screen.getByRole("button", {
-        name: /Accept the chat assistant's prose estimate directly/i,
+        name: /Accept the AI chat's written estimate directly/i,
       })
     );
 
     await waitFor(() => {
       expect(
-        screen.getByText("Deterministic Remediation Alert")
+        screen.getByText("Safety Remediation Alert")
       ).toBeInTheDocument();
     });
     expect(useHospital3DStore.getState().visualAlertActive).toBe(true);
@@ -157,21 +152,21 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     // Recover through safe steps
     await user.click(
       screen.getByRole("button", {
-        name: /Switch to a deterministic calculator formula/i,
+        name: /Switch to a verified medical calculator/i,
       })
     );
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /Confirm units from the reference sheet/i,
+          name: /Confirm the exact unit on the lab sheet first/i,
         })
       ).toBeInTheDocument();
     });
 
     await user.click(
       screen.getByRole("button", {
-        name: /Confirm units from the reference sheet/i,
+        name: /Confirm the exact unit on the lab sheet first/i,
       })
     );
 
@@ -187,22 +182,22 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: /L1-S08.*Acronym & Synthetic Identifier Hygiene Gate/i,
+        name: /L1-S08.*Hiding Personal Details Before Using an AI Tool/i,
       })
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Synthetic Participant Name/i })
+      screen.getByRole("button", { name: /Aarav Kulkarni — Demo/i })
     );
     await user.click(
-      screen.getByRole("button", { name: /Synthetic Case Roll ID/i })
+      screen.getByRole("button", { name: /Case Roll ID/i })
     );
     await user.click(
-      screen.getByRole("button", { name: /Exact Synthetic Visit Timestamp/i })
+      screen.getByRole("button", { name: /Exact Visit Date & Bed/i })
     );
     await user.click(
       screen.getByRole("button", {
-        name: /Approved Zero-Retention Academic Sandbox/i,
+        name: /Approved college study tool that does not store or reuse your chats/i,
       })
     );
     await user.click(
@@ -210,7 +205,7 @@ describe("5 Reusable Assessment Engines & Level 1 Integration", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Run Privacy Gate Check/i })
+      screen.getByRole("button", { name: /Submit Privacy Check/i })
     );
 
     await waitFor(() => {

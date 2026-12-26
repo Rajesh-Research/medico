@@ -118,6 +118,7 @@ export interface PublicChallengePayload {
   title: string;
   subtitle: string;
   learningObjective: string;
+  scenarioParagraph?: string;
   interactionType: InteractionType;
   isMandatorySafety: boolean;
   points: 10;

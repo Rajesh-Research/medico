@@ -37,20 +37,20 @@ export function NodeInspectEngine({
   };
 
   return (
-    <div className="space-y-3.5 text-[#FFFFFF]">
-      <div className="rounded-xl border border-[#474B4F] bg-[#101316] p-3.5 text-[#E6E9EB]">
-        <p className="text-[11px] font-bold tracking-wider text-sky-300 uppercase">
-          {data.terminalTitle}
+    <div className="space-y-4 text-[#FFFFFF]">
+      <div className="rounded-2xl border border-[#474B4F] bg-[#1C2024] p-4 sm:p-5">
+        <p className="text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
+          Question
         </p>
-        <p className="mt-1 text-sm font-bold text-[#FFFFFF]">
+        <p className="mt-1.5 text-base font-bold leading-snug text-[#FFFFFF] sm:text-lg">
           {data.documentHeader}
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[#E2E8F0]">
+        <p className="mt-1 text-sm leading-relaxed text-[#D4D7D9]">
           {data.documentBody}
         </p>
       </div>
 
-      <div className="space-y-2.5" role="group" aria-label="Terminal hotspots">
+      <div className="space-y-3" role="group" aria-label="Question statements">
         {data.hotspots.map((hotspot) => {
           const isFlagged = flaggedIds.includes(hotspot.id);
           return (
@@ -59,23 +59,18 @@ export function NodeInspectEngine({
               type="button"
               aria-pressed={isFlagged}
               onClick={() => toggleFlag(hotspot.id)}
-              className={`w-full rounded-xl border p-3.5 text-left transition-all ${
+              className={`w-full rounded-2xl border p-4 text-left transition-all sm:p-5 ${
                 isFlagged
                   ? "border-rose-400 bg-[#3B1D24] text-[#FFFFFF] shadow-2xs"
                   : "border-[#5A6066] bg-[#222629] text-[#FFFFFF] hover:border-[#86C232] hover:bg-[#2A2E32]"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-bold text-[#FFFFFF]">
-                    {hotspot.label}
-                  </span>
-                  <span className="rounded-full border border-[#5A6066] bg-[#14171A] px-2 py-0.5 text-[10px] font-bold text-[#D4D7D9]">
-                    {hotspot.category}
-                  </span>
-                </div>
+                <span className="text-sm font-bold text-[#FFFFFF] sm:text-[15px]">
+                  {hotspot.label}
+                </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                     isFlagged
                       ? "bg-rose-500 text-white"
                       : "border border-[#5A6066] bg-[#14171A] text-[#E6E9EB]"
@@ -83,18 +78,18 @@ export function NodeInspectEngine({
                 >
                   {isFlagged ? (
                     <>
-                      <ShieldAlert className="h-3 w-3" />
+                      <ShieldAlert className="h-3.5 w-3.5" />
                       Flagged
                     </>
                   ) : (
                     <>
-                      <Flag className="h-3 w-3" />
-                      Flag Issue
+                      <Flag className="h-3.5 w-3.5" />
+                      Flag Error
                     </>
                   )}
                 </span>
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#E6E9EB]">
+              <p className="mt-2.5 text-sm leading-relaxed text-[#F1F5F9] sm:text-[15px]">
                 {hotspot.excerpt}
               </p>
             </button>
@@ -102,25 +97,25 @@ export function NodeInspectEngine({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs font-semibold text-[#D4D7D9]">
-          {flaggedIds.length} hotspot(s) flagged
+      <div className="flex items-center justify-between gap-3 pt-2">
+        <span className="text-sm font-semibold text-[#D4D7D9]">
+          {flaggedIds.length} selected
         </span>
         <Button
           type="button"
-          size="sm"
+          size="default"
           disabled={isSubmitting}
           onClick={handleSubmit}
           style={{ backgroundColor: accentHex }}
-          className="font-bold text-white hover:opacity-95"
+          className="px-6 font-bold text-white hover:opacity-95"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Grading...
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Checking...
             </>
           ) : (
-            "Verify Terminal Flags"
+            "Submit Answer"
           )}
         </Button>
       </div>

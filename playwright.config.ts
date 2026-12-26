@@ -17,6 +17,7 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3100",
     viewport: { width: 1440, height: 900 },
+    actionTimeout: 20000,
     trace: "retain-on-failure",
   },
   projects: [

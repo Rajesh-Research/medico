@@ -37,7 +37,7 @@ describe("2D Accessible Digital Hospital Parity View", () => {
 
     // Focus Station L1-S01 and mark it inspected
     await user.click(
-      screen.getByRole("button", { name: /L1-S01.*Probabilistic Token Pedestal/i })
+      screen.getByRole("button", { name: /L1-S01.*How AI Makes Up Facts/i })
     );
     await user.click(
       screen.getByRole("button", { name: /Mark Station Inspected/i })

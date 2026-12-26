@@ -109,7 +109,7 @@ export function TriageRouterEngine({
       }
     } catch (err) {
       setStepError(
-        err instanceof Error ? err.message : "Unable to advance triage step."
+        err instanceof Error ? err.message : "Unable to continue to the next step."
       );
     } finally {
       setIsStepping(false);
@@ -117,72 +117,67 @@ export function TriageRouterEngine({
   };
 
   return (
-    <div className="space-y-3.5 text-[#FFFFFF]">
-      <div className="flex items-start justify-between gap-2.5 rounded-xl border border-[#474B4F] bg-[#14171A] px-3.5 py-2.5 text-xs">
-        <span className="leading-relaxed font-semibold text-[#E6E9EB]">
-          {data.scenarioContext}
-        </span>
-        <button
-          type="button"
-          onClick={handleRestart}
-          disabled={isStepping || isSubmitting}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#5A6066] bg-[#222629] px-2.5 py-1 text-[11px] font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
-        >
-          <RotateCcw className="h-3 w-3" />
-          Restart
-        </button>
-      </div>
-
+    <div className="space-y-4 text-[#FFFFFF]">
       {remediationMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-400/70 bg-[#3B1D24] p-3.5 text-xs text-rose-100"
+          className="flex items-start gap-3 rounded-2xl border border-rose-400/70 bg-[#3B1D24] p-4 text-sm text-rose-100"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
           <div>
-            <p className="font-bold text-[#FFFFFF]">
-              Deterministic Remediation Alert
-            </p>
+            <p className="font-bold text-[#FFFFFF]">Safety Remediation Alert</p>
             <p className="mt-1 leading-relaxed">{remediationMessage}</p>
           </div>
         </div>
       ) : null}
 
       {stepError ? (
-        <p className="text-xs font-bold text-rose-300">{stepError}</p>
+        <p className="text-sm font-bold text-rose-300">{stepError}</p>
       ) : null}
 
-      <div className="space-y-3 rounded-xl border border-[#5A6066] bg-[#222629] p-4">
-        <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#A3DA54] uppercase">
-          <GitBranch className="h-3.5 w-3.5" style={{ color: accentHex }} />
-          <span>{currentNode.speaker} · Decision Node</span>
+      <div className="space-y-4 rounded-2xl border border-[#5A6066] bg-[#222629] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#A3DA54] uppercase">
+            <GitBranch className="h-4 w-4" style={{ color: accentHex }} />
+            <span>Question</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRestart}
+            disabled={isStepping || isSubmitting}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#5A6066] bg-[#14171A] px-3 py-1.5 text-xs font-bold text-[#FFFFFF] hover:border-[#86C232] hover:text-[#86C232]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Restart
+          </button>
         </div>
-        <p className="text-[13px] leading-relaxed text-[#E6E9EB]">
+
+        <p className="text-sm leading-relaxed text-[#E6E9EB] sm:text-[15px]">
           {currentNode.dialogueText}
         </p>
-        <p className="text-sm font-bold text-[#FFFFFF]">
+        <p className="text-base font-bold leading-snug text-[#FFFFFF] sm:text-lg">
           {currentNode.promptQuestion}
         </p>
 
         {isStepping || isSubmitting ? (
-          <div className="flex items-center gap-2 py-2 text-xs font-semibold text-[#D4D7D9]">
+          <div className="flex items-center gap-2.5 py-3 text-sm font-semibold text-[#D4D7D9]">
             <Loader2 className="h-4 w-4 animate-spin text-[#86C232]" />
-            Evaluating deterministic branch...
+            Checking your choice...
           </div>
         ) : (
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2.5 pt-1">
             {orderedChoices.map((choice) => (
               <Button
                 key={choice.edgeId}
                 type="button"
                 variant="outline"
                 onClick={() => handleSelectChoice(choice.edgeId, choice.label)}
-                className="h-auto w-full flex-col items-start gap-1 whitespace-normal border-[#5A6066] bg-[#14171A] px-3.5 py-3 text-left text-[#FFFFFF] hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
+                className="h-auto w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[#5A6066] bg-[#14171A] px-4 py-3.5 text-left text-[#FFFFFF] hover:border-[#86C232] hover:bg-[#24301C] hover:text-[#FFFFFF]"
               >
-                <span className="text-[13px] font-bold text-[#FFFFFF]">
+                <span className="text-sm font-bold text-[#FFFFFF] sm:text-[15px]">
                   {choice.label}
                 </span>
-                <span className="text-xs font-normal leading-relaxed text-[#D4D7D9]">
+                <span className="text-xs font-normal leading-relaxed text-[#D4D7D9] sm:text-sm">
                   {choice.summary}
                 </span>
               </Button>
@@ -192,9 +187,9 @@ export function TriageRouterEngine({
       </div>
 
       {trailLabels.length > 0 ? (
-        <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3 text-xs text-[#D4D7D9]">
-          <span className="font-bold text-[#FFFFFF]">Decision Trail: </span>
-          {trailLabels.join(" -> ")}
+        <div className="rounded-xl border border-[#474B4F] bg-[#14171A] p-3.5 text-xs leading-relaxed text-[#D4D7D9] sm:text-sm">
+          <span className="font-bold text-[#FFFFFF]">Your Choices So Far: </span>
+          {trailLabels.join(" → ")}
         </div>
       ) : null}
     </div>
