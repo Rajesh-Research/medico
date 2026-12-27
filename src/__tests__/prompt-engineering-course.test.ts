@@ -7,6 +7,7 @@ import {
   FEATURED_STATIC_SIMULATIONS,
   getStaticSimulationForCase,
   GRAPH_VISUALIZATION_PROMPTS,
+  PROMPT_COURSE_ALL_PACKAGE,
   PROMPT_COURSE_LEVELS,
   PROMPT_COURSE_META,
   PROMPT_MODULES,
@@ -448,5 +449,160 @@ describe("Prompt Engineering for Medicos Course (Static + Razorpay + PDF)", () =
     const pdfBytes = new Uint8Array(await pdfRes.arrayBuffer());
     expect(Buffer.from(pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
     expect(pdfBytes.byteLength).toBeGreaterThan(10000);
+  });
+
+  it("unlocks all 4 levels via the ₹799 Entire Course Package (ALL), blocks duplicates, and revokes all 4 on refund webhook", async () => {
+    expect(PROMPT_COURSE_ALL_PACKAGE.price.totalPaise).toBe(79900);
+    expect(PROMPT_COURSE_ALL_PACKAGE.price.basePaise).toBe(67712);
+    expect(PROMPT_COURSE_ALL_PACKAGE.price.gstPaise).toBe(12188);
+    expect(PROMPT_COURSE_ALL_PACKAGE.savingsRupees).toBe(147);
+
+    // 1. Create ₹799 ALL package order
+    const orderRes = await createCourseOrder(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            levelCode: "ALL",
+            billingName: "Dr. Tapaswi S",
+            billingState: "Karnataka",
+          }),
+        }
+      )
+    );
+    expect(orderRes.status).toBe(201);
+    const { order } = (await orderRes.json()) as {
+      order: { id: string; razorpayOrderId: string; totalAmountPaise: number; sku: string };
+    };
+    expect(order.totalAmountPaise).toBe(79900);
+    expect(order.sku).toBe("PE_COURSE_ALL_PACKAGE");
+
+    // 2. Reject tampered signature
+    const payId = "pay_pe_all_799_001";
+    const validSig = computeRazorpayPaymentSignature(
+      order.razorpayOrderId,
+      payId,
+      SANDBOX_RAZORPAY_DEFAULTS.keySecret
+    );
+    const badSig = `${validSig[0] === "a" ? "b" : "a"}${validSig.slice(1)}`;
+    const badRes = await verifyCoursePayment(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: order.id,
+            razorpayOrderId: order.razorpayOrderId,
+            razorpayPaymentId: payId,
+            razorpaySignature: badSig,
+          }),
+        }
+      )
+    );
+    expect(badRes.status).toBe(400);
+
+    // 3. Valid HMAC unlocks PE1–PE4
+    const okRes = await verifyCoursePayment(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: order.id,
+            razorpayOrderId: order.razorpayOrderId,
+            razorpayPaymentId: payId,
+            razorpaySignature: validSig,
+          }),
+        }
+      )
+    );
+    expect(okRes.status).toBe(200);
+    const okJson = (await okRes.json()) as {
+      unlockedLevel: string;
+      unlockedLevels: string[];
+    };
+    expect(okJson.unlockedLevel).toBe("ALL");
+    expect(okJson.unlockedLevels).toEqual(["PE1", "PE2", "PE3", "PE4"]);
+
+    // 4. Both PE1 Mod 2 and PE4 PDFs now return 200 %PDF-
+    const pe1Mod2Res = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE1/pdf?module=2"
+      ),
+      { params: Promise.resolve({ levelCode: "PE1" }) }
+    );
+    expect(pe1Mod2Res.status).toBe(200);
+    expect(
+      Buffer.from(new Uint8Array(await pe1Mod2Res.arrayBuffer()).subarray(0, 5)).toString("latin1")
+    ).toBe("%PDF-");
+
+    const pe4Res = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE4/pdf"
+      ),
+      { params: Promise.resolve({ levelCode: "PE4" }) }
+    );
+    expect(pe4Res.status).toBe(200);
+    expect(
+      Buffer.from(new Uint8Array(await pe4Res.arrayBuffer()).subarray(0, 5)).toString("latin1")
+    ).toBe("%PDF-");
+
+    // 5. Duplicate ALL order returns 409
+    const dupOrderRes = await createCourseOrder(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ levelCode: "ALL" }),
+        }
+      )
+    );
+    expect(dupOrderRes.status).toBe(409);
+
+    // 6. Refund webhook revokes all 4 levels
+    const refundBody = JSON.stringify({
+      event: "refund.processed",
+      payload: {
+        refund: {
+          entity: {
+            id: "rfnd_pe_all_001",
+            payment_id: payId,
+            amount: 79900,
+            status: "processed",
+          },
+        },
+      },
+    });
+    const refundSig = computeRazorpayWebhookSignature(
+      refundBody,
+      SANDBOX_RAZORPAY_DEFAULTS.webhookSecret
+    );
+    const whRefund = await razorpayWebhook(
+      new Request("http://localhost:3000/api/payments/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-razorpay-signature": refundSig,
+          "x-razorpay-event-id": "evt_pe_all_ref_001",
+        },
+        body: refundBody,
+      })
+    );
+    expect(((await whRefund.json()) as { status: string }).status).toBe(
+      "refunded_and_revoked"
+    );
+
+    const pe4AfterRefund = await downloadCoursePdf(
+      new Request(
+        "http://localhost:3000/api/courses/prompt-engineering/PE4/pdf"
+      ),
+      { params: Promise.resolve({ levelCode: "PE4" }) }
+    );
+    expect(pe4AfterRefund.status).toBe(403);
   });
 });

@@ -2,8 +2,10 @@ import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { LEVELS_CATALOG } from "@/data/catalog";
 import {
+  PROMPT_COURSE_ALL_PACKAGE,
   PROMPT_COURSE_LEVELS,
   PROMPT_COURSE_META,
+  type PromptCourseCheckoutCode,
   type PromptCourseLevelCode,
 } from "@/data/courses/prompt-engineering";
 import type { LevelRoomId } from "@/data/hospital-layout";
@@ -27,6 +29,7 @@ import type {
   AdminChallengeWorkflowItem,
   AdminConsoleSnapshot,
   AdminCourseLevelSummary,
+  AdminCoursePackageSummary,
   AdminCourseTransactionRow,
   AdminLevelAggregate,
   AdminPriceRow,
@@ -70,9 +73,35 @@ interface CourseSummaryUnlockInput {
 }
 
 interface CourseSummaryOrderInput {
-  levelCode: PromptCourseLevelCode;
+  levelCode: PromptCourseCheckoutCode;
   status: string;
   totalAmountPaise: number;
+}
+
+function buildCoursePackageSummary(
+  orders: readonly CourseSummaryOrderInput[]
+): AdminCoursePackageSummary {
+  const paidOrders = orders.filter(
+    (o) => o.levelCode === "ALL" && o.status === "paid"
+  );
+  return {
+    courseSlug: PROMPT_COURSE_META.slug,
+    courseTitle: PROMPT_COURSE_META.title,
+    code: "ALL",
+    sku: PROMPT_COURSE_ALL_PACKAGE.sku,
+    title: PROMPT_COURSE_ALL_PACKAGE.title,
+    priceRupees: PROMPT_COURSE_ALL_PACKAGE.priceRupees,
+    individualSumRupees: PROMPT_COURSE_ALL_PACKAGE.individualSumRupees,
+    savingsRupees: PROMPT_COURSE_ALL_PACKAGE.savingsRupees,
+    baseAmountPaise: PROMPT_COURSE_ALL_PACKAGE.price.basePaise,
+    gstAmountPaise: PROMPT_COURSE_ALL_PACKAGE.price.gstPaise,
+    totalAmountPaise: PROMPT_COURSE_ALL_PACKAGE.price.totalPaise,
+    paidOrdersCount: paidOrders.length,
+    revenueTotalPaise: paidOrders.reduce(
+      (sum, o) => sum + o.totalAmountPaise,
+      0
+    ),
+  };
 }
 
 function buildCourseSummaries(
@@ -332,6 +361,9 @@ class SandboxAdminRepository implements AdminRepository {
     const courses: AdminCourseLevelSummary[] = canViewCourseSummary
       ? buildCourseSummaries(courseSnap.unlocks, courseSnap.orders)
       : [];
+    const coursePackage: AdminCoursePackageSummary | null = canViewCourseSummary
+      ? buildCoursePackageSummary(courseSnap.orders)
+      : null;
 
     // Build student list without exposing any ranking/leaderboard score sorting
     const students: AdminStudentRow[] = hasAdminPermission(
@@ -597,6 +629,7 @@ class SandboxAdminRepository implements AdminRepository {
         ).length,
         levelAggregates,
         courseAggregates: courses,
+        coursePackage,
         leaderboardsDisabled: true,
       };
     }
@@ -637,6 +670,7 @@ class SandboxAdminRepository implements AdminRepository {
       analytics,
       students,
       courses,
+      coursePackage,
       prices,
       challenges,
       transactions,
@@ -1206,6 +1240,15 @@ class SupabaseAdminRepository implements AdminRepository {
           }))
         )
       : [];
+    const coursePackage: AdminCoursePackageSummary | null = canViewCourseSummary
+      ? buildCoursePackageSummary(
+          (courseOrderRows ?? []).map((o) => ({
+            levelCode: o.level_code,
+            status: o.status,
+            totalAmountPaise: o.total_amount_paise,
+          }))
+        )
+      : null;
 
     const students: AdminStudentRow[] = hasAdminPermission(
       actor.role,
@@ -1406,7 +1449,10 @@ class SupabaseAdminRepository implements AdminRepository {
               : {};
           const pay =
             (coursePaymentRows ?? []).find((p) => p.order_id === o.id) ?? null;
-          const lvlMeta = courseLevelMetaByCode.get(o.level_code);
+          const lvlMeta =
+            o.level_code === "ALL"
+              ? undefined
+              : courseLevelMetaByCode.get(o.level_code);
           return {
             orderId: o.id,
             userId: o.user_id,
@@ -1416,7 +1462,9 @@ class SupabaseAdminRepository implements AdminRepository {
             levelTitle:
               typeof notes.level_title === "string"
                 ? notes.level_title
-                : lvlMeta?.title ?? o.level_code,
+                : o.level_code === "ALL"
+                  ? PROMPT_COURSE_ALL_PACKAGE.title
+                  : lvlMeta?.title ?? o.level_code,
             sku: o.sku,
             buyerName:
               prof?.full_name ||
@@ -1557,6 +1605,7 @@ class SupabaseAdminRepository implements AdminRepository {
         ).length,
         levelAggregates,
         courseAggregates: courses,
+        coursePackage,
         leaderboardsDisabled: true,
       };
     }
@@ -1589,6 +1638,7 @@ class SupabaseAdminRepository implements AdminRepository {
       analytics,
       students,
       courses,
+      coursePackage,
       prices,
       challenges,
       transactions,
@@ -2253,12 +2303,20 @@ class SupabaseAdminRepository implements AdminRepository {
         .update({ status: "refunded" })
         .eq("id", order.id);
 
-      await this.admin
-        .from("course_unlocks")
-        .update({ revoked_at: now })
-        .eq("user_id", order.user_id)
-        .eq("course_slug", order.course_slug)
-        .eq("level_code", order.level_code);
+      if (order.level_code === "ALL") {
+        await this.admin
+          .from("course_unlocks")
+          .update({ revoked_at: now })
+          .eq("user_id", order.user_id)
+          .eq("order_id", order.id);
+      } else {
+        await this.admin
+          .from("course_unlocks")
+          .update({ revoked_at: now })
+          .eq("user_id", order.user_id)
+          .eq("course_slug", order.course_slug)
+          .eq("level_code", order.level_code);
+      }
 
       await this.logAudit(
         params.actor,

@@ -1,4 +1,7 @@
-import type { PromptCourseLevelCode } from "@/data/courses/prompt-engineering/types";
+import type {
+  PromptCourseCheckoutCode,
+  PromptCourseLevelCode,
+} from "@/data/courses/prompt-engineering/types";
 import type { LevelRoomId } from "@/data/hospital-layout";
 import type { BadgeCode } from "@/lib/badges/specs";
 import type {
@@ -101,12 +104,28 @@ export interface AdminCourseLevelSummary {
   revenueTotalPaise: number;
 }
 
+export interface AdminCoursePackageSummary {
+  courseSlug: string;
+  courseTitle: string;
+  code: "ALL";
+  sku: string;
+  title: string;
+  priceRupees: number;
+  individualSumRupees: number;
+  savingsRupees: number;
+  baseAmountPaise: number;
+  gstAmountPaise: number;
+  totalAmountPaise: number;
+  paidOrdersCount: number;
+  revenueTotalPaise: number;
+}
+
 export interface AdminCourseTransactionRow {
   orderId: string;
   userId: string;
   courseSlug: string;
   courseTitle: string;
-  levelCode: PromptCourseLevelCode;
+  levelCode: PromptCourseCheckoutCode;
   levelTitle: string;
   sku: string;
   buyerName: string;
@@ -227,6 +246,7 @@ export interface AdminAggregatedAnalytics {
   revokedBadgesCount: number;
   levelAggregates: AdminLevelAggregate[];
   courseAggregates: AdminCourseLevelSummary[];
+  coursePackage: AdminCoursePackageSummary | null;
   leaderboardsDisabled: true;
 }
 
@@ -247,6 +267,7 @@ export interface AdminConsoleSnapshot {
   analytics: AdminAggregatedAnalytics | null;
   students: AdminStudentRow[];
   courses: AdminCourseLevelSummary[];
+  coursePackage: AdminCoursePackageSummary | null;
   prices: AdminPriceRow[];
   challenges: AdminChallengeWorkflowItem[];
   transactions: AdminTransactionRow[];

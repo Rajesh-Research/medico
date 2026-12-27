@@ -138,6 +138,7 @@ export async function POST(request: Request) {
         order: recorded.order,
         payment: recorded.payment,
         unlockedLevel: recorded.order.levelCode,
+        unlockedLevels: recorded.unlockedLevels,
         receiptUrl: `/courses/prompt-engineering/receipt/${recorded.order.id}`,
       },
       { status: 200 }

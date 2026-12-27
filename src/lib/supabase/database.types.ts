@@ -1119,7 +1119,7 @@ export interface Database {
           id: string;
           user_id: string;
           course_slug: string;
-          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          level_code: "PE1" | "PE2" | "PE3" | "PE4" | "ALL";
           sku: string;
           razorpay_order_id: string;
           receipt_number: string;
@@ -1142,7 +1142,7 @@ export interface Database {
           id?: string;
           user_id: string;
           course_slug?: string;
-          level_code: "PE1" | "PE2" | "PE3" | "PE4";
+          level_code: "PE1" | "PE2" | "PE3" | "PE4" | "ALL";
           sku: string;
           razorpay_order_id: string;
           receipt_number: string;
@@ -1165,7 +1165,7 @@ export interface Database {
           id?: string;
           user_id?: string;
           course_slug?: string;
-          level_code?: "PE1" | "PE2" | "PE3" | "PE4";
+          level_code?: "PE1" | "PE2" | "PE3" | "PE4" | "ALL";
           sku?: string;
           razorpay_order_id?: string;
           receipt_number?: string;

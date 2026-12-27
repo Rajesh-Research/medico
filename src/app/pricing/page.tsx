@@ -6,6 +6,11 @@ import {
   FULL_PACKAGE_CATALOG,
   LEVELS_CATALOG,
 } from "@/data/catalog";
+import {
+  PROMPT_COURSE_ALL_PACKAGE,
+  PROMPT_COURSE_LEVELS,
+  PROMPT_COURSE_META,
+} from "@/data/courses/prompt-engineering";
 import { NonClinicalNotice } from "@/components/marketing/NonClinicalNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,6 +118,97 @@ export default function PricingPage() {
                     <Button size="sm" asChild className="w-auto">
                       <Link href="/checkout?level=ALL">
                         Unlock Entire Package
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="overflow-hidden border-[#61892F]/70 bg-[#2A2E32]">
+          <CardHeader className="border-b border-[#34383C] bg-[#262A2E]">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+              <CardTitle className="flex items-center gap-2 text-lg text-[#FFFFFF] sm:text-xl">
+                <CreditCard className="h-5 w-5 text-[#86C232]" />
+                {PROMPT_COURSE_META.title} Pricing
+              </CardTitle>
+              <span className="text-xs font-semibold text-[#D4D7D9]">
+                One-time unlocks &bull; Incl. 18% GST
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="hidden grid-cols-[1fr_130px_220px] items-center gap-4 border-b border-[#474B4F] bg-[#1B1E21] px-6 py-3.5 text-xs font-bold tracking-wide text-[#B6BCC2] uppercase sm:grid">
+              <span>Course Level</span>
+              <span className="text-right">Price</span>
+              <span className="text-right">Action</span>
+            </div>
+
+            <div className="divide-y divide-[#34383C]">
+              {PROMPT_COURSE_LEVELS.map((lvl) => (
+                <div
+                  key={lvl.code}
+                  className="flex flex-col gap-3 px-4 py-4 transition-colors duration-150 hover:bg-[#31363B]/70 sm:grid sm:grid-cols-[1fr_130px_220px] sm:items-center sm:gap-4 sm:px-6"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+                      style={{ backgroundColor: lvl.accentHex }}
+                    >
+                      {lvl.code}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#FFFFFF]">{lvl.title}</p>
+                      <p className="text-xs text-[#D4D7D9]">
+                        {lvl.caseCount} cases &middot; {lvl.labCount} labs
+                        {lvl.freeModuleNumbers.length > 0
+                          ? " · Mod 1 Free"
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 sm:contents">
+                    <span className="text-base font-bold text-[#FFFFFF] sm:text-right">
+                      {lvl.priceLabel}
+                    </span>
+                    <div className="sm:flex sm:justify-end">
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href={`/courses/prompt-engineering/${lvl.slug}`}>
+                          Open {lvl.code}
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex flex-col gap-3 bg-[#1B1E21] px-4 py-5 font-bold text-[#FFFFFF] sm:grid sm:grid-cols-[1fr_130px_220px] sm:items-center sm:gap-4 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#61892F] text-[10px] font-bold text-white">
+                    ALL
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#FFFFFF]">
+                      {PROMPT_COURSE_ALL_PACKAGE.title}
+                    </p>
+                    <p className="text-xs font-normal text-[#A3DA54]">
+                      Save ₹{PROMPT_COURSE_ALL_PACKAGE.savingsRupees} vs ₹
+                      {PROMPT_COURSE_ALL_PACKAGE.individualSumRupees} separate
+                      &middot; All 4 levels &amp; PDFs
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-3 sm:contents">
+                  <span className="text-lg font-bold text-[#BEF264] sm:text-right">
+                    ₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees}
+                  </span>
+                  <div className="sm:flex sm:justify-end">
+                    <Button size="sm" asChild>
+                      <Link href="/courses/prompt-engineering#levels">
+                        Unlock Entire Course (₹
+                        {PROMPT_COURSE_ALL_PACKAGE.priceRupees})
                       </Link>
                     </Button>
                   </div>

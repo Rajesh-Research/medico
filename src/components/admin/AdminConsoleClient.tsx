@@ -810,6 +810,45 @@ export function AdminConsoleClient({
                               </td>
                             </tr>
                           ))}
+                          {snapshot.analytics.coursePackage ? (
+                            <tr className="bg-[#1B2416]/80">
+                              <td className="px-4 py-3">
+                                <p className="font-bold text-[#BEF264]">
+                                  ALL: {snapshot.analytics.coursePackage.title}
+                                </p>
+                                <p className="text-[11px] text-[#D4D7D9]">
+                                  {snapshot.analytics.coursePackage.sku} · Save ₹
+                                  {snapshot.analytics.coursePackage.savingsRupees}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                                {formatInrFromPaise(
+                                  snapshot.analytics.coursePackage.baseAmountPaise
+                                )}{" "}
+                                +{" "}
+                                {formatInrFromPaise(
+                                  snapshot.analytics.coursePackage.gstAmountPaise
+                                )}{" "}
+                                GST ={" "}
+                                <strong className="text-[#BEF264]">
+                                  {formatInrFromPaise(
+                                    snapshot.analytics.coursePackage.totalAmountPaise
+                                  )}
+                                </strong>
+                              </td>
+                              <td className="px-4 py-3 text-right text-xs text-[#9FA3A6]">
+                                Grants PE1–PE4
+                              </td>
+                              <td className="px-4 py-3 text-right font-bold text-[#FFFFFF]">
+                                {snapshot.analytics.coursePackage.paidOrdersCount}
+                              </td>
+                              <td className="px-4 py-3 text-right font-semibold text-[#BEF264]">
+                                {formatInrFromPaise(
+                                  snapshot.analytics.coursePackage.revenueTotalPaise
+                                )}
+                              </td>
+                            </tr>
+                          ) : null}
                         </tbody>
                       </table>
                     </div>
@@ -898,7 +937,7 @@ export function AdminConsoleClient({
                     {snapshot.courses.reduce(
                       (s, c) => s + c.paidOrdersCount,
                       0
-                    )}
+                    ) + (snapshot.coursePackage?.paidOrdersCount ?? 0)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
                     Verified Razorpay INR receipts
@@ -915,11 +954,11 @@ export function AdminConsoleClient({
                       snapshot.courses.reduce(
                         (s, c) => s + c.revenueTotalPaise,
                         0
-                      )
+                      ) + (snapshot.coursePackage?.revenueTotalPaise ?? 0)
                     )}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#9FA3A6]">
-                    PE1 Mod 1 Free · Paid unlocks gated
+                    PE1 Mod 1 Free · All-Levels Pkg ₹799
                   </p>
                 </CardContent>
               </Card>
@@ -1013,6 +1052,65 @@ export function AdminConsoleClient({
                           </td>
                         </tr>
                       ))}
+                      {snapshot.coursePackage ? (
+                        <tr className="bg-[#1B2416]/85">
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-[#BEF264]">
+                              ALL: {snapshot.coursePackage.title}
+                            </p>
+                            <p className="text-[11px] text-[#D4D7D9]">
+                              One-time bundle covering PE1 (Mod 2), PE2, PE3 &amp; PE4
+                            </p>
+                            <code className="text-[10px] text-[#A3DA54]">
+                              {snapshot.coursePackage.sku}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                            <p className="font-semibold text-[#FFFFFF]">
+                              All 4 Levels · 6 Modules · 150 cases · 48 labs
+                            </p>
+                            <span className="mt-1 inline-flex rounded-full border border-[#61892F] bg-[#24301C] px-2 py-0.5 text-[10px] font-bold text-[#BEF264]">
+                              Save ₹{snapshot.coursePackage.savingsRupees} vs ₹
+                              {snapshot.coursePackage.individualSumRupees}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <p className="font-bold text-[#BEF264]">
+                              {formatInrFromPaise(
+                                snapshot.coursePackage.totalAmountPaise
+                              )}
+                            </p>
+                            <p className="text-[11px] text-[#D4D7D9]">
+                              Base{" "}
+                              {formatInrFromPaise(
+                                snapshot.coursePackage.baseAmountPaise
+                              )}{" "}
+                              + GST{" "}
+                              {formatInrFromPaise(
+                                snapshot.coursePackage.gstAmountPaise
+                              )}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs text-[#9FA3A6]">
+                            Unlocks PE1–PE4
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-[#FFFFFF]">
+                            {snapshot.coursePackage.paidOrdersCount}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold text-[#BEF264]">
+                            {formatInrFromPaise(
+                              snapshot.coursePackage.revenueTotalPaise
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button size="sm" variant="outline" asChild>
+                              <Link href="/courses/prompt-engineering#levels">
+                                Open
+                              </Link>
+                            </Button>
+                          </td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 </div>
@@ -1205,7 +1303,9 @@ export function AdminConsoleClient({
                         }
                         className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
                       >
-                        <option value="ALL">ALL (PE1–PE4)</option>
+                        <option value="ALL">
+                          ALL · Entire Course (PE1–PE4 · ₹799)
+                        </option>
                         <option value="PE1">PE1 · Mod 2 (₹49)</option>
                         <option value="PE2">PE2 · Doctors (₹99)</option>
                         <option value="PE3">PE3 · Clinicians (₹299)</option>
@@ -1656,7 +1756,9 @@ export function AdminConsoleClient({
                           }
                           className="flex h-10 w-full rounded-lg border border-[#474B4F] bg-[#1B1E21] px-3 text-xs font-medium text-[#FFFFFF]"
                         >
-                          <option value="ALL">ALL (PE1–PE4)</option>
+                          <option value="ALL">
+                          ALL · Entire Course (PE1–PE4 · ₹799)
+                        </option>
                           <option value="PE1">PE1 · Mod 2 (₹49)</option>
                           <option value="PE2">PE2 (₹99)</option>
                           <option value="PE3">PE3 (₹299)</option>
@@ -1892,6 +1994,45 @@ export function AdminConsoleClient({
                           </td>
                         </tr>
                       ))}
+                      {snapshot.coursePackage ? (
+                        <tr className="bg-[#1B2416]/85">
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-[#BEF264]">
+                              ALL: {snapshot.coursePackage.title}
+                            </p>
+                            <code className="font-mono text-[11px] text-[#A3DA54]">
+                              {snapshot.coursePackage.sku}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#D4D7D9]">
+                            All 4 Levels (PE1 Mod 2 – PE4) ·{" "}
+                            <span className="font-bold text-[#BEF264]">
+                              Save ₹{snapshot.coursePackage.savingsRupees}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {formatInrFromPaise(
+                              snapshot.coursePackage.baseAmountPaise
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {formatInrFromPaise(
+                              snapshot.coursePackage.gstAmountPaise
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-[#BEF264]">
+                            {formatInrFromPaise(
+                              snapshot.coursePackage.totalAmountPaise
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs text-[#D4D7D9]">
+                            {snapshot.coursePackage.paidOrdersCount} order
+                            {snapshot.coursePackage.paidOrdersCount === 1
+                              ? ""
+                              : "s"}
+                          </td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 </div>
@@ -2405,8 +2546,16 @@ export function AdminConsoleClient({
                               </p>
                             </td>
                             <td className="px-4 py-3">
-                              <p className="font-bold text-[#FFFFFF]">
-                                {tx.levelCode}
+                              <p
+                                className={
+                                  tx.levelCode === "ALL"
+                                    ? "font-bold text-[#BEF264]"
+                                    : "font-bold text-[#FFFFFF]"
+                                }
+                              >
+                                {tx.levelCode === "ALL"
+                                  ? "ALL · Entire Course (PE1–PE4)"
+                                  : tx.levelCode}
                               </p>
                               <p className="text-[11px] text-[#9FA3A6]">
                                 {tx.sku}

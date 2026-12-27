@@ -556,6 +556,14 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
         baseAmountPaise: number;
         gstAmountPaise: number;
       }>;
+      coursePackage: {
+        code: string;
+        sku: string;
+        totalAmountPaise: number;
+        baseAmountPaise: number;
+        gstAmountPaise: number;
+        paidOrdersCount: number;
+      } | null;
       analytics: {
         courseAggregates: Array<{ levelCode: string }>;
         totalCoursePaidRevenuePaise: number;
@@ -570,6 +578,13 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
     expect(initialSnap.courses.map((c) => c.totalAmountPaise)).toEqual([
       4900, 9900, 29900, 49900,
     ]);
+    expect(initialSnap.coursePackage?.code).toBe("ALL");
+    expect(initialSnap.coursePackage?.sku).toBe("PE_COURSE_ALL_PACKAGE");
+    expect(initialSnap.coursePackage?.totalAmountPaise).toBe(79900);
+    expect(
+      (initialSnap.coursePackage?.baseAmountPaise ?? 0) +
+        (initialSnap.coursePackage?.gstAmountPaise ?? 0)
+    ).toBe(79900);
     for (const c of initialSnap.courses) {
       expect(c.baseAmountPaise + c.gstAmountPaise).toBe(c.totalAmountPaise);
     }
@@ -729,6 +744,80 @@ describe("Phase 7 Super Admin Allowlist, Password Gate, Role Controls & Governan
     expect(actions).toContain("course.unlock.grant");
     expect(actions).toContain("course.unlock.revoke");
     expect(actions).toContain("course.finance.refund.processed");
+
+    // 6. Entire Course Package (ALL, ₹799) tracks revenue in coursePackage and refunds all 4 unlocks
+    const pkgOrderRes = await createCourseOrderPost(
+      jsonReq(
+        "http://localhost:3000/api/courses/prompt-engineering/checkout/order",
+        {
+          levelCode: "ALL",
+          billingName: "Dr. Tapaswi S",
+          billingState: "Karnataka",
+        }
+      )
+    );
+    expect(pkgOrderRes.status).toBe(201);
+    const { order: pkgOrder } = (await pkgOrderRes.json()) as {
+      order: { id: string; razorpayOrderId: string; totalAmountPaise: number };
+    };
+    expect(pkgOrder.totalAmountPaise).toBe(79900);
+
+    const pkgPayId = "pay_admin_course_all_799";
+    const pkgSig = computeRazorpayPaymentSignature(
+      pkgOrder.razorpayOrderId,
+      pkgPayId,
+      SANDBOX_RAZORPAY_DEFAULTS.keySecret
+    );
+    expect(
+      (
+        await verifyCoursePaymentPost(
+          jsonReq(
+            "http://localhost:3000/api/courses/prompt-engineering/checkout/verify",
+            {
+              orderId: pkgOrder.id,
+              razorpayOrderId: pkgOrder.razorpayOrderId,
+              razorpayPaymentId: pkgPayId,
+              razorpaySignature: pkgSig,
+            }
+          )
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual(["PE1", "PE2", "PE3", "PE4"]);
+
+    const afterPkgSnap = (await (await overviewGet()).json()) as {
+      coursePackage: { paidOrdersCount: number; revenueTotalPaise: number };
+      courseTransactions: Array<{
+        orderId: string;
+        levelCode: string;
+        orderStatus: string;
+      }>;
+      analytics: { totalCoursePaidRevenuePaise: number };
+    };
+    expect(afterPkgSnap.coursePackage.paidOrdersCount).toBe(1);
+    expect(afterPkgSnap.coursePackage.revenueTotalPaise).toBe(79900);
+    expect(afterPkgSnap.analytics.totalCoursePaidRevenuePaise).toBe(79900);
+    expect(
+      afterPkgSnap.courseTransactions.find((tx) => tx.orderId === pkgOrder.id)
+        ?.levelCode
+    ).toBe("ALL");
+
+    expect(
+      (
+        await refundPost(
+          jsonReq("http://localhost:3000/api/admin/refunds", {
+            orderId: pkgOrder.id,
+            orderType: "course",
+            reason: "Refund entire ₹799 package test",
+          })
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      await courseRepo.getUnlockedLevelCodes(SANDBOX_DEFAULT_ACTOR.userId)
+    ).toEqual([]);
   });
 
   it("never imports server-only admin store, auth, or security modules into client components", () => {

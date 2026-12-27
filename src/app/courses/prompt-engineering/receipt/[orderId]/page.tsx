@@ -42,11 +42,17 @@ export default async function CourseGstReceiptPage({
     notFound();
   }
 
-  const { order, payment, unlock } = record;
+  const { order, payment, unlock, unlocks } = record;
   const supplier = getGstSupplierInfo();
   const halfGstPaise = Math.floor(order.gstAmountPaise / 2);
   const remainderGstPaise = order.gstAmountPaise - halfGstPaise;
-  const levelSlug = getPromptLevelSlugForCode(order.levelCode);
+  const isAllPackage = order.levelCode === "ALL";
+  const levelSlug =
+    order.levelCode === "ALL"
+      ? "basics"
+      : getPromptLevelSlugForCode(order.levelCode);
+  const activeUnlocksCount = unlocks.filter((u) => !u.revokedAt).length;
+  const hasRevokedUnlock = unlocks.some((u) => Boolean(u.revokedAt));
 
   const issuedDate = new Date(
     payment?.capturedAt ?? order.createdAt
@@ -70,28 +76,36 @@ export default async function CourseGstReceiptPage({
             <Button size="sm" variant="secondary" asChild>
               <a
                 href={
-                  order.levelCode === "PE1"
-                    ? "/api/courses/prompt-engineering/PE1/pdf?module=2&download=1"
-                    : `/api/courses/prompt-engineering/${order.levelCode}/pdf?download=1`
+                  isAllPackage
+                    ? "/api/courses/prompt-engineering/PE4/pdf?download=1"
+                    : order.levelCode === "PE1"
+                      ? "/api/courses/prompt-engineering/PE1/pdf?module=2&download=1"
+                      : `/api/courses/prompt-engineering/${order.levelCode}/pdf?download=1`
                 }
               >
                 <Download className="h-4 w-4" />
-                {order.levelCode === "PE1"
-                  ? "Download Module 2 PDF"
-                  : `Download ${order.levelCode} PDF`}
+                {isAllPackage
+                  ? "Download Level 4 PDF"
+                  : order.levelCode === "PE1"
+                    ? "Download Module 2 PDF"
+                    : `Download ${order.levelCode} PDF`}
               </a>
             </Button>
             <Button size="sm" asChild>
               <Link
                 href={
-                  order.levelCode === "PE1"
-                    ? "/courses/prompt-engineering/basics?module=2"
-                    : `/courses/prompt-engineering/${levelSlug}`
+                  isAllPackage
+                    ? "/courses/prompt-engineering"
+                    : order.levelCode === "PE1"
+                      ? "/courses/prompt-engineering/basics?module=2"
+                      : `/courses/prompt-engineering/${levelSlug}`
                 }
               >
-                {order.levelCode === "PE1"
-                  ? "Open Module 2 Studio"
-                  : "Open Level Studio"}
+                {isAllPackage
+                  ? "Open Full Course"
+                  : order.levelCode === "PE1"
+                    ? "Open Module 2 Studio"
+                    : "Open Level Studio"}
               </Link>
             </Button>
           </div>
@@ -182,11 +196,17 @@ export default async function CourseGstReceiptPage({
                 <p className="text-slate-700">
                   Unlock Status:{" "}
                   <strong>
-                    {unlock && !unlock.revokedAt
-                      ? `Active (${order.levelCode})`
-                      : unlock?.revokedAt
-                        ? "Revoked / Refunded"
-                        : "Locked"}
+                    {isAllPackage
+                      ? activeUnlocksCount > 0
+                        ? `Active (All 4 Levels: PE1–PE4)`
+                        : hasRevokedUnlock
+                          ? "Revoked / Refunded"
+                          : "Locked"
+                      : unlock && !unlock.revokedAt
+                        ? `Active (${order.levelCode})`
+                        : unlock?.revokedAt
+                          ? "Revoked / Refunded"
+                          : "Locked"}
                   </strong>
                 </p>
               </div>

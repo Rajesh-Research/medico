@@ -13,8 +13,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import type {
-  PaidPromptCourseLevelCode,
+  PromptCourseCheckoutCode,
   PromptCourseLevel,
+  PromptCoursePackage,
 } from "@/data/courses/prompt-engineering";
 import { gstinRegex } from "@/lib/validators/payments";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ import { Label } from "@/components/ui/label";
 interface CourseOrderApiResponse {
   order: {
     id: string;
-    levelCode: PaidPromptCourseLevelCode;
+    levelCode: PromptCourseCheckoutCode;
     receiptNumber: string;
     baseAmountPaise: number;
     gstAmountPaise: number;
@@ -95,7 +96,7 @@ async function ensureRazorpayLoaded(): Promise<boolean> {
 interface CourseCheckoutModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  level: PromptCourseLevel | null;
+  level: PromptCourseLevel | PromptCoursePackage | null;
   actor: {
     fullName: string;
     email: string;
@@ -103,7 +104,7 @@ interface CourseCheckoutModalProps {
   } | null;
   isSandboxMode: boolean;
   returnPath: string;
-  onUnlocked: (levelCode: PaidPromptCourseLevelCode, receiptUrl: string) => void;
+  onUnlocked: (levelCode: PromptCourseCheckoutCode, receiptUrl: string) => void;
 }
 
 export function CourseCheckoutModal({
@@ -144,8 +145,10 @@ export function CourseCheckoutModal({
     return null;
   }
 
-  const unlockedPdfUrl =
-    level.code === "PE1"
+  const isAllPackage = level.code === "ALL";
+  const unlockedPdfUrl = isAllPackage
+    ? "/api/courses/prompt-engineering/PE4/pdf?download=1"
+    : level.code === "PE1"
       ? "/api/courses/prompt-engineering/PE1/pdf?module=2&download=1"
       : `/api/courses/prompt-engineering/${level.code}/pdf?download=1`;
 
@@ -168,7 +171,7 @@ export function CourseCheckoutModal({
       verified?: boolean;
       message?: string;
       receiptUrl?: string;
-      unlockedLevel?: PaidPromptCourseLevelCode;
+      unlockedLevel?: PromptCourseCheckoutCode;
     };
     if (!res.ok || !data.verified) {
       throw new Error(
@@ -179,7 +182,7 @@ export function CourseCheckoutModal({
     const receipt = data.receiptUrl ?? `/courses/prompt-engineering/receipt/${payload.orderId}`;
     setVerifiedReceiptUrl(receipt);
     setSandboxOrder(null);
-    onUnlocked(level.code as PaidPromptCourseLevelCode, receipt);
+    onUnlocked(level.code, receipt);
   };
 
   const handlePay = async () => {
@@ -346,7 +349,9 @@ export function CourseCheckoutModal({
               className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
               style={{ backgroundColor: level.accentHex }}
             >
-              {level.code} &middot; ONE-TIME UNLOCK
+              {isAllPackage
+                ? `ALL LEVELS · ₹${level.priceRupees} PACKAGE`
+                : `${level.code} · ONE-TIME UNLOCK`}
             </span>
             {isSandboxMode ? (
               <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
@@ -362,9 +367,11 @@ export function CourseCheckoutModal({
             Unlock {level.checkoutTitle}
           </DialogTitle>
           <DialogDescription className="text-xs text-[#D4D7D9]">
-            {level.code === "PE1"
-              ? "One-time ₹49 payment via AVEERANEX Razorpay (incl. 18% GST). Module 1 stays free. This unlocks all 25 Module 2 cases, 8 labs, and the Module 2 PDF workbook."
-              : `One-time payment via AVEERANEX Razorpay with itemized 18% GST tax receipt. Unlocks all ${level.caseCount} practice cases, ${level.labCount} labs, and direct watermarked PDF download.`}
+            {isAllPackage
+              ? `One-time ₹${level.priceRupees} payment via AVEERANEX Razorpay (incl. 18% GST — save ₹147 vs ₹946 separate). Unlocks all 4 levels (PE1 Mod 2, PE2, PE3 & PE4), 6 modules, 150 cases, 48 labs, Level 4 Stats & 20 Graphs, and every watermarked PDF workbook.`
+              : level.code === "PE1"
+                ? "One-time ₹49 payment via AVEERANEX Razorpay (incl. 18% GST). Module 1 stays free. This unlocks all 25 Module 2 cases, 8 labs, and the Module 2 PDF workbook."
+                : `One-time payment via AVEERANEX Razorpay with itemized 18% GST tax receipt. Unlocks all ${level.caseCount} practice cases, ${level.labCount} labs, and direct watermarked PDF download.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -401,22 +408,35 @@ export function CourseCheckoutModal({
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#86C232]" />
               <div>
                 <p className="text-sm font-bold text-[#FFFFFF]">
-                  Payment Verified &amp; {level.checkoutTitle} Unlocked!
+                  {isAllPackage
+                    ? "Payment Verified & Entire Course (PE1–PE4) Unlocked!"
+                    : `Payment Verified & ${level.checkoutTitle} Unlocked!`}
                 </p>
                 <p className="mt-1 text-xs text-[#D4D7D9]">
-                  {level.code === "PE1"
-                    ? "Module 2 cases, labs, and your downloadable Module 2 Practice Workbook PDF are now unlocked."
-                    : `HMAC-SHA256 verification succeeded. All ${level.caseCount} practice cases, ${level.labCount} labs, and your Practice Workbook PDF are ready.`}
+                  {isAllPackage
+                    ? "All 4 levels, 6 modules, 150 cases, 48 labs, Level 4 Stats & 20 Graphs, and every Practice Workbook PDF are now unlocked."
+                    : level.code === "PE1"
+                      ? "Module 2 cases, labs, and your downloadable Module 2 Practice Workbook PDF are now unlocked."
+                      : `HMAC-SHA256 verification succeeded. All ${level.caseCount} practice cases, ${level.labCount} labs, and your Practice Workbook PDF are ready.`}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              {isAllPackage ? (
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/courses/prompt-engineering#levels">
+                    Explore All 4 Levels
+                  </Link>
+                </Button>
+              ) : null}
               <Button asChild size="sm">
                 <a href={unlockedPdfUrl}>
                   <Download className="h-4 w-4" />
-                  {level.code === "PE1"
-                    ? "Download Module 2 PDF"
-                    : "Download Level PDF"}
+                  {isAllPackage
+                    ? "Download Level 4 PDF"
+                    : level.code === "PE1"
+                      ? "Download Module 2 PDF"
+                      : "Download Level PDF"}
                 </a>
               </Button>
               <Button variant="secondary" size="sm" asChild>

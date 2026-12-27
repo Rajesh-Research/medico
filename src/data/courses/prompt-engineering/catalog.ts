@@ -4,9 +4,11 @@ import type {
   EquatorGuidelineItem,
   HeroDemoExample,
   PaidPromptCourseLevelCode,
+  PromptCourseCheckoutCode,
   PromptCourseLevel,
   PromptCourseLevelCode,
   PromptCourseLevelSlug,
+  PromptCoursePackage,
   PromptRecipeItem,
   ThesisStage,
   ThesisTemplate,
@@ -487,6 +489,31 @@ export const HERO_DEMO_EXAMPLES: readonly HeroDemoExample[] = [
   },
 ];
 
+export const PROMPT_COURSE_ALL_PACKAGE: PromptCoursePackage = {
+  code: "ALL",
+  sku: "PE_COURSE_ALL_PACKAGE",
+  title: "Entire Course — All 4 Levels Package",
+  shortTitle: "All 4 Levels Package",
+  checkoutTitle: "Entire Course — All 4 Levels (PE1–PE4)",
+  tagline: "One-Time Complete Access · Save ₹147",
+  description:
+    "Unlock all 4 levels of Prompt Engineering for Medicos (PE1 Module 2, PE2, PE3 & PE4), all 6 modules, 150 worked cases, 48 practice labs, Level 4 Stats & 20 Graph prompts, and every downloadable watermarked PDF workbook in one payment.",
+  accentHex: "#61892F",
+  priceRupees: 799,
+  individualSumRupees: 946,
+  savingsRupees: 147,
+  price: calculatePriceBreakdownFromTotal(799),
+  includedLevelCodes: ["PE1", "PE2", "PE3", "PE4"],
+  caseCount: 150,
+  labCount: 48,
+  highlights: [
+    "All 4 Levels: PE1 (Mod 1 Free + Mod 2), PE2, PE3 & PE4",
+    "6 Modules · 150 Worked Cases · 48 Guided Practice Labs",
+    "Includes Level 4 Statistics Functions, 10 Models & 20 Graph Prompts",
+    "All Watermarked AVEERANEX Practice Workbook PDFs · Save ₹147",
+  ],
+};
+
 export function getPromptLevelByCode(
   code: string
 ): PromptCourseLevel | undefined {
@@ -511,6 +538,18 @@ export function isPromptCourseLevelCode(
   code: string
 ): code is PromptCourseLevelCode {
   return code === "PE1" || code === "PE2" || code === "PE3" || code === "PE4";
+}
+
+export function isPromptCourseCheckoutCode(
+  code: string
+): code is PromptCourseCheckoutCode {
+  return (
+    code === "ALL" ||
+    code === "PE1" ||
+    code === "PE2" ||
+    code === "PE3" ||
+    code === "PE4"
+  );
 }
 
 export function getPromptLevelSlugForCode(

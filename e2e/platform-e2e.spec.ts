@@ -315,18 +315,26 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       "BUNDLE_ALL_5"
     );
     await expect(page.getByTestId("admin-course-pricing-card")).toBeVisible();
+    await expect(page.getByTestId("admin-course-pricing-card")).toContainText(
+      "ALL"
+    );
+    await expect(page.getByTestId("admin-course-pricing-card")).toContainText(
+      "₹799"
+    );
 
-    // Courses tab: PE1–PE4 fee details & Super Admin course grant/revoke dropdowns
+    // Courses tab: PE1–PE4 + ALL ₹799 fee details & Super Admin course grant/revoke dropdowns
     await page.getByRole("tab", { name: /^Courses$/i }).click();
     const courseLevelsTable = page.getByTestId("admin-course-levels-table");
     await expect(courseLevelsTable).toContainText("PE1");
     await expect(courseLevelsTable).toContainText("PE4");
+    await expect(courseLevelsTable).toContainText("ALL");
     await expect(courseLevelsTable).toContainText("₹49");
     await expect(courseLevelsTable).toContainText("₹41.53");
     await expect(courseLevelsTable).toContainText("₹7.47");
     await expect(courseLevelsTable).toContainText("₹99");
     await expect(courseLevelsTable).toContainText("₹299");
     await expect(courseLevelsTable).toContainText("₹499");
+    await expect(courseLevelsTable).toContainText("₹799");
 
     const accessCard = page.getByTestId("admin-course-access-card");
     await accessCard.getByLabel("Course Level").selectOption("PE3");
@@ -415,17 +423,24 @@ test.describe.serial("AVEERANEX AI-Ready Medico 2030 Full Platform E2E", () => {
       page.getByText(/SAVE YOUR TIME & TOKENS WITH PROMPT ENGINEERING/i).first()
     ).toBeVisible();
 
-    // Header Courses dropdown navigation
+    // Header Courses dropdown shows ONLY the course name
     await page.getByTestId("header-courses-trigger").click();
-    await expect(page.getByTestId("header-courses-menu")).toBeVisible();
-    await page
-      .getByTestId("header-courses-menu")
+    const coursesMenu = page.getByTestId("header-courses-menu");
+    await expect(coursesMenu).toBeVisible();
+    await expect(coursesMenu).not.toContainText("Basics");
+    await expect(coursesMenu).not.toContainText("₹499");
+    await expect(coursesMenu).not.toContainText("L1");
+    await coursesMenu
       .getByRole("menuitem", { name: /Prompt Engineering for Medicos/i })
       .click();
     await expect(page).toHaveURL(/\/courses\/prompt-engineering/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Prompt Engineering for Medicos" })
     ).toBeVisible();
+    await expect(page.getByTestId("course-all-package-card")).toBeVisible();
+    await expect(page.getByTestId("course-all-package-card")).toContainText("₹799");
+    await expect(page.getByTestId("course-all-package-card")).toContainText("Save ₹147");
+    await expect(page.getByTestId("unlock-course-ALL")).toBeVisible();
     await expect(page.getByTestId("course-index-section")).toBeVisible();
 
     // PE1 Module 1 PDF is free; PE1 Module 2 PDF starts locked (₹49)

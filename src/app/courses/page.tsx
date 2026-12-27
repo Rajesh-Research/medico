@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, GraduationCap, Sparkles } from "lucide-react";
 import {
+  PROMPT_COURSE_ALL_PACKAGE,
   PROMPT_COURSE_LEVELS,
   PROMPT_COURSE_META,
 } from "@/data/courses/prompt-engineering";
@@ -87,6 +88,25 @@ export default function CoursesHubPage() {
                   </p>
                 </Link>
               ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#61892F]/80 bg-[#1B2416] px-4 py-3 text-xs">
+              <p className="font-semibold text-[#E6E9EB]">
+                <strong className="text-[#BEF264]">
+                  {PROMPT_COURSE_ALL_PACKAGE.title}:
+                </strong>{" "}
+                All 4 levels (PE1 Mod 2 – PE4), 6 modules, 150 cases &amp; PDFs
+                — <strong className="text-white">₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees}</strong>{" "}
+                <span className="text-[#A3DA54]">
+                  (Save ₹{PROMPT_COURSE_ALL_PACKAGE.savingsRupees})
+                </span>
+              </p>
+              <Link
+                href="/courses/prompt-engineering#levels"
+                className="font-bold text-[#BEF264] hover:underline"
+              >
+                View Package &rarr;
+              </Link>
             </div>
 
             <div className="flex flex-wrap gap-3">

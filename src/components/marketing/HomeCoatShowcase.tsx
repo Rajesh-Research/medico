@@ -724,7 +724,7 @@ export function HomeCoatShowcase() {
                       Courses &middot; AVEERANEX
                     </span>
                     <span className="rounded-full border border-[#474B4F] bg-[#222629] px-3 py-0.5 text-[10px] font-bold tracking-[0.1em] text-[#D4D7D9] uppercase">
-                      Mod 1 Free &middot; Mod 2 ₹49 &middot; Sample AI Responses &middot; Direct PDFs
+                      Mod 1 Free &middot; Mod 2 ₹49 &middot; All 4 Levels ₹799 &middot; Direct PDFs
                     </span>
                   </div>
                   <h2 className="text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl">

@@ -25,15 +25,17 @@ import {
   CORE_PROMPT_RECIPE,
   COURSE_REFERENCES,
   HERO_DEMO_EXAMPLES,
+  PROMPT_COURSE_ALL_PACKAGE,
   PROMPT_COURSE_LEVELS,
   PROMPT_COURSE_META,
   PROMPT_MODULES,
   SAFETY_AND_INTEGRITY_RULES,
   TOOL_AND_UPLOAD_RULES,
   getPromptLevelSlugForCode,
-  type PaidPromptCourseLevelCode,
+  type PromptCourseCheckoutCode,
   type PromptCourseLevel,
   type PromptCourseLevelCode,
+  type PromptCoursePackage,
   type RecipeElementKey,
 } from "@/data/courses/prompt-engineering";
 import { CourseCheckoutModal } from "@/components/courses/CourseCheckoutModal";
@@ -61,8 +63,9 @@ export function PromptCourseOverviewClient({
   const [unlockedLevels, setUnlockedLevels] = React.useState<
     PromptCourseLevelCode[]
   >(initialUnlockedLevels);
-  const [checkoutLevel, setCheckoutLevel] =
-    React.useState<PromptCourseLevel | null>(null);
+  const [checkoutLevel, setCheckoutLevel] = React.useState<
+    PromptCourseLevel | PromptCoursePackage | null
+  >(null);
   const [checkoutOpen, setCheckoutOpen] = React.useState(false);
 
   // Hero static token-saver demo state
@@ -95,12 +98,20 @@ export function PromptCourseOverviewClient({
     (activeDemo.weakMinutes - activeDemo.engineeredMinutes).toFixed(1)
   );
 
-  const openUnlock = (lvl: PromptCourseLevel) => {
-    setCheckoutLevel(lvl);
+  const allLevelsUnlocked = PROMPT_COURSE_LEVELS.every((l) =>
+    unlockedLevels.includes(l.code)
+  );
+
+  const openUnlock = (item: PromptCourseLevel | PromptCoursePackage) => {
+    setCheckoutLevel(item);
     setCheckoutOpen(true);
   };
 
-  const handleUnlocked = (levelCode: PaidPromptCourseLevelCode) => {
+  const handleUnlocked = (levelCode: PromptCourseCheckoutCode) => {
+    if (levelCode === "ALL") {
+      setUnlockedLevels(["PE1", "PE2", "PE3", "PE4"]);
+      return;
+    }
     setUnlockedLevels((prev) =>
       prev.includes(levelCode) ? prev : [...prev, levelCode]
     );
@@ -217,7 +228,16 @@ export function PromptCourseOverviewClient({
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </Button>
-              <Button size="lg" variant="secondary" asChild>
+              {!allLevelsUnlocked ? (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={() => openUnlock(PROMPT_COURSE_ALL_PACKAGE)}
+                >
+                  Unlock All 4 Levels (₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees})
+                </Button>
+              ) : null}
+              <Button size="lg" variant="outline" asChild>
                 <a href="/api/courses/prompt-engineering/PE1/pdf?module=1&download=1">
                   <Download className="h-4 w-4" />
                   Free Module 1 PDF
@@ -395,10 +415,83 @@ export function PromptCourseOverviewClient({
               Choose Your Level &amp; Download Practice PDF
             </h2>
             <p className="text-sm text-[#D4D7D9]">
-              Level 1 Module 1 is free with direct PDF download. Unlock Level 1
-              Module 2 (₹49) and Levels 2–4 one-time via AVEERANEX&apos;s
-              Razorpay checkout with itemized 18% GST receipts.
+              Level 1 Module 1 is free with direct PDF download. Unlock single
+              levels or grab the{" "}
+              <strong className="text-[#BEF264]">
+                Entire Course — All 4 Levels Package for ₹
+                {PROMPT_COURSE_ALL_PACKAGE.priceRupees}
+              </strong>{" "}
+              (one-time, incl. 18% GST — save ₹
+              {PROMPT_COURSE_ALL_PACKAGE.savingsRupees}).
             </p>
+          </div>
+
+          {/* Entire Course All-4-Levels Package Card (₹799) */}
+          <div
+            data-testid="course-all-package-card"
+            className="overflow-hidden rounded-2xl border-2 border-[#86C232] bg-gradient-to-br from-[#23301A] via-[#1B1E21] to-[#1A1F24]"
+          >
+            <div className="flex flex-col justify-between gap-6 p-6 lg:flex-row lg:items-center">
+              <div className="max-w-2xl space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#61892F] px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
+                    Entire Course · Best Value
+                  </span>
+                  <span className="rounded-full border border-[#86C232]/70 bg-[#26321D] px-2.5 py-0.5 text-[11px] font-bold text-[#BEF264]">
+                    Save ₹{PROMPT_COURSE_ALL_PACKAGE.savingsRupees} vs ₹
+                    {PROMPT_COURSE_ALL_PACKAGE.individualSumRupees} separate
+                  </span>
+                </div>
+                <h3 className="text-2xl font-bold text-[#FFFFFF]">
+                  {PROMPT_COURSE_ALL_PACKAGE.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[#D4D7D9]">
+                  {PROMPT_COURSE_ALL_PACKAGE.description}
+                </p>
+                <div className="grid gap-2 text-xs text-[#E6E9EB] sm:grid-cols-2">
+                  {PROMPT_COURSE_ALL_PACKAGE.highlights.map((h) => (
+                    <div key={h} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#86C232]" />
+                      <span>{h}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-col items-start gap-3 rounded-xl border border-[#474B4F] bg-[#14171A]/90 p-5 lg:min-w-[240px] lg:items-end lg:text-right">
+                <div>
+                  <div className="flex items-baseline gap-2 lg:justify-end">
+                    <span className="text-sm font-semibold text-[#9FA3A6] line-through">
+                      ₹{PROMPT_COURSE_ALL_PACKAGE.individualSumRupees}
+                    </span>
+                    <span className="text-3xl font-extrabold text-[#BEF264]">
+                      ₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-[#D4D7D9]">
+                    Base {PROMPT_COURSE_ALL_PACKAGE.price.formattedBase} + 18%
+                    GST ({PROMPT_COURSE_ALL_PACKAGE.price.formattedGst})
+                  </p>
+                </div>
+
+                {allLevelsUnlocked ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#61892F] bg-[#26321D] px-3 py-1.5 text-xs font-bold text-[#BEF264]">
+                    <Unlock className="h-3.5 w-3.5" />
+                    All 4 Levels Unlocked
+                  </span>
+                ) : (
+                  <Button
+                    size="lg"
+                    data-testid="unlock-course-ALL"
+                    onClick={() => openUnlock(PROMPT_COURSE_ALL_PACKAGE)}
+                    className="w-full"
+                  >
+                    Unlock Entire Course (₹
+                    {PROMPT_COURSE_ALL_PACKAGE.priceRupees})
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">

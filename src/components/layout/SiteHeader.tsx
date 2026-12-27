@@ -8,43 +8,11 @@ import {
   GraduationCap,
   Menu,
   ShieldCheck,
-  Sparkles,
   UserCircle2,
   X,
 } from "lucide-react";
 import { AveeranexLogo } from "@/components/layout/AveeranexLogo";
 import { cn } from "@/lib/utils";
-
-const COURSE_QUICK_LINKS = [
-  {
-    href: "/courses/prompt-engineering/basics",
-    code: "L1",
-    label: "Basics",
-    priceLabel: "Mod 1 Free · ₹49",
-    color: "#2563EB",
-  },
-  {
-    href: "/courses/prompt-engineering/medical-doctors",
-    code: "L2",
-    label: "Medical Doctors",
-    priceLabel: "₹99",
-    color: "#0D9488",
-  },
-  {
-    href: "/courses/prompt-engineering/clinicians-practitioners",
-    code: "L3",
-    label: "Clinicians & Practitioners",
-    priceLabel: "₹299",
-    color: "#7C3AED",
-  },
-  {
-    href: "/courses/prompt-engineering/professionals-researchers",
-    code: "L4",
-    label: "Professionals & Researchers",
-    priceLabel: "₹499",
-    color: "#D97706",
-  },
-] as const;
 
 const PRIMARY_NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -197,74 +165,17 @@ export function SiteHeader() {
               <div
                 role="menu"
                 data-testid="header-courses-menu"
-                className="absolute left-0 top-full z-50 mt-2 w-[340px] rounded-xl border border-[#474B4F] bg-[#1B1E21] p-3 shadow-2xl"
+                className="absolute left-0 top-full z-50 mt-2 w-[270px] rounded-xl border border-[#474B4F] bg-[#1B1E21] p-1.5 shadow-2xl"
               >
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-[#86C232] uppercase">
-                    <GraduationCap className="h-3.5 w-3.5" />
-                    AVEERANEX Courses
-                  </span>
-                  <Link
-                    href="/courses"
-                    role="menuitem"
-                    onClick={() => setCoursesOpen(false)}
-                    className="text-[11px] font-bold text-[#D4D7D9] hover:text-[#BEF264]"
-                  >
-                    All Courses &rarr;
-                  </Link>
-                </div>
-
                 <Link
                   href="/courses/prompt-engineering"
                   role="menuitem"
                   onClick={() => setCoursesOpen(false)}
-                  className="block rounded-lg border border-[#61892F]/70 bg-[#25311E] p-3 transition-colors hover:border-[#86C232]"
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#26321D] hover:text-[#BEF264]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#FFFFFF]">
-                      Prompt Engineering for Medicos
-                    </span>
-                    <Sparkles className="h-4 w-4 shrink-0 text-[#BEF264]" />
-                  </div>
-                  <p className="mt-1 text-[11px] font-bold text-[#A3DA54]">
-                    SAVE YOUR TIME &amp; TOKENS WITH PROMPT ENGINEERING
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[#D4D7D9]">
-                    4 Levels &middot; 6 Modules &middot; 150 Cases &middot; 48 Labs &middot; Static PDFs
-                  </p>
+                  <GraduationCap className="h-4 w-4 shrink-0 text-[#86C232]" />
+                  <span>Prompt Engineering for Medicos</span>
                 </Link>
-
-                <div className="mt-2.5 grid grid-cols-1 gap-1 border-t border-[#34383C] pt-2.5">
-                  {COURSE_QUICK_LINKS.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      role="menuitem"
-                      onClick={() => setCoursesOpen(false)}
-                      className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold text-[#E6E9EB] transition-colors hover:bg-[#2A2E32] hover:text-[#FFFFFF]"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                          style={{ backgroundColor: item.color }}
-                        >
-                          {item.code}
-                        </span>
-                        {item.label}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-bold",
-                          item.priceLabel.includes("Free")
-                            ? "text-[#BEF264]"
-                            : "text-[#D4D7D9]"
-                        )}
-                      >
-                        {item.priceLabel}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
               </div>
             ) : null}
           </div>
@@ -413,29 +324,15 @@ export function SiteHeader() {
             })}
             <div className="mt-2 border-t border-[#34383C] pt-2">
               <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#86C232] uppercase">
-                Courses &middot; Prompt Engineering for Medicos
+                Courses
               </p>
               <Link
                 href="/courses/prompt-engineering"
-                className="block rounded-lg border border-[#61892F]/70 bg-[#25311E] px-3.5 py-2.5 text-sm font-bold text-[#FFFFFF]"
+                className="flex items-center gap-2 rounded-lg bg-[#222629] px-3.5 py-2.5 text-sm font-bold text-[#FFFFFF] hover:bg-[#26321D] hover:text-[#BEF264]"
               >
-                Prompt Engineering Overview
-                <span className="mt-0.5 block text-[11px] font-normal text-[#BEF264]">
-                  SAVE YOUR TIME &amp; TOKENS &middot; 4 Levels &middot; Mod 1 Free &middot; Mod 2 ₹49
-                </span>
+                <GraduationCap className="h-4 w-4 shrink-0 text-[#86C232]" />
+                Prompt Engineering for Medicos
               </Link>
-              <div className="mt-1.5 grid grid-cols-2 gap-1">
-                {COURSE_QUICK_LINKS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="rounded-lg bg-[#222629] px-3 py-2 text-[11px] font-bold text-[#E6E9EB] hover:bg-[#2A2E32]"
-                  >
-                    {item.code}: {item.label}{" "}
-                    <span className="text-[#86C232]">({item.priceLabel})</span>
-                  </Link>
-                ))}
-              </div>
             </div>
             <div className="mt-2 border-t border-[#34383C] pt-2">
               <p className="px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#B6BCC2] uppercase">

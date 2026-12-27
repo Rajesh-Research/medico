@@ -2,7 +2,28 @@ import type { PriceBreakdown } from "@/data/catalog";
 
 export type PromptCourseLevelCode = "PE1" | "PE2" | "PE3" | "PE4";
 
+export type PromptCourseCheckoutCode = PromptCourseLevelCode | "ALL";
+
 export type PaidPromptCourseLevelCode = "PE1" | "PE2" | "PE3" | "PE4";
+
+export interface PromptCoursePackage {
+  code: "ALL";
+  sku: string;
+  title: string;
+  shortTitle: string;
+  checkoutTitle: string;
+  tagline: string;
+  description: string;
+  accentHex: string;
+  priceRupees: number;
+  individualSumRupees: number;
+  savingsRupees: number;
+  price: PriceBreakdown;
+  includedLevelCodes: readonly PromptCourseLevelCode[];
+  caseCount: number;
+  labCount: number;
+  highlights: readonly string[];
+}
 
 export type PromptCourseLevelSlug =
   | "basics"

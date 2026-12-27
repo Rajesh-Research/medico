@@ -25,11 +25,12 @@ import {
   EQUATOR_GUIDELINES,
   getStaticSimulationForCase,
   GRAPH_VISUALIZATION_PROMPTS,
+  PROMPT_COURSE_ALL_PACKAGE,
   PROMPT_COURSE_META,
   THESIS_STAGES,
   THESIS_TEMPLATES,
-  type PaidPromptCourseLevelCode,
   type PromptCase,
+  type PromptCourseCheckoutCode,
   type PromptCourseLevel,
   type PromptModuleMeta,
   type PromptPracticeLab,
@@ -76,6 +77,9 @@ export function PromptLevelStudioClient({
     level.isFree || initialUnlocked
   );
   const [checkoutOpen, setCheckoutOpen] = React.useState(false);
+  const [checkoutMode, setCheckoutMode] = React.useState<"level" | "all">(
+    "level"
+  );
 
   const [tab, setTab] = React.useState<"cases" | "labs" | "stats" | "toolkit">(
     initialTab
@@ -179,17 +183,27 @@ export function PromptLevelStudioClient({
   const canViewActiveLab = activeLab ? isLabOpen(activeLab) : false;
   const hasFreeModule = level.freeModuleNumbers.length > 0;
 
+  const openLevelCheckout = () => {
+    setCheckoutMode("level");
+    setCheckoutOpen(true);
+  };
+
+  const openAllPackageCheckout = () => {
+    setCheckoutMode("all");
+    setCheckoutOpen(true);
+  };
+
   const handleSelectCase = (c: PromptCase) => {
     setSelectedCaseId(c.id);
     setShowFollowUp(false);
     setPromptView("engineered");
     if (!isCaseOpen(c)) {
-      setCheckoutOpen(true);
+      openLevelCheckout();
     }
   };
 
-  const handleUnlocked = (code: PaidPromptCourseLevelCode) => {
-    if (code === level.code) {
+  const handleUnlocked = (code: PromptCourseCheckoutCode) => {
+    if (code === "ALL" || code === level.code) {
       setIsUnlocked(true);
     }
   };
@@ -240,14 +254,23 @@ export function PromptLevelStudioClient({
                       </a>
                     </Button>
                   ) : (
-                    <Button
-                      size="sm"
-                      data-testid="level-unlock-btn"
-                      onClick={() => setCheckoutOpen(true)}
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      Unlock Module 2 (₹49)
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        data-testid="level-unlock-btn"
+                        onClick={openLevelCheckout}
+                      >
+                        <Lock className="h-3.5 w-3.5" />
+                        Unlock Module 2 (₹49)
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={openAllPackageCheckout}
+                      >
+                        All 4 Levels (₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees})
+                      </Button>
+                    </>
                   )}
                 </>
               ) : isUnlocked ? (
@@ -260,14 +283,23 @@ export function PromptLevelStudioClient({
                   </a>
                 </Button>
               ) : (
-                <Button
-                  size="sm"
-                  data-testid="level-unlock-btn"
-                  onClick={() => setCheckoutOpen(true)}
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  Unlock Level &amp; PDF (₹{level.priceRupees})
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    data-testid="level-unlock-btn"
+                    onClick={openLevelCheckout}
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    Unlock Level &amp; PDF (₹{level.priceRupees})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={openAllPackageCheckout}
+                  >
+                    All 4 Levels (₹{PROMPT_COURSE_ALL_PACKAGE.priceRupees})
+                  </Button>
+                </>
               )}
             </div>
           </div>
@@ -1194,7 +1226,7 @@ export function PromptLevelStudioClient({
       <CourseCheckoutModal
         open={checkoutOpen}
         onOpenChange={setCheckoutOpen}
-        level={level}
+        level={checkoutMode === "all" ? PROMPT_COURSE_ALL_PACKAGE : level}
         actor={actor}
         isSandboxMode={isSandboxMode}
         returnPath={`/courses/prompt-engineering/${level.slug}`}
